@@ -25,6 +25,19 @@ src/
 ├── components/
 │   ├── layout/         RootLayout, Header, Footer
 │   └── ui/             Button (and future primitives)
+├── features/
+│   └── writing/        Writing Studio feature module
+│       ├── components/ SessionSetup, EssayEditor, SessionTimer,
+│       │               WritingMetrics, FocusMode, TopicSelector,
+│       │               TopicDisplay, SessionReport, WritingHistory,
+│       │               SpeedTrendChart, ConfirmationModal
+│       ├── data/       106 curated essay topics (topics.ts)
+│       ├── engine/     sessionEngine, metricsEngine, timerEngine
+│       ├── hooks/      useWritingSession, useWritingMetrics, useDraftAutosave
+│       ├── services/   localTopicProvider, writingRepository
+│       ├── types/      writing.types.ts, aiEvaluation.types.ts
+│       ├── utils/      textStatistics.ts
+│       └── tests/      Unit and integration test suites
 ├── pages/              Route-level components
 │   ├── HomePage.tsx
 │   ├── WritingStudioPage.tsx
@@ -33,7 +46,7 @@ src/
 ├── styles/
 │   ├── tokens.ts       Design token constants
 │   └── index.css       Tailwind directives & base resets
-├── test/               Test setup and test suites
+├── test/               Test setup and baseline test suites
 ├── router.tsx          Route definitions
 ├── App.tsx             RouterProvider shell
 └── main.tsx            DOM mount
@@ -56,7 +69,8 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 
 | Phase | Additions |
 |-------|-----------|
-| 1 | Writing Studio: topic generator, essay editor, typing metrics |
+| 0 | Project scaffold, routing, design tokens, landing page ✅ |
+| 1 | Writing Studio: 106 topics, editor, metrics, timer, autosave, reports, history ✅ |
 | 2 | AI feedback: grammar, coherence, vocabulary evaluation |
 | 3 | Typing Arena: passage display, typing engine, speed/accuracy |
 | 4 | 3D racing: Three.js, R3F, car models, particle effects |

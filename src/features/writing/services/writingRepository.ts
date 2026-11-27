@@ -1,0 +1,114 @@
+import type { WritingDraft, CompletedSession } from '../types/writing.types'
+
+export interface IWritingRepository {
+  /** Saves or updates the active draft */
+  saveDraft(draft: WritingDraft): Promise<void>
+  /** Retrieves the active draft if one exists */
+  getActiveDraft(): Promise<WritingDraft | null>
+  /** Deletes the active draft */
+  clearActiveDraft(): Promise<void>
+
+  /** Saves a completed session */
+  saveCompletedSession(session: CompletedSession): Promise<void>
+  /** Retrieves all completed sessions sorted by date descending */
+  getCompletedSessions(): Promise<CompletedSession[]>
+  /** Retrieves a completed session by id */
+  getCompletedSessionById(id: string): Promise<CompletedSession | null>
+  /** Deletes a completed session */
+  deleteCompletedSession(id: string): Promise<void>
+  /** Clears all completed sessions */
+  clearAllHistory(): Promise<void>
+}
+
+const STORAGE_KEYS = {
+  ACTIVE_DRAFT: 'wordpace_active_draft_v1',
+  COMPLETED_SESSIONS: 'wordpace_completed_sessions_v1',
+  SETTINGS: 'wordpace_editor_settings_v1',
+} as const
+
+export class LocalWritingRepository implements IWritingRepository {
+  async saveDraft(draft: WritingDraft): Promise<void> {
+    try {
+      const serialized = JSON.stringify(draft)
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_DRAFT, serialized)
+    } catch (err) {
+      console.warn('Wordpace: Failed to save draft to localStorage', err)
+      throw new Error('Local storage write failed. Your essay remains in memory.')
+    }
+  }
+
+  async getActiveDraft(): Promise<WritingDraft | null> {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.ACTIVE_DRAFT)
+      if (!data) return null
+      const parsed = JSON.parse(data) as WritingDraft
+      // Basic schema check
+      if (!parsed || !parsed.id || typeof parsed.content !== 'string' || !parsed.topic) {
+        return null
+      }
+      return parsed
+    } catch (err) {
+      console.warn('Wordpace: Corrupted active draft in storage', err)
+      return null
+    }
+  }
+
+  async clearActiveDraft(): Promise<void> {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.ACTIVE_DRAFT)
+    } catch {
+      // Ignore removal failure
+    }
+  }
+
+  async saveCompletedSession(session: CompletedSession): Promise<void> {
+    try {
+      const existing = await this.getCompletedSessions()
+      const updated = [session, ...existing.filter((s) => s.id !== session.id)]
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(updated))
+      // Clear draft once submitted
+      await this.clearActiveDraft()
+    } catch (err) {
+      console.warn('Wordpace: Failed to save completed session', err)
+      throw new Error('Could not persist completed session to storage.')
+    }
+  }
+
+  async getCompletedSessions(): Promise<CompletedSession[]> {
+    try {
+      const data = localStorage.getItem(STORAGE_KEYS.COMPLETED_SESSIONS)
+      if (!data) return []
+      const parsed = JSON.parse(data) as CompletedSession[]
+      if (!Array.isArray(parsed)) return []
+      return parsed.sort((a, b) => b.submittedAt - a.submittedAt)
+    } catch (err) {
+      console.warn('Wordpace: Corrupted session history in storage', err)
+      return []
+    }
+  }
+
+  async getCompletedSessionById(id: string): Promise<CompletedSession | null> {
+    const sessions = await this.getCompletedSessions()
+    return sessions.find((s) => s.id === id) || null
+  }
+
+  async deleteCompletedSession(id: string): Promise<void> {
+    try {
+      const existing = await this.getCompletedSessions()
+      const updated = existing.filter((s) => s.id !== id)
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(updated))
+    } catch (err) {
+      console.warn('Wordpace: Failed to delete session', err)
+    }
+  }
+
+  async clearAllHistory(): Promise<void> {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.COMPLETED_SESSIONS)
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+export const localWritingRepository = new LocalWritingRepository()

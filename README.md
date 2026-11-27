@@ -59,6 +59,9 @@ src/
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Colour, typography, component guide |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phase plan |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
+| [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio state machine & timer engine |
+| [`docs/METRICS_FORMULAS.md`](docs/METRICS_FORMULAS.md) | Formal WPM & text statistical formulas |
+| [`docs/WRITING_STORAGE.md`](docs/WRITING_STORAGE.md) | Local persistence & draft recovery |
 
 ## License
 

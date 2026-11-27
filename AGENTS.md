@@ -48,4 +48,5 @@ This file captures decisions, conventions, and context for any AI agent working 
 ## Current state
 
 - **Phase 0 (Foundation)** is complete: scaffold, routing, design system, landing page, placeholder pages, testing infrastructure.
-- **Phase 1 (Writing Studio)** is next.
+- **Phase 1 (Writing Studio)** is complete: full writing studio with 106 topics, state machine, monotonic timer, metrics engine, autosave, submission, performance reports, and history.
+- **Phase 2 (AI Feedback)** is next.

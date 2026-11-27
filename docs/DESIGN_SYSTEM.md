@@ -30,11 +30,13 @@ Combine editorial typography, modern SaaS usability, professional educational in
 | Token | Hex | Usage |
 |-------|-----|-------|
 | `midnight` | `#0B0B0C` | Page background |
-| `surface` | `#151517` | Card / elevated surface background |
+| `surface` | `#151517` | Card / surface background |
+| `surface-elevated` | `#1C1C1F` | Elevated cards, tags, badges |
 | `white` | `#FFFFFF` | Primary text, headings |
 | `muted` | `#999999` | Secondary text, labels |
 | `lime` | `#C6F432` | Primary accent, CTAs, active states |
-| `subtle` | `rgba(255,255,255,0.06)` | Borders, dividers |
+| `subtle` | `rgba(255,255,255,0.08)` | Borders, dividers |
+| `border-muted` | `#2A2A2E` | Secondary structural borders |
 
 Use Tailwind token names (`bg-midnight`, `text-lime`, `border-subtle`) in class strings. Import from `src/styles/tokens.ts` only when needed in runtime logic.
 

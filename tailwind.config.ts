@@ -7,8 +7,10 @@ export default {
       colors: {
         midnight: '#0B0B0C',
         surface: '#151517',
+        'surface-elevated': '#1C1C1F',
         lime: '#C6F432',
         muted: '#999999',
+        'border-muted': '#2A2A2E',
       },
       fontFamily: {
         display: ['"Space Grotesk"', 'sans-serif'],

@@ -4,12 +4,17 @@
 
 Project scaffolding, design system, routing, landing page, placeholder pages, testing infrastructure.
 
-## Phase 1 — Writing Studio
+## Phase 1 — Writing Studio ✅
 
-- Topic generation (general, argumentative, analytical, exam-oriented)
-- Essay composition editor with focused UX
-- Real-time typing metrics (WPM, word count, time)
-- Writing session management
+- Topic generation: 106 curated topics across 10 categories and 3 difficulty levels, custom user topics
+- Focused essay editor: typography controls, autosave, focus mode, spellcheck toggle
+- Real-time writing metrics engine: Gross WPM, Composition WPM, Active WPM, word target progress, speed trend sparkline
+- Robust session state machine and monotonic wall-clock timer
+- Local draft autosave and session recovery
+- Submission workflow with validation and warnings
+- Session performance report with copy/export
+- Writing history with search, category filtering, reading modal, and deletion controls
+- Future AI evaluation contract definitions (no fake evaluations)
 
 ## Phase 2 — AI Feedback
 

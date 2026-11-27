@@ -12,11 +12,13 @@
 export const colors = {
   midnight: '#0B0B0C',
   surface: '#151517',
+  surfaceElevated: '#1C1C1F',
   white: '#FFFFFF',
   muted: '#999999',
   lime: '#C6F432',
-  /** Barely-visible white used for dividers & card borders */
-  subtle: 'rgba(255, 255, 255, 0.06)',
+  /** Barely-visible border used for dividers & card borders */
+  subtle: 'rgba(255, 255, 255, 0.08)',
+  borderMuted: '#2A2A2E',
 } as const
 
 // ── Typography ──────────────────────────────────────────────────────
