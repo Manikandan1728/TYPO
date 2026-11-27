@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 interface ConfirmationModalProps {
   isOpen: boolean
@@ -23,6 +23,27 @@ export function ConfirmationModal({
   onCancel,
   children,
 }: ConfirmationModalProps) {
+  const confirmBtnRef = useRef<HTMLButtonElement>(null)
+
+  // Auto-focus and listen for Escape key
+  useEffect(() => {
+    if (!isOpen) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        onCancel()
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    confirmBtnRef.current?.focus()
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen, onCancel])
+
   if (!isOpen) return null
 
   const confirmBtnStyles =
@@ -56,6 +77,7 @@ export function ConfirmationModal({
             {cancelText}
           </button>
           <button
+            ref={confirmBtnRef}
             type="button"
             onClick={onConfirm}
             className={`rounded-md px-4 py-2 text-xs transition-all ${confirmBtnStyles}`}

@@ -39,6 +39,7 @@ export interface SessionConfig {
   difficulty: WritingDifficulty
   durationOption: DurationOption
   durationSeconds: number // 0 indicates untimed
+  customDurationMinutes?: number
   wordTarget: number
   strictMode: boolean // When true, pausing is disabled
   spellcheck: boolean

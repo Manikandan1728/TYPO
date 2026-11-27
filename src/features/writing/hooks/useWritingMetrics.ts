@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import type { WritingMetricsData, SpeedTrendPoint } from '../types/writing.types'
 import { computeMetrics, createInitialMetrics } from '../engine/metricsEngine'
+import { calculateTextDiff } from '../utils/textDiff'
 import type { WritingTimer } from '../engine/timerEngine'
 
 const TREND_SAMPLE_INTERVAL_SECONDS = 5
@@ -22,6 +23,7 @@ export function useWritingMetrics({
   const charactersDeletedRef = useRef<number>(initialMetrics?.charactersDeleted || 0)
   const pasteCountRef = useRef<number>(initialMetrics?.pasteCount || 0)
   const charactersPastedRef = useRef<number>(initialMetrics?.charactersPasted || 0)
+  const pendingPasteCharsRef = useRef<number>(0)
   const lastSampledSecondRef = useRef<number>(0)
   const trendPointsRef = useRef<SpeedTrendPoint[]>(initialMetrics?.speedTrend || [])
 
@@ -37,21 +39,41 @@ export function useWritingMetrics({
   }, [initialMetrics])
 
   /**
+   * Tracks paste events specifically to isolate external text from mechanical keystrokes.
+   */
+  const handlePaste = useCallback((pastedText: string) => {
+    if (pastedText && pastedText.length > 0) {
+      pasteCountRef.current += 1
+      charactersPastedRef.current += pastedText.length
+      pendingPasteCharsRef.current += pastedText.length
+    }
+  }, [])
+
+  /**
    * Called on each input change in the textarea.
+   * Accurately calculates added and deleted characters across typing, backspaces,
+   * range replacements, and paste operations.
    */
   const handleTextChange = useCallback(
     (newText: string, previousText: string) => {
       const now = Date.now()
       timer.recordTypingEvent(now)
 
-      const charDiff = newText.length - previousText.length
+      const { added, deleted } = calculateTextDiff(previousText, newText)
 
-      if (charDiff > 0) {
-        // Characters added
-        charactersEnteredRef.current += charDiff
-      } else if (charDiff < 0) {
-        // Characters deleted
-        charactersDeletedRef.current += Math.abs(charDiff)
+      if (deleted > 0) {
+        charactersDeletedRef.current += deleted
+      }
+
+      if (added > 0) {
+        // Exclude pending pasted characters from typed characters entered
+        const pastedPortion = Math.min(added, pendingPasteCharsRef.current)
+        const typedPortion = added - pastedPortion
+        pendingPasteCharsRef.current = Math.max(0, pendingPasteCharsRef.current - added)
+
+        if (typedPortion > 0) {
+          charactersEnteredRef.current += typedPortion
+        }
       }
 
       const timerSnapshot = timer.getSnapshot(now)
@@ -103,14 +125,6 @@ export function useWritingMetrics({
   )
 
   /**
-   * Tracks paste events specifically to isolate external text from typed keystrokes.
-   */
-  const handlePaste = useCallback((pastedText: string) => {
-    pasteCountRef.current += 1
-    charactersPastedRef.current += pastedText.length
-  }, [])
-
-  /**
    * Recalculates metrics for time ticks without text change (e.g. idle time accumulation).
    */
   const tickMetrics = useCallback(
@@ -138,6 +152,7 @@ export function useWritingMetrics({
     charactersDeletedRef.current = 0
     pasteCountRef.current = 0
     charactersPastedRef.current = 0
+    pendingPasteCharsRef.current = 0
     lastSampledSecondRef.current = 0
     trendPointsRef.current = []
     setMetrics(createInitialMetrics())

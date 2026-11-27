@@ -2,6 +2,35 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.1] — 2026-11-27
+
+### Added & Hardened — Phase 1.1: Verification & Hardening
+
+- **Playwright Browser Tooling & Automated Visual Verification:**
+  - Resolved headless Chrome launch using local system channel without requiring an external debugger.
+  - Automated full end-to-end user workflow test (`scripts/verify-browser.js`, `npm run test:e2e`).
+  - Captured 10 high-resolution screenshots across all key viewports: 1440px (desktop wide), 1280px (standard), 768px (tablet), and 390px (mobile).
+- **Custom Session Duration:**
+  - Added "Custom" timeframe option in `SessionSetup.tsx` supporting 1 to 180 minutes.
+  - Synchronized `durationSeconds` calculation and persistence.
+- **Accurate Text Diffing (`calculateTextDiff`):**
+  - Replaced naive length delta with common prefix/suffix diffing algorithm in `src/features/writing/utils/textDiff.ts`.
+  - Accurately tracks insertions, backspaces, range deletions, and range replacements.
+  - Separates pasted content from mechanical typing counts to preserve metrics integrity.
+- **Transactional Persistence Safety (`writingRepository.ts`):**
+  - Verified completed session persistence before purging active drafts to prevent essay loss on quota failure.
+  - Enhanced error handling for browser storage quota limits (`QuotaExceededError`).
+- **Route-Level Code Splitting:**
+  - Implemented React Router 7 native `lazy` route loaders for `WritingStudioPage` and `TypingArenaPage`.
+  - Added accessible `LoadingFallback` spinner.
+  - Reduced main landing page bundle size.
+- **Accessibility & Reduced Motion:**
+  - Added focus auto-capture and `Escape` key close handling to `ConfirmationModal` and `TopicSelector`.
+  - Added `@media (prefers-reduced-motion: reduce)` in `src/index.css` to respect vestibular motion preferences.
+- **Testing & Quality Gates:**
+  - 10 new regression tests added (75 total passing tests across 12 test suites).
+  - 0 type errors, 0 Oxlint warnings.
+
 ## [0.2.0] — 2026-11-27
 
 ### Added — Phase 1: Intelligent Writing Studio

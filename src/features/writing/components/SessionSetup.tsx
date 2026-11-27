@@ -30,6 +30,7 @@ const DURATION_OPTIONS: { value: DurationOption; label: string }[] = [
   { value: '20m', label: '20 Mins' },
   { value: '30m', label: '30 Mins' },
   { value: '45m', label: '45 Mins' },
+  { value: 'custom', label: 'Custom' },
   { value: 'untimed', label: 'Untimed' },
 ]
 
@@ -154,7 +155,18 @@ export function SessionSetup({
                 <button
                   key={opt.value}
                   type="button"
-                  onClick={() => onUpdateConfig({ durationOption: opt.value })}
+                  onClick={() => {
+                    if (opt.value === 'custom') {
+                      const mins = config.customDurationMinutes || 25
+                      onUpdateConfig({
+                        durationOption: 'custom',
+                        customDurationMinutes: mins,
+                        durationSeconds: mins * 60,
+                      })
+                    } else {
+                      onUpdateConfig({ durationOption: opt.value })
+                    }
+                  }}
                   className={`rounded-md border py-2 text-center text-xs font-mono transition-all ${
                     config.durationOption === opt.value
                       ? 'border-lime bg-lime/10 font-bold text-lime'
@@ -165,6 +177,32 @@ export function SessionSetup({
                 </button>
               ))}
             </div>
+
+            {/* Custom duration minutes input */}
+            {config.durationOption === 'custom' && (
+              <div className="mt-3 rounded-md border border-subtle bg-surface-elevated/30 p-3 flex items-center gap-3">
+                <label className="text-xs text-muted whitespace-nowrap">
+                  Custom Timeframe:
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={180}
+                  value={config.customDurationMinutes || Math.max(1, Math.round(config.durationSeconds / 60)) || 25}
+                  onChange={(e) => {
+                    const mins = Math.max(1, Math.min(180, parseInt(e.target.value) || 25))
+                    onUpdateConfig({
+                      durationOption: 'custom',
+                      customDurationMinutes: mins,
+                      durationSeconds: mins * 60,
+                    })
+                  }}
+                  aria-label="Custom duration in minutes"
+                  className="w-20 rounded border border-subtle bg-midnight px-2.5 py-1 text-xs font-mono text-white focus:border-lime focus:outline-none"
+                />
+                <span className="text-xs text-muted">minutes (1 to 180)</span>
+              </div>
+            )}
 
             {/* Practice Modes */}
             <div className="mt-5 border-t border-subtle pt-4 space-y-3">

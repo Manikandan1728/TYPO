@@ -33,7 +33,14 @@ export class LocalWritingRepository implements IWritingRepository {
       localStorage.setItem(STORAGE_KEYS.ACTIVE_DRAFT, serialized)
     } catch (err) {
       console.warn('Wordpace: Failed to save draft to localStorage', err)
-      throw new Error('Local storage write failed. Your essay remains in memory.')
+      const isQuota =
+        err instanceof Error &&
+        (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+      throw new Error(
+        isQuota
+          ? 'Browser storage quota exceeded. Please clear older essays in Writing History.'
+          : 'Local storage write failed. Your essay remains safe in memory.',
+      )
     }
   }
 
@@ -66,11 +73,16 @@ export class LocalWritingRepository implements IWritingRepository {
       const existing = await this.getCompletedSessions()
       const updated = [session, ...existing.filter((s) => s.id !== session.id)]
       localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(updated))
-      // Clear draft once submitted
+      // Verify persistence succeeded before clearing draft
+      const verify = localStorage.getItem(STORAGE_KEYS.COMPLETED_SESSIONS)
+      if (!verify || !verify.includes(session.id)) {
+        throw new Error('Persistence verification failed.')
+      }
+      // Clear draft only after completed session is successfully verified
       await this.clearActiveDraft()
     } catch (err) {
       console.warn('Wordpace: Failed to save completed session', err)
-      throw new Error('Could not persist completed session to storage.')
+      throw new Error('Could not persist completed session to storage. Active draft is preserved.')
     }
   }
 

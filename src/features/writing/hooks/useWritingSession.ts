@@ -159,6 +159,8 @@ export function useWritingSession() {
         next.durationSeconds = DURATION_SECONDS[updates.durationOption]
       } else if (updates.durationOption === 'untimed') {
         next.durationSeconds = 0
+      } else if (updates.durationOption === 'custom' && !updates.durationSeconds) {
+        next.durationSeconds = (next.customDurationMinutes || 25) * 60
       }
       return next
     })
