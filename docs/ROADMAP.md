@@ -52,16 +52,21 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Local persistence repository for completed sessions, personal bests, and weakness statistics
 - Playwright browser test suite with 20 captured screenshots across 1440px, 1280px, 768px, and 390px viewports
 
-## Phase 4 — 3D Racing
+## Phase 4 — Immersive 3D Racing & Three.js WebGL ✅
 
-- Three.js / React Three Fiber track environment
-- Realistic car models (GLB assets)
-- Progress-driven car movement
-- Visual effects: rotating wheels, lighting, shadows, exhaust flames, sparks, tyre smoke
-- Cinematic camera perspectives
-- Cosmetic-only visual boosts
+- High-performance real-time 3D WebGL scene built on Three.js and React Three Fiber (R3F)
+- Procedural aerodynamic GT racing sports car geometry with realistic PBR materials, carbon splitters, rear wings, headlights, and brake lights
+- 4 independently spinning 5-spoke motorsport wheels with rubber tire treads, drilled steel discs, and contrasting brake calipers
+- Midnight Grand Prix night-race circuit: 5 sprint lanes ($120\text{ m}$ length), start grid, red/white kerbs, Armco safety barriers, 6 stadium floodlights, and checkered finish line gantry
+- Speed-reactive dual-core exhaust flames (blue plasma core + orange plume) tied to instantaneous WPM
+- Golden friction spark particles for keystroke combo streaks and tire smoke clouds on launch and typo lockup
+- Multi-perspective camera rig: Isometric (tactical default), Chase (third-person follow), Overhead (bird's-eye), and Cinematic (dynamic podium orbit)
+- Procedural Web Audio API sound engine: engine rumble, dynamic RPM throttle pitch modulation ($60 \to 280\text{ Hz}$), countdown beeps, typo error cues, and victory fanfare
+- Graphics quality presets (`low`, `medium`, `high`, `ultra`, `auto`) with DPR scaling and PCF soft shadow maps
+- Graceful WebGL context-loss and unsupported hardware detection with automatic fallback to 2D SVG track visualizer
+- 25 Playwright browser screenshots and 134 passing automated tests
 
-## Phase 5 — Multiplayer
+## Phase 5 — Multiplayer & Social
 
 - Node.js / Express backend
 - PostgreSQL + Prisma data layer

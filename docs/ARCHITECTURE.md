@@ -51,6 +51,19 @@ src/
 │       ├── adapters/   raceRendererAdapter (decoupling contract)
 │       ├── components/ RaceTrackVisualizer (2D motorsport visualizer)
 │       ├── engine/     raceEngine, opponentEngine
+│       ├── renderer/   Three.js / React Three Fiber 3D WebGL renderer
+│       │   ├── audio/      RaceAudioManager (Web Audio synthesis)
+│       │   ├── cameras/    RaceCameraRig (multi-perspective camera tracking)
+│       │   ├── config/     graphicsConfig (presets, camera modes, storage)
+│       │   ├── effects/    ExhaustFlames, SparkParticles, TireSmoke
+│       │   ├── environment/TrackCircuit (5-lane asphalt, kerbs, barriers, gantry)
+│       │   ├── lighting/   TrackLighting (stadium floodlights, PCF shadows, fog)
+│       │   ├── utils/      coordinateMapping, webglDetection
+│       │   ├── vehicles/   SportsCarModel, WheelMesh
+│       │   ├── RaceCanvas.tsx
+│       │   ├── RaceScene.tsx
+│       │   ├── RaceRenderer3D.tsx
+│       │   └── RaceRendererFallback.tsx
 │       └── types/      race.types.ts
 ├── pages/              Route-level components
 │   ├── HomePage.tsx
@@ -87,8 +100,8 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | 1 | Writing Studio: 106 topics, editor, metrics, timer, autosave, reports, history ✅ |
 | 1.1 | Hardening: storage quota safety, text diffing, Playwright browser test suite ✅ |
 | 2 | Intelligent AI & NLP Essay Evaluation: rule-based local NLP engine, 7 criteria, exam bands, fallback orchestrator, persistence ✅ |
-| 3 | Typing Arena: passage display, typing engine, speed/accuracy |
-| 4 | 3D racing: Three.js, R3F, car models, particle effects |
+| 3 | Typing Arena: passage display, typing engine, speed/accuracy ✅ |
+| 4 | 3D racing: Three.js, R3F, procedural GT cars, Midnight Grand Prix circuit, particle shaders, multi-camera rig, Web Audio engine ✅ |
 | 5+ | Backend (Express, PostgreSQL, Prisma), auth, Socket.IO multiplayer |
 
 ## Decisions

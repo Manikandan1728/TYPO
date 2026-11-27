@@ -63,6 +63,15 @@ src/
 | [`docs/RACE_ENGINE.md`](docs/RACE_ENGINE.md) | Deterministic race simulation engine |
 | [`docs/OPPONENT_SIMULATION.md`](docs/OPPONENT_SIMULATION.md) | Human-like computer opponents |
 | [`docs/RENDERER_CONTRACT.md`](docs/RENDERER_CONTRACT.md) | Decoupled renderer adapter contract |
+| [`docs/3D_RENDERING.md`](docs/3D_RENDERING.md) | Three.js WebGL 3D rendering engine |
+| [`docs/VEHICLE_ASSETS.md`](docs/VEHICLE_ASSETS.md) | Procedural 3D vehicle geometry & liveries |
+| [`docs/ASSET_LICENSES.md`](docs/ASSET_LICENSES.md) | Open-source asset licensing & IP audit |
+| [`docs/RACE_ENVIRONMENT.md`](docs/RACE_ENVIRONMENT.md) | Midnight Grand Prix circuit & lighting |
+| [`docs/PARTICLE_EFFECTS.md`](docs/PARTICLE_EFFECTS.md) | Exhaust flames, sparks & tire smoke shaders |
+| [`docs/CAMERA_SYSTEM.md`](docs/CAMERA_SYSTEM.md) | Multi-perspective camera system & rig |
+| [`docs/AUDIO_SYSTEM.md`](docs/AUDIO_SYSTEM.md) | Procedural Web Audio engine & synthesizer |
+| [`docs/GRAPHICS_SETTINGS.md`](docs/GRAPHICS_SETTINGS.md) | Graphics presets & WebGL fallbacks |
+| [`docs/RENDERING_PERFORMANCE.md`](docs/RENDERING_PERFORMANCE.md) | 3D profiling, draw calls & benchmarks |
 | [`docs/TYPING_STORAGE.md`](docs/TYPING_STORAGE.md) | Typing persistence and quota handling |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
 | [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio state machine & timer engine |

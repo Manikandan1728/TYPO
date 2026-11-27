@@ -45,7 +45,12 @@ export interface RaceRendererAdapter {
 - Top-down multi-lane asphalt circuit with start line grid, checkered finish line, dynamic vehicle badges, exhaust boost flames, and live standings.
 - Lightweight, zero external dependencies, 60 FPS performance across desktop, tablet, and mobile.
 
-### Phase 4 Target: Three.js / React Three Fiber 3D Renderer
-- When Phase 4 is authorized, a 3D WebGL adapter will implement `RaceRendererAdapter`.
-- It will mount a canvas, instantiate 3D low-poly or detailed race car models, rotating wheels, track lighting, dynamic shadows, particle sparks, and cinematic follow-cameras.
-- **Zero changes** will be required to the typing engine, metrics calculation, or race simulation state machine when swapping or toggling between 2D and 3D renderers.
+### Phase 4 Implementation: Three.js / React Three Fiber 3D Renderer (`RaceRenderer3D.tsx`)
+- High-performance Three.js + R3F WebGL rendering pipeline.
+- Procedural aerodynamic GT racing sports cars, rotating 5-spoke wheels, brake discs, and calipers.
+- Midnight Grand Prix night circuit: 5 sprint lanes, kerbs, Armco barriers, finish line gantry, 6 floodlight towers, and grandstands.
+- Dynamic visual particles: speed-dependent exhaust flames, combo streak sparks, and tire smoke.
+- Multi-perspective camera rig: Isometric, Chase, Overhead, and Cinematic.
+- Procedural Web Audio API sound synthesizer with speed-dependent pitch shift.
+- Graphics quality presets (Low, Medium, High, Ultra, Auto) and seamless fallback to the 2D SVG track visualizer.
+- Strict state isolation: visual interpolation only moves toward the authoritative target position and cannot alter race timing, order, or distance.

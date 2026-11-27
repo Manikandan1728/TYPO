@@ -2,6 +2,44 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] — 2026-11-27
+
+### Added — Phase 4: Immersive 3D Racing & Three.js WebGL
+
+- **Three.js & React Three Fiber WebGL Engine (`src/features/racing/renderer/`):**
+  - Fully decoupled 3D rendering pipeline integrated cleanly via `RaceRenderer3D.tsx`.
+  - Authoritative coordinate mapping ($Z \in [0, -120]$, $X \in [-7, 7]$) with frame-rate invariant exponential smoothing.
+  - Zero simulation leakage: vehicle positions strictly mirror authoritative progress from the typing engine.
+- **Procedural GT Sports Car Assets (`SportsCarModel.tsx`, `WheelMesh.tsx`):**
+  - Streamlined aerodynamic chassis, tinted canopy, carbon fiber front splitter, rear racing wing, LED headlights, and neon brake strip.
+  - 4 independently spinning wheels with treaded tires, 5-spoke alloy rims, brake discs, and calipers.
+  - 5 participant liveries: Cyber Lime GT (Player), Obsidian Cyan (Nova), Crimson Blaze (Apex), Royal Amethyst (Viper), Solar Gold (Echo).
+- **Midnight Grand Prix Circuit Environment (`TrackCircuit.tsx`, `TrackLighting.tsx`):**
+  - 5 asphalt sprint lanes with luminescent dash markers, start grid boxes, and alternating checkered finish line.
+  - High-detail overhead finish gantry truss with spotlights.
+  - Red-and-white 3D rumble kerbs, dual-tier Armco steel barriers, and spectator grandstands.
+  - Stadium lighting with ambient navy fill, directional floodlight with PCF soft shadows, 6 stadium towers, and atmospheric night fog.
+- **Visual Particle Effects (`ExhaustFlames.tsx`, `SparkParticles.tsx`, `TireSmoke.tsx`):**
+  - Dual-core exhaust afterburner flames scaling from idle flicker to hyperdrive plasma at $100+\text{ WPM}$.
+  - Golden ballistic spark trails emitted during uninterrupted typing combos.
+  - Billowing tire smoke puffs on countdown launch and emergency brake lockup on typos.
+- **Multi-Perspective Camera System (`RaceCameraRig.tsx`):**
+  - 4 distinct camera modes: Isometric ($45^\circ$), Chase ($60^\circ$ follow behind spoiler), Overhead ($50^\circ$ bird's-eye), Cinematic ($55^\circ$ orbit).
+  - Smooth exponential camera damping ($k = 4.5$) with zero screen shake to preserve typing readability.
+- **Synthesized Web Audio Engine (`RaceAudioManager.ts`):**
+  - Zero external MP3/WAV dependencies; 100% procedural Web Audio API synthesis.
+  - Continuous RPM engine throttle pitch scaling with current WPM ($60 \to 280\text{ Hz}$).
+  - Preparatory $440\text{ Hz}$ countdown beeps and $880\text{ Hz}$ launch chime.
+  - Tactile typo click audio cue, combo backfire bursts, and major-triad victory fanfare.
+- **Graphics Settings & Resilient Fallback (`graphicsConfig.ts`, `RaceRendererFallback.tsx`):**
+  - Low, Medium, High, Ultra, and Auto graphics presets with DPR clamping and shadow resolution toggles.
+  - Pre-flight WebGL detection and runtime error boundary falling back gracefully to the 2D SVG track visualizer.
+  - Viewport HUD controls for camera switching, audio muting, volume adjustment, and 2D/3D mode toggling.
+- **Testing & Documentation:**
+  - 10 new unit and integration tests (`tests/racing3d.test.ts`), bringing suite to 134 passing tests across frontend and backend.
+  - 25 Playwright browser screenshots captured across desktop, tablet, and mobile viewports.
+  - 9 comprehensive Phase 4 technical documentation guides.
+
 ## [0.5.0] — 2026-11-27
 
 ### Added — Phase 3: Competitive Typing Arena & Race Engine

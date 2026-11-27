@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTypingSession } from '../hooks/useTypingSession'
 import { ModeSelector } from './ModeSelector'
 import { TypingMetricsHeader } from './TypingMetricsHeader'
 import { PassageDisplay } from './PassageDisplay'
 import { TypingResults } from './TypingResults'
 import { TypingHistoryModal } from './TypingHistoryModal'
-import { RaceTrackVisualizer } from '../../racing/components/RaceTrackVisualizer'
+import { RaceRenderer3D } from '../../racing/renderer/RaceRenderer3D'
 import { selectPassage } from '../data/passages'
 
 export function TypingArena() {
@@ -49,6 +49,21 @@ export function TypingArena() {
   }
 
   const isCompleted = status === 'completed' || status === 'time_expired'
+
+  // Calculate consecutive correct keystroke streak for 3D spark effects
+  const correctStreak = useMemo(() => {
+    let streak = 0
+    for (let i = engineState.keystrokes.length - 1; i >= 0; i--) {
+      if (engineState.keystrokes[i].isCorrect && !engineState.keystrokes[i].isBackspace) {
+        streak++
+      } else {
+        break
+      }
+    }
+    return streak
+  }, [engineState.keystrokes])
+
+  const isTypingError = engineState.strictBlocked || engineState.uncorrectedErrors > 0
 
   return (
     <div className="relative mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8">
@@ -108,9 +123,14 @@ export function TypingArena() {
         />
       ) : (
         <div className="flex flex-col gap-6" onClick={focusInput}>
-          {/* 2D Motorsport Race Track Visualizer in Race Mode */}
+          {/* 3D Immersive WebGL Racing Viewport in Race Mode */}
           {config.mode === 'race' && raceSnapshot && (
-            <RaceTrackVisualizer snapshot={raceSnapshot} />
+            <RaceRenderer3D
+              snapshot={raceSnapshot}
+              correctStreak={correctStreak}
+              isTypingError={isTypingError}
+              onFocusRequested={focusInput}
+            />
           )}
 
           {/* Real-time Performance Metrics Header */}

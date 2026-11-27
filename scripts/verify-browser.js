@@ -259,7 +259,8 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     })
     const pageArena = await contextArena1440.newPage()
     await pageArena.goto(ARENA_URL, { waitUntil: 'networkidle' })
-    await pageArena.waitForSelector('text=Grand Prix Track')
+    await pageArena.waitForSelector('text=Grand Prix')
+    await sleep(600)
     await pageArena.screenshot({
       path: path.join(SCREENSHOTS_DIR, '14-typing-arena-race-1440px.png'),
       fullPage: true,
@@ -268,12 +269,69 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
 
     // Start race countdown and capture active race
     await pageArena.click('button:has-text("Start Race")')
-    await sleep(1200)
+    await sleep(1500)
     await pageArena.screenshot({
       path: path.join(SCREENSHOTS_DIR, '15-typing-arena-racing-1440px.png'),
       fullPage: true,
     })
     console.log('✓ Captured: 15-typing-arena-racing-1440px.png')
+
+    // Camera Switcher Views
+    if (await pageArena.locator('button:has-text("Chase")').count() > 0) {
+      await pageArena.click('button:has-text("Chase")')
+      await sleep(400)
+      await pageArena.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '21-typing-arena-chase-camera.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 21-typing-arena-chase-camera.png')
+
+      await pageArena.click('button:has-text("Overhead")')
+      await sleep(400)
+      await pageArena.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '22-typing-arena-overhead-camera.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 22-typing-arena-overhead-camera.png')
+
+      await pageArena.click('button:has-text("Cinematic")')
+      await sleep(400)
+      await pageArena.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '23-typing-arena-cinematic-camera.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 23-typing-arena-cinematic-camera.png')
+
+      // Switch back to Isometric
+      await pageArena.click('button:has-text("Isometric")')
+      await sleep(300)
+
+      // Open Graphics Quality Settings
+      await pageArena.click('button:has-text("⚙️")')
+      await sleep(300)
+      await pageArena.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '24-typing-arena-graphics-settings.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 24-typing-arena-graphics-settings.png')
+      await pageArena.click('button:has-text("Done")')
+      await sleep(200)
+
+      // Test 2D Fallback Switcher
+      await pageArena.click('button:has-text("2D")')
+      await sleep(300)
+      await pageArena.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '25-typing-arena-2d-fallback.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 25-typing-arena-2d-fallback.png')
+
+      // Return to 3D
+      if (await pageArena.locator('button:has-text("Try 3D Mode")').count() > 0) {
+        await pageArena.click('button:has-text("Try 3D Mode")')
+        await sleep(300)
+      }
+    }
 
     // Reset and switch to Time mode
     await pageArena.click('button:has-text("Reset")')
