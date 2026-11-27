@@ -4,6 +4,16 @@ import { parse as parseCookie } from 'cookie'
 import { db } from '../../../db/databaseStore.js'
 import { sessionService } from '../../auth/services/sessionService.js'
 import { connectionManager } from './connectionManager.js'
+import { roomManager } from '../rooms/roomManager.js'
+import {
+  roomCreateSchema,
+  roomJoinSchema,
+  roomUpdateSettingsSchema,
+  roomSetReadySchema,
+  roomSelectVehicleSchema,
+  roomKickMemberSchema,
+  type RoomSnapshot,
+} from '../rooms/room.types.js'
 import {
   connectionPingSchema,
   connectionSyncSchema,
@@ -20,11 +30,8 @@ const ALLOWED_ORIGINS = [
   'http://127.0.0.1:4173',
 ]
 
-/**
- * Validates whether an incoming handshake origin is permitted.
- */
 export function isAllowedOrigin(origin?: string): boolean {
-  if (!origin) return true // Allow non-browser tools (e.g. server-to-server or test clients)
+  if (!origin) return true
   if (ALLOWED_ORIGINS.includes(origin)) return true
   if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return true
   return false
@@ -36,9 +43,6 @@ export interface SocketServerOptions {
   maxPayloadBytes?: number
 }
 
-/**
- * Initializes and binds the authoritative Socket.IO server to the HTTP server.
- */
 export function createSocketServer(httpServer: HttpServer, options: SocketServerOptions = {}) {
   const io = new SocketIOServer(httpServer, {
     cors: {
@@ -53,16 +57,20 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       methods: ['GET', 'POST'],
     },
     transports: ['websocket', 'polling'],
-    maxHttpBufferSize: options.maxPayloadBytes ?? 64 * 1024, // 64 KB limit
+    maxHttpBufferSize: options.maxPayloadBytes ?? 64 * 1024,
     pingInterval: options.pingInterval ?? 25000,
     pingTimeout: options.pingTimeout ?? 20000,
     connectTimeout: 10000,
   })
 
+  // Helper to broadcast room snapshot to room channel
+  const broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
+    io.to(`room:${snapshot.id}`).emit('room:snapshot', snapshot)
+  }
+
   // ── Authentication Handshake Middleware ─────────────────────────────────────
   io.use(async (socket: Socket, next) => {
     try {
-      // 1. Origin verification
       const origin = socket.handshake.headers.origin
       if (!isAllowedOrigin(origin)) {
         const error = new Error('INVALID_ORIGIN: Origin not allowed')
@@ -74,7 +82,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // 2. Cookie extraction
       const rawCookieHeader = socket.handshake.headers.cookie
       if (!rawCookieHeader) {
         const error = new Error('UNAUTHENTICATED: Missing session cookie')
@@ -98,7 +105,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // 3. Database session lookup & validation
       let sessionWithUser
       try {
         sessionWithUser = await sessionService.validateSessionToken(token)
@@ -123,7 +129,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // Check session expiry explicitly
       if (new Date(sessionWithUser.expiresAt) < new Date()) {
         const error = new Error('SESSION_EXPIRED: Session has expired')
         ;(error as unknown as { data: SocketErrorPayload }).data = {
@@ -134,7 +139,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // Check account status
       if (sessionWithUser.user.accountStatus !== 'ACTIVE') {
         const error = new Error('ACCOUNT_DEACTIVATED: User account is inactive')
         ;(error as unknown as { data: SocketErrorPayload }).data = {
@@ -145,7 +149,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // Protocol version negotiation
       const clientProtocol = String(socket.handshake.query.v || MULTIPLAYER_PROTOCOL_VERSION)
       if (clientProtocol.split('.')[0] !== MULTIPLAYER_PROTOCOL_VERSION.split('.')[0]) {
         const error = new Error('PROTOCOL_MISMATCH: Incompatible protocol version')
@@ -157,20 +160,22 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return next(error)
       }
 
-      // 4. Attach authenticated context to socket
       const profile = await db.findProfileByUserId(sessionWithUser.userId)
       const username = profile?.username || sessionWithUser.user.email.split('@')[0]
       const displayName = profile?.displayName || username
+      const avatar = profile?.avatar || 'apex-predator'
 
       socket.data.user = {
         id: sessionWithUser.userId,
         email: sessionWithUser.user.email,
         username,
         displayName,
+        avatar,
       }
       socket.data.session = {
         id: sessionWithUser.id,
         tokenHash: sessionWithUser.tokenHash,
+        expiresAt: new Date(sessionWithUser.expiresAt).getTime(),
       }
       socket.data.protocolVersion = clientProtocol
 
@@ -193,7 +198,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     const session = socket.data.session
     const protocolVersion = socket.data.protocolVersion
 
-    // Register with ConnectionManager
     connectionManager.register(socket, {
       socketId: socket.id,
       userId: user.id,
@@ -206,7 +210,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       protocolVersion,
     })
 
-    // Emit connection:ready handshake payload to client
     socket.emit('connection:ready', {
       socketId: socket.id,
       userId: user.id,
@@ -216,16 +219,39 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       protocolVersion,
     } satisfies ConnectionReadyPayload)
 
-    // Per-socket rate limiter: max 60 pings/min
+    // Reattach to existing room channel if player is currently in a room
+    const existingRoom = roomManager.getRoomForUser(user.id)
+    if (existingRoom) {
+      socket.join(`room:${existingRoom.id}`)
+      socket.emit('room:snapshot', existingRoom)
+    }
+
+    // ── Phase 6.1 Hardening: Active Session Expiration Check ─────────────────
+    // Validates that an ongoing socket does not stay connected past session.expiresAt
+    const timeUntilExpiry = session.expiresAt - Date.now()
+    let expiryTimer: NodeJS.Timeout | null = null
+    if (timeUntilExpiry > 0) {
+      expiryTimer = setTimeout(() => {
+        socket.emit('connection:revoked', {
+          reason: 'SESSION_REVOKED',
+          message: 'Session has expired.',
+          timestamp: Date.now(),
+        })
+        socket.disconnect(true)
+      }, timeUntilExpiry)
+    } else {
+      socket.disconnect(true)
+      return
+    }
+
+    // ── Ping & Latency Telemetry ────────────────────────────────────────────
     let pingCount = 0
     let windowStart = Date.now()
 
-    // ── Client -> Server: connection:ping ───────────────────────────────────
     socket.on('connection:ping', (rawPayload: unknown, ack?: (res: ConnectionPongPayload | SocketErrorPayload) => void) => {
       connectionManager.touch(socket.id)
       const now = Date.now()
 
-      // Bounded rate limit check
       if (now - windowStart > 60000) {
         windowStart = now
         pingCount = 0
@@ -242,7 +268,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return
       }
 
-      // Payload validation
       const parsed = connectionPingSchema.safeParse(rawPayload)
       if (!parsed.success) {
         const errPayload: SocketErrorPayload = {
@@ -262,7 +287,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         receivedAt: now,
       }
 
-      // Zero-database-query pong acknowledgement
       if (typeof ack === 'function') {
         ack(pongPayload)
       } else {
@@ -270,7 +294,6 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
     })
 
-    // ── Client -> Server: connection:sync (Clock offset measurement) ────────
     socket.on('connection:sync', (rawPayload: unknown, ack?: (res: ConnectionPongPayload | SocketErrorPayload) => void) => {
       connectionManager.touch(socket.id)
       const now = Date.now()
@@ -299,9 +322,229 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
     })
 
+    // ── Phase 6.2 Room Handlers ─────────────────────────────────────────────
+
+    // room:create
+    socket.on('room:create', (rawPayload: unknown, ack?: (res: { success: boolean; room?: RoomSnapshot; data?: RoomSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomCreateSchema.safeParse(rawPayload || {})
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Invalid room configuration', details: parsed.error.flatten().fieldErrors }
+        socket.emit('room:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = roomManager.createRoom(
+        { id: user.id, username: user.username, displayName: user.displayName, avatar: user.avatar },
+        socket.id,
+        parsed.data,
+      )
+
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      socket.join(`room:${result.data.id}`)
+      socket.emit('room:snapshot', result.data)
+      if (typeof ack === 'function') ack({ success: true, room: result.data, data: result.data })
+    })
+
+    // room:join
+    socket.on('room:join', async (rawPayload: unknown, ack?: (res: { success: boolean; room?: RoomSnapshot; data?: RoomSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomJoinSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Room code must be 6 characters.', details: parsed.error.flatten().fieldErrors }
+        socket.emit('room:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      // Check social blocking in both directions asynchronously
+      const isBlockedFn = async (targetId: string): Promise<boolean> => {
+        try {
+          const isBlocked = await db.isBlocked(user.id, targetId)
+          const isBlockedBy = await db.isBlocked(targetId, user.id)
+          return isBlocked || isBlockedBy
+        } catch {
+          return false
+        }
+      }
+
+      const roomByCode = roomManager.getRoomByCode(parsed.data.code)
+      if (roomByCode) {
+        for (const m of roomByCode.members) {
+          if (await isBlockedFn(m.id)) {
+            const err = { code: 'USER_BLOCKED', message: 'Cannot join room due to privacy settings.' }
+            socket.emit('room:error', err)
+            if (typeof ack === 'function') ack({ success: false, error: err })
+            return
+          }
+        }
+      }
+
+      const result = roomManager.joinRoom(
+        { id: user.id, username: user.username, displayName: user.displayName, avatar: user.avatar },
+        socket.id,
+        parsed.data.code,
+        parsed.data.vehicleId,
+      )
+
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      socket.join(`room:${result.data.id}`)
+      broadcastRoomSnapshot(result.data)
+      if (typeof ack === 'function') ack({ success: true, room: result.data, data: result.data })
+    })
+
+    // room:setReady
+    socket.on('room:setReady', (rawPayload: unknown, ack?: (res: { success: boolean; room?: RoomSnapshot; data?: RoomSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomSetReadySchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Malformed ready status' }
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = roomManager.setReady(user.id, parsed.data.isReady)
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      broadcastRoomSnapshot(result.data)
+      if (typeof ack === 'function') ack({ success: true, room: result.data, data: result.data })
+    })
+
+    // room:selectVehicle
+    socket.on('room:selectVehicle', (rawPayload: unknown, ack?: (res: { success: boolean; room?: RoomSnapshot; data?: RoomSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomSelectVehicleSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Invalid vehicle selection' }
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = roomManager.selectVehicle(user.id, parsed.data.vehicleId)
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      broadcastRoomSnapshot(result.data)
+      if (typeof ack === 'function') ack({ success: true, room: result.data, data: result.data })
+    })
+
+    // room:updateSettings
+    socket.on('room:updateSettings', (rawPayload: unknown, ack?: (res: { success: boolean; room?: RoomSnapshot; data?: RoomSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomUpdateSettingsSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Invalid settings format', details: parsed.error.flatten().fieldErrors }
+        socket.emit('room:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = roomManager.updateSettings(user.id, parsed.data)
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      broadcastRoomSnapshot(result.data)
+      if (typeof ack === 'function') ack({ success: true, room: result.data, data: result.data })
+    })
+
+    // room:kick
+    socket.on('room:kick', (rawPayload: unknown, ack?: (res: { success: boolean; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = roomKickMemberSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Target user ID is required' }
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = roomManager.kickMember(user.id, parsed.data.targetUserId)
+      if (!result.success) {
+        socket.emit('room:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      if (result.data.kickedSocketId) {
+        const targetSocket = io.sockets.sockets.get(result.data.kickedSocketId)
+        if (targetSocket) {
+          targetSocket.leave(`room:${result.data.snapshot.id}`)
+          targetSocket.emit('room:removed', { reason: 'KICKED_BY_HOST', message: 'You were removed by the host.' })
+        }
+      }
+
+      broadcastRoomSnapshot(result.data.snapshot)
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    // room:leave
+    socket.on('room:leave', (_rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      const currentRoom = roomManager.getRoomForUser(user.id)
+      if (!currentRoom) {
+        if (typeof ack === 'function') ack({ success: true })
+        return
+      }
+
+      socket.leave(`room:${currentRoom.id}`)
+      const result = roomManager.leaveRoom(user.id)
+      if (result.success && result.data.snapshot) {
+        broadcastRoomSnapshot(result.data.snapshot)
+      } else if (result.success && result.data.closed) {
+        io.to(`room:${currentRoom.id}`).emit('room:closed', { message: 'Room was closed.' })
+      }
+
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    // room:requestSnapshot
+    socket.on('room:requestSnapshot', (_rawPayload: unknown, ack?: (res: { success: boolean; data?: RoomSnapshot }) => void) => {
+      connectionManager.touch(socket.id)
+      const currentRoom = roomManager.getRoomForUser(user.id)
+      if (typeof ack === 'function') {
+        ack({ success: !!currentRoom, data: currentRoom || undefined })
+      } else if (currentRoom) {
+        socket.emit('room:snapshot', currentRoom)
+      }
+    })
+
     // ── Disconnect Cleanup ──────────────────────────────────────────────────
     socket.on('disconnect', () => {
+      if (expiryTimer) clearTimeout(expiryTimer)
       connectionManager.unregister(socket.id)
+
+      // Grace period disconnect handling
+      const updatedSnapshot = roomManager.handleSocketDisconnect(socket.id, user.id, (roomId, expiredSnapshot) => {
+        if (expiredSnapshot) {
+          io.to(`room:${roomId}`).emit('room:snapshot', expiredSnapshot)
+        } else {
+          io.to(`room:${roomId}`).emit('room:closed', { message: 'Room closed after host disconnect.' })
+        }
+      })
+
+      if (updatedSnapshot) {
+        broadcastRoomSnapshot(updatedSnapshot)
+      }
     })
   })
 

@@ -9,6 +9,12 @@ import {
   type SocketErrorCode,
   type SocketErrorPayload,
 } from '../types/multiplayerProtocol'
+import type {
+  RoomSnapshot,
+  RoomErrorPayload,
+  RaceSettings,
+  VehicleAvatarId,
+} from '../types/room.types'
 
 export interface LatencySample {
   roundTripMs: number
@@ -20,10 +26,13 @@ export type ConnectionListener = (state: ConnectionLifecycleState) => void
 export type LatencyListener = (sample: LatencySample, smoothedRtt: number) => void
 export type ErrorListener = (error: SocketErrorPayload) => void
 export type RevocationListener = (payload: ConnectionRevokedPayload) => void
+export type RoomSnapshotListener = (snapshot: RoomSnapshot) => void
+export type RoomClosedListener = (reason: string) => void
+export type RoomRemovedListener = (reason: string) => void
 
 /**
  * Singleton client service that encapsulates the Socket.IO client instance,
- * bounded latency sampling, exponential reconnection, and listener lifecycle.
+ * bounded latency sampling, exponential reconnection, room lifecycle, and listener lifecycle.
  */
 class SocketClientService {
   private socket: Socket | null = null
@@ -35,6 +44,10 @@ class SocketClientService {
   private latencyListeners = new Set<LatencyListener>()
   private errorListeners = new Set<ErrorListener>()
   private revocationListeners = new Set<RevocationListener>()
+  private roomSnapshotListeners = new Set<RoomSnapshotListener>()
+  private roomClosedListeners = new Set<RoomClosedListener>()
+  private roomRemovedListeners = new Set<RoomRemovedListener>()
+  private activeRoomSnapshot: RoomSnapshot | null = null
   private activeUserId: string | null = null
 
   /**
@@ -49,6 +62,13 @@ class SocketClientService {
    */
   getReadyPayload(): ConnectionReadyPayload | null {
     return this.readyPayload
+  }
+
+  /**
+   * Returns current active room snapshot.
+   */
+  getRoomSnapshot(): RoomSnapshot | null {
+    return this.activeRoomSnapshot
   }
 
   /**
@@ -111,6 +131,10 @@ class SocketClientService {
       this.startPingLoop()
       // Initial clock sync ping
       this.measurePing()
+      // Re-request room snapshot if we were in one
+      if (this.activeRoomSnapshot) {
+        this.requestSnapshot().catch(() => {})
+      }
     })
 
     this.socket.on('connection:revoked', (payload: ConnectionRevokedPayload) => {
@@ -159,7 +183,197 @@ class SocketClientService {
       }
     })
 
+    // ── Room Events ────────────────────────────────────────────────────────────
+    this.socket.on('room:snapshot', (snapshot: RoomSnapshot) => {
+      this.activeRoomSnapshot = snapshot
+      for (const listener of this.roomSnapshotListeners) {
+        listener(snapshot)
+      }
+    })
+
+    this.socket.on('room:closed', ({ reason }: { reason: string }) => {
+      this.activeRoomSnapshot = null
+      for (const listener of this.roomClosedListeners) {
+        listener(reason)
+      }
+    })
+
+    this.socket.on('room:removed', ({ reason }: { reason: string }) => {
+      this.activeRoomSnapshot = null
+      for (const listener of this.roomRemovedListeners) {
+        listener(reason)
+      }
+    })
+
     return this.socket
+  }
+
+  // ── Authoritative Room Operations ──────────────────────────────────────────
+  async createRoom(params: {
+    name: string
+    settings?: Partial<RaceSettings>
+    vehicleId?: VehicleAvatarId
+  }): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:create',
+        params,
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            for (const listener of this.roomSnapshotListeners) {
+              listener(response.room)
+            }
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async joinRoom(code: string, vehicleId?: VehicleAvatarId): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:join',
+        { code, vehicleId },
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            for (const listener of this.roomSnapshotListeners) {
+              listener(response.room)
+            }
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async setReady(isReady: boolean): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:setReady',
+        { isReady },
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async selectVehicle(vehicleId: VehicleAvatarId): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:selectVehicle',
+        { vehicleId },
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async updateSettings(settings: Partial<RaceSettings>): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:updateSettings',
+        settings,
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async kickMember(targetUserId: string): Promise<RoomSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:kick',
+        { targetUserId },
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRoomSnapshot = response.room
+            resolve(response.room)
+          }
+        },
+      )
+    })
+  }
+
+  async leaveRoom(): Promise<void> {
+    if (!this.socket || this.state !== 'connected') {
+      this.activeRoomSnapshot = null
+      return
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'room:leave',
+        (response: { success: true } | { success: false; error: RoomErrorPayload }) => {
+          this.activeRoomSnapshot = null
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            resolve()
+          }
+        },
+      )
+    })
+  }
+
+  async requestSnapshot(): Promise<RoomSnapshot | null> {
+    if (!this.socket || this.state !== 'connected') return null
+    return new Promise((resolve) => {
+      this.socket!.emit(
+        'room:requestSnapshot',
+        (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
+          if (response.success) {
+            this.activeRoomSnapshot = response.room
+            resolve(response.room)
+          } else {
+            resolve(null)
+          }
+        },
+      )
+    })
   }
 
   /**
@@ -230,6 +444,7 @@ class SocketClientService {
     }
     this.activeUserId = null
     this.readyPayload = null
+    this.activeRoomSnapshot = null
     this.samples = []
     this.setState('disconnected')
   }
@@ -254,6 +469,24 @@ class SocketClientService {
   subscribeRevocation(listener: RevocationListener): () => void {
     this.revocationListeners.add(listener)
     return () => this.revocationListeners.delete(listener)
+  }
+
+  subscribeRoomSnapshot(listener: RoomSnapshotListener): () => void {
+    this.roomSnapshotListeners.add(listener)
+    if (this.activeRoomSnapshot) {
+      listener(this.activeRoomSnapshot)
+    }
+    return () => this.roomSnapshotListeners.delete(listener)
+  }
+
+  subscribeRoomClosed(listener: RoomClosedListener): () => void {
+    this.roomClosedListeners.add(listener)
+    return () => this.roomClosedListeners.delete(listener)
+  }
+
+  subscribeRoomRemoved(listener: RoomRemovedListener): () => void {
+    this.roomRemovedListeners.add(listener)
+    return () => this.roomRemovedListeners.delete(listener)
   }
 
   private setState(newState: ConnectionLifecycleState): void {

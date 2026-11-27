@@ -1,11 +1,19 @@
-import { Link } from 'react-router-dom'
+import { useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { useMultiplayerConnection } from '../features/multiplayer/hooks/useMultiplayerConnection'
+import { useMultiplayerRoom } from '../features/multiplayer/hooks/useMultiplayerRoom'
 import { ConnectionStatus } from '../features/multiplayer/components/ConnectionStatus'
+import { MultiplayerLobby } from '../features/multiplayer/components/MultiplayerLobby'
+import { CreateRoomDialog } from '../features/multiplayer/components/CreateRoomDialog'
+import { JoinRoomDialog } from '../features/multiplayer/components/JoinRoomDialog'
 import { MULTIPLAYER_PROTOCOL_VERSION } from '../features/multiplayer/types/multiplayerProtocol'
 
 export function MultiplayerEntryPage() {
   const { user, profile } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const joinParam = searchParams.get('join')
+
   const {
     state,
     readyPayload,
@@ -18,9 +26,41 @@ export function MultiplayerEntryPage() {
     isGuest,
   } = useMultiplayerConnection(true)
 
+  const {
+    snapshot,
+    roomError,
+    isOperating,
+    clearError,
+    createRoom,
+    joinRoom,
+    setReady,
+    selectVehicle,
+    updateSettings,
+    kickMember,
+    leaveRoom,
+  } = useMultiplayerRoom()
+
+  const [showCreateModal, setShowCreateModal] = useState(false)
+  const [showJoinModal, setShowJoinModal] = useState(false)
+  const [initialJoinCode, setInitialJoinCode] = useState('')
+
+  // Handle invitation link ?join=CODE
+  useEffect(() => {
+    if (joinParam && !snapshot && state === 'connected') {
+      const timer = setTimeout(() => {
+        setInitialJoinCode(joinParam.toUpperCase().trim())
+        setShowJoinModal(true)
+        // Clean query parameter from URL
+        searchParams.delete('join')
+        setSearchParams(searchParams, { replace: true })
+      }, 0)
+      return () => clearTimeout(timer)
+    }
+  }, [joinParam, snapshot, state, searchParams, setSearchParams])
+
   return (
     <div className="min-h-screen bg-midnight text-white flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-3xl mx-auto w-full">
+      <div className="max-w-4xl mx-auto w-full">
         {/* Header */}
         <div className="mb-8">
           <div className="flex items-center gap-2 text-xs font-mono text-muted mb-2">
@@ -28,13 +68,13 @@ export function MultiplayerEntryPage() {
               Wordpace
             </Link>
             <span>/</span>
-            <span className="text-lime">Multiplayer Arena</span>
+            <span className="text-lime">Multiplayer Paddock</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-white">
             Real-Time Racing Network
           </h1>
           <p className="mt-2 text-sm sm:text-base text-muted max-w-2xl">
-            Live multiplayer networking powered by WebSocket low-latency synchronization and authoritative server timekeeping.
+            Private multiplayer rooms with synchronized lobbies, customizable race parameters, and low-latency authoritative networking.
           </p>
         </div>
 
@@ -75,9 +115,10 @@ export function MultiplayerEntryPage() {
             </div>
           </div>
         ) : (
-          /* Authenticated Player Status Card */
-          <div className="mb-8">
-            <div className="p-4 rounded-xl border border-subtle bg-surface-elevated mb-4 flex items-center justify-between">
+          /* Authenticated Experience */
+          <div className="space-y-6 mb-8">
+            {/* Top Bar Driver Card */}
+            <div className="p-4 rounded-xl border border-subtle bg-surface-elevated flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-lime/20 border border-lime/40 flex items-center justify-center font-bold text-lime">
                   {profile?.avatar ? profile.avatar.slice(0, 2).toUpperCase() : user?.email?.slice(0, 2).toUpperCase()}
@@ -93,13 +134,114 @@ export function MultiplayerEntryPage() {
               </div>
             </div>
 
-            {/* Connection Status Interface */}
-            <ConnectionStatus
-              state={state}
-              smoothedRtt={smoothedRtt}
-              clockOffsetMs={clockOffsetMs}
-              socketId={readyPayload?.socketId}
-            />
+            {/* Error Banners */}
+            {roomError && (
+              <div
+                data-testid="room-error-banner"
+                className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-xs font-mono flex items-center justify-between"
+              >
+                <span>{roomError}</span>
+                <button
+                  type="button"
+                  onClick={clearError}
+                  className="text-red-300 hover:text-white font-bold ml-4"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            {/* If In A Room: Render Multiplayer Lobby */}
+            {snapshot ? (
+              <MultiplayerLobby
+                room={snapshot}
+                currentUserId={user?.id || ''}
+                onToggleReady={async (isReady) => {
+                  await setReady(isReady)
+                }}
+                onSelectVehicle={async (vehicleId) => {
+                  await selectVehicle(vehicleId)
+                }}
+                onUpdateSettings={async (settings) => {
+                  await updateSettings(settings)
+                }}
+                onKickMember={async (targetUserId) => {
+                  await kickMember(targetUserId)
+                }}
+                onLeaveRoom={leaveRoom}
+                disabled={isOperating || state !== 'connected'}
+              />
+            ) : (
+              /* If Not In A Room: Render Room Hub / Actions */
+              <div className="p-6 rounded-2xl border border-subtle bg-surface space-y-6">
+                <div>
+                  <h2 className="text-xl font-display font-bold text-white">Private Race Paddock</h2>
+                  <p className="text-xs sm:text-sm text-muted mt-1">
+                    Create a custom lobby for your friends or join an existing race using a 6-character room code.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Create Room Card */}
+                  <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
+                    <div>
+                      <div className="text-xs font-mono text-lime font-bold uppercase tracking-wider mb-1">
+                        Host a Grand Prix
+                      </div>
+                      <h3 className="text-lg font-display font-bold text-white">Create Private Room</h3>
+                      <p className="text-xs text-muted mt-1">
+                        Configure category, passage length, difficulty, and driver limit.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="create-room-btn"
+                      disabled={state !== 'connected' || isOperating}
+                      onClick={() => setShowCreateModal(true)}
+                      className="mt-5 w-full py-2.5 rounded-lg bg-lime text-midnight font-display font-bold text-sm hover:bg-lime/90 transition-colors disabled:opacity-50"
+                    >
+                      + Create Private Room
+                    </button>
+                  </div>
+
+                  {/* Join Room Card */}
+                  <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
+                    <div>
+                      <div className="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider mb-1">
+                        Enter Grid
+                      </div>
+                      <h3 className="text-lg font-display font-bold text-white">Join with Passcode</h3>
+                      <p className="text-xs text-muted mt-1">
+                        Got an invite from a friend? Enter their 6-character room code to join.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid="join-room-btn"
+                      disabled={state !== 'connected' || isOperating}
+                      onClick={() => {
+                        setInitialJoinCode('')
+                        setShowJoinModal(true)
+                      }}
+                      className="mt-5 w-full py-2.5 rounded-lg border border-subtle bg-surface-elevated text-white font-display font-bold text-sm hover:border-lime/40 transition-colors disabled:opacity-50"
+                    >
+                      Enter Room Code →
+                    </button>
+                  </div>
+                </div>
+
+                {/* Connection Status Interface */}
+                <div className="pt-4 border-t border-subtle">
+                  <div className="text-xs font-mono text-muted mb-2">Live Socket Telemetry</div>
+                  <ConnectionStatus
+                    state={state}
+                    smoothedRtt={smoothedRtt}
+                    clockOffsetMs={clockOffsetMs}
+                    socketId={readyPayload?.socketId}
+                  />
+                </div>
+              </div>
+            )}
 
             {/* Actions & Diagnostic Controls */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
@@ -155,18 +297,36 @@ export function MultiplayerEntryPage() {
 
         {/* Honest Architecture & Roadmap Disclosure */}
         <div className="p-6 rounded-2xl border border-subtle bg-surface/60 text-xs font-mono space-y-3">
-          <div className="text-lime uppercase tracking-widest font-bold">Phase 6.1 Networking Foundation</div>
+          <div className="text-lime uppercase tracking-widest font-bold">Phase 6.2 Private Multiplayer Lobby</div>
           <p className="text-muted leading-relaxed">
-            Wordpace utilizes an authoritative single-server Socket.IO architecture. Connections are secured with cryptographically verified HttpOnly session cookies. Round-trip ping telemetry measures real packet latency and server clock offset.
+            Wordpace utilizes an authoritative single-server Socket.IO architecture. Connections are secured with cryptographically verified HttpOnly session cookies. Lobbies feature collision-resistant room codes, dynamic host migration, 30s network reconnect grace periods, and synchronized player readiness.
           </p>
           <div className="pt-2 border-t border-subtle/40 grid grid-cols-1 sm:grid-cols-2 gap-2 text-muted/80">
-            <div>✓ Authenticated Session Handshake</div>
-            <div>✓ Zero-Database-Query Telemetry</div>
-            <div>✓ Instant Invalidation on Logout</div>
-            <div>✓ Bounded Strict Mode Connection Pool</div>
+            <div>✓ Collision-Resistant 6-Char Codes</div>
+            <div>✓ Synchronized Readiness & Settings</div>
+            <div>✓ 30s Disconnect Grace Period</div>
+            <div>✓ Instant In-Memory State Updates</div>
           </div>
         </div>
       </div>
+
+      {/* Dialogs */}
+      <CreateRoomDialog
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        onCreate={async (params) => {
+          await createRoom(params)
+        }}
+      />
+
+      <JoinRoomDialog
+        isOpen={showJoinModal}
+        initialCode={initialJoinCode}
+        onClose={() => setShowJoinModal(false)}
+        onJoin={async (code) => {
+          await joinRoom(code)
+        }}
+      />
     </div>
   )
 }
