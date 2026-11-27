@@ -26,6 +26,17 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Evaluated session persistence in history with score badges and read modal breakdown
 - Responsive evaluation UI with collapsible criterion cards and actionable recommendations
 
+## Phase 2.1 — Real AI Integration & Evaluation Hardening ✅
+
+- Modular Node.js, Express, and TypeScript backend in `server/` with security middleware (`helmet`, `cors`, rate-limiting, body limits).
+- Official Google Gemini API integration using `@google/genai` with structured output schemas.
+- Dual evaluation modes: Quick Analysis (local, private, offline) vs Deep AI Analysis (semantic, grounded corrections, server-side).
+- Versioned, category-specific scoring rubrics (Argumentative and Narrative/Descriptive) summing strictly to 100%.
+- Server-side deterministic weighted score computation preventing model override.
+- Strict verbatim evidence excerpt grounding and verified textual annotations in `AnnotatedEssayView`.
+- Heuristic engine audited: lexical overlap clarified, unvalidated exam band numbers replaced with practice descriptors, long sentences correctly classified.
+- 30-essay synthetic benchmark suite assessing discrimination, prompt-injection defense, and latency.
+
 ## Phase 3 — Typing Arena Foundation
 
 - Passage selection and display

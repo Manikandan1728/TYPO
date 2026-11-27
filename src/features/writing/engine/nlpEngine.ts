@@ -7,7 +7,7 @@ import type {
 } from '../types/aiEvaluation.types'
 
 /**
- * Common English stopwords for content/keyword extraction.
+ * Common English stopwords for lexical overlap extraction.
  */
 const STOPWORDS = new Set([
   'a', 'about', 'above', 'after', 'again', 'against', 'all', 'am', 'an', 'and', 'any', 'are', 'aren',
@@ -24,6 +24,7 @@ const STOPWORDS = new Set([
 
 /**
  * Common formal discourse markers / cohesive devices categorized by rhetorical function.
+ * Note: These are heuristic indicators of transitional flow, not proof of deep logical cohesion.
  */
 const TRANSITION_WORDS: Record<string, string[]> = {
   addition: ['furthermore', 'moreover', 'in addition', 'additionally', 'besides', 'further'],
@@ -35,7 +36,7 @@ const TRANSITION_WORDS: Record<string, string[]> = {
 }
 
 /**
- * Advanced academic and formal vocabulary lexemes commonly expected in high-scoring essays.
+ * Formal and analytical vocabulary terms commonly found in structured essays.
  */
 const ACADEMIC_VOCABULARY = new Set([
   'accelerate', 'accumulate', 'adequate', 'advocate', 'aggregate', 'allocate', 'ambiguous', 'anticipate',
@@ -103,7 +104,7 @@ export function analyzeEssayText(content: string, topicTitle: string, topicDescr
   const rawParagraphs = content.split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p.length > 0)
   const paragraphs = rawParagraphs.length > 0 ? rawParagraphs : [content.trim()]
 
-  // Sentence split (handles punctuation followed by space or end of string)
+  // Sentence split (punctuation followed by whitespace or end of string)
   const sentences = content
     .split(/(?<=[.!?])\s+/)
     .map((s) => s.trim())
@@ -118,7 +119,7 @@ export function analyzeEssayText(content: string, topicTitle: string, topicDescr
     totalSyllables += countSyllables(w)
   }
 
-  // Lexical diversity (TTR)
+  // Lexical diversity (TTR). Note: TTR naturally decreases as text length increases.
   const typeTokenRatio = words.length > 0 ? Math.round((uniqueWords.size / words.length) * 100) / 100 : 0
 
   // Sentence length
@@ -147,7 +148,8 @@ export function analyzeEssayText(content: string, topicTitle: string, topicDescr
     }
   }
 
-  // Topic Relevance via Keyword Extraction & Overlap
+  // Topic Lexical Overlap via Keyword Extraction
+  // (Clearly marked as lexical overlap; does not claim deep semantic comprehension)
   const promptTokens = `${topicTitle} ${topicDescription}`
     .toLowerCase()
     .match(/\b[a-z]{3,}\b/g) || []
@@ -222,23 +224,34 @@ function tierFromScore(score: number): ScoreTier {
 }
 
 /**
- * Calculates exam band score approximation (IELTS-style band 1.0 - 9.0 in 0.5 increments).
+ * Converts a score into an educational practice descriptor without falsely claiming official exam scoring.
  */
-export function calculateExamBand(overallScoreOutOfTen: number): string {
-  // Mapping 1-10 to 1.0-9.0 band
-  const mapped = (overallScoreOutOfTen / 10) * 9.0
-  const rounded = Math.round(mapped * 2) / 2
-  const clamped = Math.max(1.0, Math.min(9.0, rounded))
-  return `Band ${clamped.toFixed(1)}`
+export function getPracticeDescriptor(overallScoreOutOfTen: number): string {
+  if (overallScoreOutOfTen >= 8.5) return 'Advanced Practice Proficiency'
+  if (overallScoreOutOfTen >= 7.0) return 'Competent Practice Proficiency'
+  if (overallScoreOutOfTen >= 5.0) return 'Developing Practice Level'
+  return 'Foundational Practice Level'
 }
 
 /**
- * Core explainable rule-based evaluation engine.
+ * Backward-compatible helper for legacy test compatibility.
+ * Returns clearly labelled Wordpace practice descriptors.
+ */
+export function calculateExamBand(overallScoreOutOfTen: number): string {
+  return getPracticeDescriptor(overallScoreOutOfTen)
+}
+
+/**
+ * Core explainable rule-based evaluation engine (Quick Analysis mode).
  */
 export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResult {
+  const startTime = performance.now()
   const { essayContent, topicTitle, topicDescription, targetWordCount, category } = request
   const analysis = analyzeEssayText(essayContent, topicTitle, topicDescription)
   const wordCount = analysis.words.length
+
+  // Category-specific structural adjustment: narrative/descriptive essays are not penalized for non-tripartite structures
+  const isNarrativeOrDescriptive = category === 'narrative' || category === 'descriptive'
 
   // 1. Task Fulfilment
   let taskScore = 7.0
@@ -260,34 +273,38 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
     taskStrengths.push(`Exceeded target word count with substantial depth.`)
   }
 
-  if (analysis.paragraphs.length >= 3) {
+  if (analysis.paragraphs.length >= (isNarrativeOrDescriptive ? 2 : 3)) {
     taskScore += 0.5
     taskStrengths.push(`Clearly organized into multi-paragraph composition (${analysis.paragraphs.length} paragraphs).`)
   } else {
     taskScore -= 1.5
-    taskImprovements.push(`Single or two-paragraph structure lacks standard essay division (introduction, body, conclusion).`)
+    taskImprovements.push(
+      isNarrativeOrDescriptive
+        ? `Use multiple paragraphs to separate scene transitions and narrative pacing.`
+        : `Single or two-paragraph structure lacks standard essay division (introduction, body, conclusion).`,
+    )
   }
   taskScore = Math.max(1, Math.min(10, Math.round(taskScore * 10) / 10))
 
-  // 2. Topic Relevance
+  // 2. Lexical Topic Overlap
   let relScore = 6.0
   const relStrengths: string[] = []
   const relImprovements: string[] = []
 
   if (analysis.keywordOverlapScore >= 0.5) {
     relScore += 3.0
-    relStrengths.push(`Direct engagement with key prompt themes: ${analysis.relevanceKeywordsFound.slice(0, 4).join(', ')}.`)
+    relStrengths.push(`Direct lexical overlap with prompt terms: ${analysis.relevanceKeywordsFound.slice(0, 4).join(', ')}.`)
   } else if (analysis.keywordOverlapScore >= 0.25) {
     relScore += 1.5
-    relStrengths.push(`Addressed core prompt concepts (${analysis.relevanceKeywordsFound.slice(0, 3).join(', ')}).`)
+    relStrengths.push(`Addressed core prompt terms (${analysis.relevanceKeywordsFound.slice(0, 3).join(', ')}).`)
     relImprovements.push(`Deepen focus on specific prompt terms from the description to avoid tangential remarks.`)
   } else {
     relScore -= 2.0
-    relImprovements.push(`Limited overlap with prompt keywords. Ensure you explicitly reference and analyze the designated topic.`)
+    relImprovements.push(`Limited lexical overlap with prompt vocabulary. Ensure you explicitly reference and analyze the designated topic.`)
   }
   relScore = Math.max(1, Math.min(10, Math.round(relScore * 10) / 10))
 
-  // 3. Grammar & Mechanics
+  // 3. Grammar & Mechanics (Heuristic)
   let gramScore = 8.5
   const gramStrengths: string[] = []
   const gramImprovements: string[] = []
@@ -302,12 +319,13 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
   }
 
   if (analysis.sentences.length > 0) {
+    // Label long sentences as potentially dense/difficult to read, rather than strictly grammatical run-ons
     const veryLongSentences = analysis.sentences.filter((s) => s.split(/\s+/).length > 38)
     if (veryLongSentences.length > 1) {
       gramScore -= 0.8
-      gramImprovements.push(`Detected ${veryLongSentences.length} potential run-on sentences exceeding 38 words. Break them down for clarity.`)
+      gramImprovements.push(`Detected ${veryLongSentences.length} long sentences exceeding 38 words. Consider breaking them into shorter clauses for clarity.`)
     } else {
-      gramStrengths.push('Controlled sentence boundaries without excessive run-ons.')
+      gramStrengths.push('Controlled sentence boundaries without excessively long constructions.')
     }
   }
   gramScore = Math.max(1, Math.min(10, Math.round(gramScore * 10) / 10))
@@ -330,24 +348,24 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
 
   if (analysis.academicWordsFound.length >= 6) {
     vocabScore += 1.5
-    vocabStrengths.push(`Effective incorporation of precise academic terms: ${analysis.academicWordsFound.slice(0, 5).join(', ')}.`)
+    vocabStrengths.push(`Effective incorporation of precise formal terms: ${analysis.academicWordsFound.slice(0, 5).join(', ')}.`)
   } else if (analysis.academicWordsFound.length >= 2) {
     vocabScore += 0.5
     vocabStrengths.push(`Used formal terms like "${analysis.academicWordsFound.slice(0, 3).join(', ')}".`)
     vocabImprovements.push(`Incorporate more domain-specific and analytical terminology to strengthen academic tone.`)
   } else {
-    vocabImprovements.push(`Elevate vocabulary by utilizing more precise analytical and academic phrasing.`)
+    vocabImprovements.push(`Elevate vocabulary by utilizing more precise analytical and academic phrasing where appropriate.`)
   }
   vocabScore = Math.max(1, Math.min(10, Math.round(vocabScore * 10) / 10))
 
-  // 5. Coherence & Cohesion
+  // 5. Coherence & Cohesion (Transition Markers)
   let cohScore = 6.0
   const cohStrengths: string[] = []
   const cohImprovements: string[] = []
 
   if (analysis.lexicalMetrics.transitionWordCount >= 5) {
     cohScore += 2.5
-    cohStrengths.push(`Skilful use of logical transition words (${analysis.lexicalMetrics.transitionWordCount} cohesive markers detected).`)
+    cohStrengths.push(`Frequent use of logical transition words (${analysis.lexicalMetrics.transitionWordCount} cohesive markers detected).`)
   } else if (analysis.lexicalMetrics.transitionWordCount >= 2) {
     cohScore += 1.0
     cohStrengths.push(`Used transition markers such as "${analysis.cohesiveMarkersFound.slice(0, 3).map((m) => m.marker).join(', ')}".`)
@@ -365,13 +383,17 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
 
   if (analysis.paragraphs.length >= 4) {
     orgScore += 2.5
-    orgStrengths.push(`Well-structured format with distinct introduction, body paragraphs, and conclusion.`)
-  } else if (analysis.paragraphs.length >= 3) {
+    orgStrengths.push(
+      isNarrativeOrDescriptive
+        ? `Well-paced multi-paragraph composition (${analysis.paragraphs.length} paragraphs).`
+        : `Well-structured format with distinct introduction, body paragraphs, and conclusion.`,
+    )
+  } else if (analysis.paragraphs.length >= (isNarrativeOrDescriptive ? 2 : 3)) {
     orgScore += 1.5
-    orgStrengths.push(`Standard tripartite essay organization with introduction, body, and conclusion.`)
+    orgStrengths.push(`Standard paragraph organization with structured thematic sections.`)
   } else {
     orgScore -= 2.0
-    orgImprovements.push(`Organize your ideas into distinct thematic paragraphs with clear topic sentences.`)
+    orgImprovements.push(`Organize your ideas into distinct thematic paragraphs with clear focus.`)
   }
 
   if (analysis.lexicalMetrics.averageSentenceLength >= 14 && analysis.lexicalMetrics.averageSentenceLength <= 26) {
@@ -383,7 +405,7 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
   }
   orgScore = Math.max(1, Math.min(10, Math.round(orgScore * 10) / 10))
 
-  // 7. Argument Quality
+  // 7. Argument Quality & Idea Development
   let argScore = 6.5
   const argStrengths: string[] = []
   const argImprovements: string[] = []
@@ -400,17 +422,21 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
     argStrengths.push(`Presents reasoned arguments supported by examples or cause-and-effect reasoning.`)
     argImprovements.push(`Consider contrasting perspectives or counter-arguments to demonstrate dialectical reasoning.`)
   } else {
-    argImprovements.push(`Strengthen argument validity by providing empirical examples and examining counter-arguments.`)
+    argImprovements.push(
+      isNarrativeOrDescriptive
+        ? `Enrich your ideas with more descriptive imagery and sensory details.`
+        : `Strengthen argument validity by providing empirical examples and examining counter-arguments.`,
+    )
   }
   argScore = Math.max(1, Math.min(10, Math.round(argScore * 10) / 10))
 
   const criteria: EvaluationCriterionFeedback[] = [
     {
       criterion: 'relevance',
-      title: 'Topic Relevance & Focus',
+      title: 'Topic Lexical Overlap',
       scoreOutOfTen: relScore,
       tier: tierFromScore(relScore),
-      explanation: `Evaluates how directly and consistently the essay addresses the prompt's themes and core questions.`,
+      explanation: `Measures lexical overlap between essay tokens and prompt keywords. Heuristic measure; does not capture semantic understanding.`,
       strengths: relStrengths,
       actionableImprovements: relImprovements,
       examplesFound: analysis.relevanceKeywordsFound.slice(0, 5),
@@ -426,10 +452,10 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
     },
     {
       criterion: 'grammar',
-      title: 'Grammar & Mechanics',
+      title: 'Grammar & Mechanics (Heuristic)',
       scoreOutOfTen: gramScore,
       tier: tierFromScore(gramScore),
-      explanation: `Assesses syntactic correctness, punctuation, capitalization, and sentence boundary control.`,
+      explanation: `Assesses capitalization, duplicate words, terminal punctuation, and sentence pacing. For deep contextual grammar, run Deep AI Analysis.`,
       strengths: gramStrengths,
       actionableImprovements: gramImprovements,
     },
@@ -438,17 +464,17 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
       title: 'Vocabulary & Lexical Variety',
       scoreOutOfTen: vocabScore,
       tier: tierFromScore(vocabScore),
-      explanation: `Examines lexical diversity, precision, and appropriate use of formal or academic terminology.`,
+      explanation: `Examines lexical diversity (Type-Token Ratio) and presence of formal vocabulary terms.`,
       strengths: vocabStrengths,
       actionableImprovements: vocabImprovements,
       examplesFound: analysis.academicWordsFound.slice(0, 6),
     },
     {
       criterion: 'coherence',
-      title: 'Coherence & Cohesion',
+      title: 'Coherence & Transition Markers',
       scoreOutOfTen: cohScore,
       tier: tierFromScore(cohScore),
-      explanation: `Evaluates the flow of ideas, inter-paragraph connectivity, and logical discourse markers.`,
+      explanation: `Tracks explicit transitional words across rhetorical categories. Transition count indicates connective phrasing, not verified argument cohesion.`,
       strengths: cohStrengths,
       actionableImprovements: cohImprovements,
       examplesFound: analysis.cohesiveMarkersFound.slice(0, 5).map((m) => m.marker),
@@ -467,7 +493,7 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
       title: 'Argument Quality & Reasoning',
       scoreOutOfTen: argScore,
       tier: tierFromScore(argScore),
-      explanation: `Assesses logical reasoning, persuasive clarity, exemplification, and counter-perspectives.`,
+      explanation: `Assesses presence of causal connectors, examples, and contrastive viewpoints.`,
       strengths: argStrengths,
       actionableImprovements: argImprovements,
     },
@@ -478,28 +504,38 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
 
   let overallSummary = ''
   if (overallScoreOutOfTen >= 8.5) {
-    overallSummary = `Exemplary performance. Your essay demonstrates nuanced conceptual depth, sophisticated vocabulary, and rigorous structural flow.`
+    overallSummary = `Exemplary heuristic assessment. Your essay demonstrates strong lexical variety, solid paragraphing, and consistent connective vocabulary.`
   } else if (overallScoreOutOfTen >= 7.0) {
-    overallSummary = `Proficient composition. Your essay delivers strong arguments and clear coherence, with minor opportunities to refine lexical variety and paragraph transitions.`
+    overallSummary = `Proficient composition. Your essay delivers clear coherence and appropriate length, with minor opportunities to refine lexical variety and paragraph transitions.`
   } else if (overallScoreOutOfTen >= 5.5) {
-    overallSummary = `Developing essay. You establish a sound core premise, but expanding your supporting evidence, paragraph structure, and cohesive devices will substantially elevate your score.`
+    overallSummary = `Developing essay. Expanding your supporting details, paragraph divisions, and cohesive devices will substantially elevate your score.`
   } else {
-    overallSummary = `Foundational attempt. Focus on organizing your essay into clear paragraphs, engaging more directly with the prompt keywords, and elaborating on each idea with specific examples.`
+    overallSummary = `Foundational attempt. Focus on organizing your essay into clear paragraphs, engaging more directly with the prompt keywords, and elaborating on each idea.`
   }
 
-  const isExam = category === 'exam'
+  const durationMs = Math.round(performance.now() - startTime)
 
   return {
     sessionId: request.sessionId,
+    mode: 'quick',
     evaluatedAt: Date.now(),
-    evaluatorVersion: 'nlp-v1.0.0',
+    evaluatorVersion: 'nlp-v2.1.0',
     providerType: 'local_nlp',
-    providerLabel: 'Wordpace Local NLP Engine',
+    providerLabel: 'Wordpace Quick Analysis (Local NLP Engine)',
     overallScoreOutOfTen,
-    overallBandScore: isExam ? calculateExamBand(overallScoreOutOfTen) : undefined,
+    overallBandScore: category === 'exam' ? getPracticeDescriptor(overallScoreOutOfTen) : undefined,
     overallSummary,
-    lexicalMetrics: analysis.lexicalMetrics,
+    lexicalMetrics: {
+      ...analysis.lexicalMetrics,
+      measuredDurationMs: durationMs,
+    },
     criteria,
+    limitations: [
+      'Heuristic evaluation relies on surface-level keyword frequency, token counts, and pattern rules.',
+      'Does not evaluate semantic meaning, factual accuracy, or persuasive nuance.',
+      'For context-aware semantic evaluation and verified corrections, select Deep AI Analysis.',
+    ],
     disclaimer: 'Practice evaluation only. Does not represent official exam scoring.',
+    processingTimeMs: durationMs,
   }
 }

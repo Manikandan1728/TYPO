@@ -43,10 +43,13 @@ describe('EvaluationService & Provider Fallback', () => {
     }
 
     const service = new EvaluationService(mockLocalProvider, mockApiProvider)
-    const result = await service.evaluateSession(dummyRequest, { preferLiveApi: false })
+    const result = await service.evaluateSession(dummyRequest, { mode: 'quick' })
 
     expect(result.providerType).toBe('local_nlp')
-    expect(mockLocalProvider.evaluateEssay).toHaveBeenCalledWith(dummyRequest)
+    expect(mockLocalProvider.evaluateEssay).toHaveBeenCalledWith({
+      ...dummyRequest,
+      mode: 'quick',
+    })
     expect(mockApiProvider.evaluateEssay).not.toHaveBeenCalled()
   })
 
@@ -60,7 +63,7 @@ describe('EvaluationService & Provider Fallback', () => {
 
     const service = new EvaluationService(mockLocalProvider, mockApiProvider)
     const result = await service.evaluateSession(dummyRequest, {
-      preferLiveApi: true,
+      mode: 'deep_ai',
       fallbackToLocal: true,
     })
 

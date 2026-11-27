@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.4.0] — 2026-11-27
+
+### Added — Phase 2.1: Real AI Integration & Evaluation Hardening
+
+- **Node.js Express Backend (`server/`):**
+  - Architecture with `helmet`, `cors`, `express-rate-limit`, body limits, request IDs, and centralized error handling.
+  - Endpoints: `GET /api/v1/health`, `POST /api/v1/evaluations`, `POST /api/v1/topics/generate`, with backward compatibility for `POST /api/evaluate`.
+- **Official Google Gemini Integration (`@google/genai`):**
+  - Configurable server-side provider supporting `gemini-2.5-flash` with structured output schemas.
+  - Mock evaluation provider for deterministic automated testing.
+  - Zero private credentials bundled into client distributions.
+- **Dual Evaluation Modes:**
+  - **Quick Analysis**: Runs offline via local NLP heuristics without external data transmission.
+  - **Deep AI Analysis**: Server-side generative AI assessment with explicit external transmission disclosure.
+- **Audited NLP Heuristics:**
+  - Clarified lexical keyword overlap, removed unvalidated exam band conversions in favor of practice descriptors, and corrected run-on classifications for long sentences.
+- **Annotated Original Essay View (`AnnotatedEssayView.tsx`):**
+  - Renders inline highlighted text corrections verified against exact verbatim excerpts from the student's essay text.
+- **Rubrics & Benchmarking:**
+  - Category-specific rubrics for argumentative and narrative writing.
+  - 30 synthetic essay benchmark cases evaluating off-topic detection, prompt injection resilience, and latency.
+
 ## [0.3.0] — 2026-11-27
 
 ### Added — Phase 2: Intelligent AI & NLP Essay Evaluation

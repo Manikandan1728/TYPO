@@ -51,4 +51,5 @@ This file captures decisions, conventions, and context for any AI agent working 
 - **Phase 1 (Writing Studio)** is complete: full writing studio with 106 topics, state machine, monotonic timer, metrics engine, autosave, submission, performance reports, and history.
 - **Phase 1.1 (Verification & Hardening)** is complete: storage quota protection, text replacement diffing, custom duration, Playwright browser test suite with 10 screenshots.
 - **Phase 2 (Intelligent AI & NLP Essay Evaluation)** is complete: explainable client-side NLP evaluation across 7 dimensions, lexical diversity & readability metrics, exam band estimation, fallback orchestrator, history persistence, and responsive UI.
+- **Phase 2.1 (Real AI Integration & Evaluation Hardening)** is complete: Node.js Express backend, official Google Gemini SDK (`@google/genai`), dual evaluation modes (Quick Analysis vs Deep AI), verified excerpt grounding, annotated essay view, prompt-injection defense, 30-essay benchmark suite, and documentation.
 - **Phase 3 (Competitive Typing Arena & 3D Racing)** is next. Do not start Phase 3 until explicitly authorized.

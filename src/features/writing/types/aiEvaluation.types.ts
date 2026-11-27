@@ -1,9 +1,12 @@
 import type { WritingCategory, WritingDifficulty } from './writing.types'
 
 /**
- * Typed evaluation service contract for Phase 2:
- * Intelligent AI & NLP Essay Evaluation.
+ * Supported Evaluation Modes:
+ * - 'quick': Local deterministic heuristic analysis (offline, zero data transmission).
+ * - 'deep_ai': Server-side Generative AI analysis with semantic grounding, structured rubric scoring,
+ *              grammar/style corrections, evidence annotations, and practice recommendations.
  */
+export type EvaluationMode = 'quick' | 'deep_ai'
 
 export type EvaluationCriterionType =
   | 'relevance'
@@ -19,12 +22,31 @@ export type ScoreTier = 'exemplary' | 'proficient' | 'developing' | 'needs_work'
 export interface EvaluationCriterionFeedback {
   criterion: EvaluationCriterionType
   title: string
-  scoreOutOfTen: number // 1 to 10
+  scoreOutOfTen: number // 1 to 10 (or weighted score mapped to 1-10)
+  scorePercentage?: number // 0 to 100
+  weightPercentage?: number // e.g. 25%
   tier: ScoreTier
   explanation: string
   strengths: string[]
   actionableImprovements: string[]
   examplesFound?: string[]
+}
+
+export interface TextCorrection {
+  originalExcerpt: string
+  suggestedCorrection: string
+  explanation: string
+  category: 'grammar' | 'style' | 'mechanics' | 'vocabulary'
+  severity: 'error' | 'suggestion'
+  startIndex?: number
+  endIndex?: number
+}
+
+export interface PracticeExercise {
+  title: string
+  description: string
+  targetArea: string
+  suggestedPrompt?: string
 }
 
 export interface EvaluationLexicalMetrics {
@@ -33,6 +55,7 @@ export interface EvaluationLexicalMetrics {
   advancedWordCount: number
   readabilityScore: number // Estimated Flesch-Kincaid Reading Ease (0-100)
   transitionWordCount: number
+  measuredDurationMs?: number
 }
 
 export interface EvaluationRequest {
@@ -45,22 +68,33 @@ export interface EvaluationRequest {
   targetWordCount: number
   totalElapsedSeconds: number
   activeWritingSeconds: number
+  mode?: EvaluationMode
+  rubricId?: string
 }
 
 export type EvaluationProviderType = 'live_api' | 'local_nlp' | 'mock_test'
 
 export interface EvaluationResult {
+  id?: string
   sessionId: string
+  mode: EvaluationMode
   evaluatedAt: number
   evaluatorVersion: string
   providerType: EvaluationProviderType
-  providerLabel: string // E.g. "Wordpace Local NLP Engine" or "Live AI Gateway"
+  providerLabel: string // E.g. "Wordpace Local NLP Engine" or "Google Gemini 2.5 Pro"
+  modelIdentifier?: string
+  rubricVersion?: string
+  promptVersion?: string
   overallScoreOutOfTen: number
-  overallBandScore?: string // E.g. "Band 7.5" for exam mode
+  overallBandScore?: string // E.g. "Wordpace Proficient Practice Descriptor"
   overallSummary: string
   lexicalMetrics: EvaluationLexicalMetrics
   criteria: EvaluationCriterionFeedback[]
+  corrections?: TextCorrection[]
+  practicePlan?: PracticeExercise[]
+  limitations?: string[]
   disclaimer: string
+  processingTimeMs?: number
 }
 
 export interface IEvaluationProvider {

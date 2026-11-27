@@ -73,10 +73,10 @@ However, organizations must mitigate job displacement through continuous educati
     expect(screen.getByText(/Practice evaluation only/i)).toBeInTheDocument()
 
     // Verifies criteria cards are present
-    expect(screen.getByText(/Topic Relevance & Focus/i)).toBeInTheDocument()
+    expect(screen.getByText(/Topic Lexical Overlap/i)).toBeInTheDocument()
     expect(screen.getByText(/Grammar & Mechanics/i)).toBeInTheDocument()
     expect(screen.getByText(/Vocabulary & Lexical Variety/i)).toBeInTheDocument()
-    expect(screen.getByText(/Coherence & Cohesion/i)).toBeInTheDocument()
+    expect(screen.getByText(/Coherence & Transition Markers/i)).toBeInTheDocument()
 
     // Verifies expanding a criterion card reveals strengths and recommendations
     const firstDetailToggle = screen.getAllByRole('button', { name: /details/i })[0]
@@ -96,6 +96,6 @@ However, organizations must mitigate job displacement through continuous educati
     fireEvent.click(grammarBtn)
 
     // Should now show details for grammar
-    expect(screen.getByText(/Assesses syntactic correctness/i)).toBeInTheDocument()
+    expect(screen.getByText(/Assesses capitalization, duplicate words/i)).toBeInTheDocument()
   })
 })

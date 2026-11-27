@@ -62,7 +62,7 @@ In conclusion, artificial intelligence should be integrated thoughtfully rather 
     }
   })
 
-  it('assigns exam band score when category is exam', () => {
+  it('assigns practice descriptor when category is exam', () => {
     const examRequest: EvaluationRequest = {
       ...sampleRequest,
       category: 'exam',
@@ -70,14 +70,14 @@ In conclusion, artificial intelligence should be integrated thoughtfully rather 
 
     const result = evaluateEssayLocally(examRequest)
     expect(result.overallBandScore).toBeDefined()
-    expect(result.overallBandScore).toMatch(/^Band \d\.\d$/)
+    expect(result.overallBandScore).toContain('Practice Proficiency')
   })
 
-  it('calculates exam band score accurately on boundary scores', () => {
-    expect(calculateExamBand(10)).toBe('Band 9.0')
-    expect(calculateExamBand(8.5)).toBe('Band 7.5')
-    expect(calculateExamBand(7.0)).toBe('Band 6.5')
-    expect(calculateExamBand(5.0)).toBe('Band 4.5')
+  it('calculates practice descriptors accurately across tiers', () => {
+    expect(calculateExamBand(9.0)).toBe('Advanced Practice Proficiency')
+    expect(calculateExamBand(7.5)).toBe('Competent Practice Proficiency')
+    expect(calculateExamBand(5.5)).toBe('Developing Practice Level')
+    expect(calculateExamBand(3.5)).toBe('Foundational Practice Level')
   })
 
   it('detects off-topic or sparse essays with constructive feedback', () => {
