@@ -1,6 +1,7 @@
 import express, { type Request, type Response } from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
+import cookieParser from 'cookie-parser'
 import rateLimit from 'express-rate-limit'
 import { config } from './config/env.js'
 import { evaluationService } from './modules/evaluation/services/evaluationService.js'
@@ -9,13 +10,19 @@ import {
   evaluationRequestSchema,
   topicGenerateRequestSchema,
 } from './modules/evaluation/schemas/evaluation.schema.js'
+import { authRouter } from './modules/auth/routes/authRoutes.js'
+import { profileRouter } from './modules/profiles/routes/profileRoutes.js'
+import { writingRouter } from './modules/persistence/routes/writingRoutes.js'
+import { typingRouter } from './modules/persistence/routes/typingRoutes.js'
+import { migrationRouter } from './modules/persistence/routes/migrationRoutes.js'
+import { socialRouter } from './modules/social/routes/socialRoutes.js'
 
 export const app = express()
 
 // 1. HTTP Security headers
 app.use(helmet())
 
-// 2. Strict CORS policy
+// 2. Strict CORS policy with credentials support
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -26,12 +33,14 @@ app.use(
         callback(new Error('Blocked by CORS policy'))
       }
     },
-    methods: ['GET', 'POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Request-Id'],
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-Request-Id', 'Authorization'],
   }),
 )
 
-// 3. Body limits
+// 3. Cookie parser & Body limits
+app.use(cookieParser())
 app.use(express.json({ limit: '500kb' }))
 
 // 4. Rate limiting
@@ -143,6 +152,17 @@ app.post('/api/v1/topics/generate', apiLimiter, async (req: Request, res: Respon
     })
   }
 })
+
+// ── Phase 5 Routes ─────────────────────────────────────────────────────────
+app.use('/api/v1/auth', authRouter)
+app.use('/api/v1/profile', profileRouter)
+app.use('/api/v1/writing', writingRouter)
+app.use('/api/v1/typing', typingRouter)
+app.use('/api/v1/migration', migrationRouter)
+app.use('/api/v1/social', socialRouter)
+
+// Backward-compatible auth routes
+app.use('/api/auth', authRouter)
 
 // 5. Centralized Error Handler
 app.use((err: unknown, _req: Request, res: Response, _next: unknown) => {

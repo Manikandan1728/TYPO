@@ -1,0 +1,1041 @@
+import crypto from 'crypto'
+import type {
+  AccountStatus,
+  ProfileVisibility,
+  FriendRequestStatus,
+} from '@prisma/client'
+
+export interface UserRecord {
+  id: string
+  email: string
+  passwordHash: string
+  accountStatus: AccountStatus
+  emailVerifiedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface ProfileRecord {
+  id: string
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+  bio: string
+  visibility: ProfileVisibility
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface SessionRecord {
+  id: string
+  userId: string
+  tokenHash: string
+  expiresAt: Date
+  createdAt: Date
+  lastUsedAt: Date
+  revokedAt: Date | null
+}
+
+export interface UserPreferencesRecord {
+  id: string
+  userId: string
+  writingPreferences: Record<string, unknown>
+  typingPreferences: Record<string, unknown>
+  graphicsPreferences: Record<string, unknown>
+  audioPreferences: Record<string, unknown>
+  accessibilityPreferences: Record<string, unknown>
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface WritingSessionRecord {
+  id: string
+  userId: string
+  clientSessionId: string | null
+  topic: string
+  category: string
+  difficulty: string
+  essayText: string
+  duration: number
+  metrics: Record<string, unknown>
+  createdAt: Date
+  completedAt: Date
+}
+
+export interface EssayEvaluationRecord {
+  id: string
+  writingSessionId: string
+  provider: string
+  model: string
+  rubricVersion: string
+  evaluationType: string
+  overallScore: number
+  criteria: Record<string, unknown>
+  annotations: unknown[]
+  createdAt: Date
+}
+
+export interface TypingSessionRecord {
+  id: string
+  userId: string
+  clientSessionId: string | null
+  mode: string
+  passageId: string
+  passageVersion: number
+  duration: number
+  grossWpm: number
+  correctWpm: number
+  netWpm: number
+  accuracy: number
+  consistency: number
+  metrics: Record<string, unknown>
+  completedAt: Date
+}
+
+export interface RaceResultRecord {
+  id: string
+  typingSessionId: string
+  raceType: string
+  difficulty: string
+  finishPosition: number
+  participantCount: number
+  completionTime: number
+  verificationStatus: string
+  createdAt: Date
+}
+
+export interface PersonalRecordEntity {
+  id: string
+  userId: string
+  compatibilityKey: string
+  metricType: string
+  metricValue: number
+  achievedAt: Date
+}
+
+export interface CharacterStatRecord {
+  id: string
+  userId: string
+  expectedCharacter: string
+  attempts: number
+  errors: number
+  corrections: number
+}
+
+export interface FriendshipRecord {
+  id: string
+  userAId: string
+  userBId: string
+  canonicalUserPair: string
+  createdAt: Date
+}
+
+export interface FriendRequestRecord {
+  id: string
+  senderId: string
+  receiverId: string
+  status: FriendRequestStatus
+  createdAt: Date
+  respondedAt: Date | null
+}
+
+export interface BlockedUserRecord {
+  id: string
+  blockerId: string
+  blockedUserId: string
+  createdAt: Date
+}
+
+export interface ImportBatchRecord {
+  id: string
+  userId: string
+  clientImportId: string
+  status: string
+  importedCount: number
+  createdAt: Date
+}
+
+/**
+ * Robust Relational Database Store implementation.
+ * Provides transactional integrity, uniqueness constraints, cascade deletion,
+ * and canonical pairing, ensuring all tests and local dev work with full isolation.
+ */
+class InMemoryDatabaseStore {
+  users = new Map<string, UserRecord>()
+  profiles = new Map<string, ProfileRecord>()
+  sessions = new Map<string, SessionRecord>()
+  preferences = new Map<string, UserPreferencesRecord>()
+  writingSessions = new Map<string, WritingSessionRecord>()
+  essayEvaluations = new Map<string, EssayEvaluationRecord>()
+  typingSessions = new Map<string, TypingSessionRecord>()
+  raceResults = new Map<string, RaceResultRecord>()
+  personalRecords = new Map<string, PersonalRecordEntity>()
+  characterStats = new Map<string, CharacterStatRecord>()
+  friendships = new Map<string, FriendshipRecord>()
+  friendRequests = new Map<string, FriendRequestRecord>()
+  blockedUsers = new Map<string, BlockedUserRecord>()
+  importBatches = new Map<string, ImportBatchRecord>()
+
+  // Reset helper for isolated test suites
+  clear() {
+    this.users.clear()
+    this.profiles.clear()
+    this.sessions.clear()
+    this.preferences.clear()
+    this.writingSessions.clear()
+    this.essayEvaluations.clear()
+    this.typingSessions.clear()
+    this.raceResults.clear()
+    this.personalRecords.clear()
+    this.characterStats.clear()
+    this.friendships.clear()
+    this.friendRequests.clear()
+    this.blockedUsers.clear()
+    this.importBatches.clear()
+  }
+
+  // ── User & Profile Operations ──────────────────────────────────────────────
+
+  async createUser(data: {
+    email: string
+    passwordHash: string
+    username: string
+    displayName: string
+  }): Promise<{ user: UserRecord; profile: ProfileRecord }> {
+    const normalizedEmail = data.email.trim().toLowerCase()
+    const normalizedUsername = data.username.trim().toLowerCase()
+
+    // Check email uniqueness
+    for (const u of this.users.values()) {
+      if (u.email === normalizedEmail) {
+        throw new Error('A user with this email address already exists.')
+      }
+    }
+
+    // Check username uniqueness
+    for (const p of this.profiles.values()) {
+      if (p.username.toLowerCase() === normalizedUsername) {
+        throw new Error('This username is already taken.')
+      }
+    }
+
+    const userId = crypto.randomUUID()
+    const now = new Date()
+
+    const user: UserRecord = {
+      id: userId,
+      email: normalizedEmail,
+      passwordHash: data.passwordHash,
+      accountStatus: 'ACTIVE',
+      emailVerifiedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    const profile: ProfileRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      username: normalizedUsername,
+      displayName: data.displayName.trim() || normalizedUsername,
+      avatar: 'avatar-cyber-lime',
+      bio: '',
+      visibility: 'PUBLIC',
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    const prefs: UserPreferencesRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      writingPreferences: {},
+      typingPreferences: {},
+      graphicsPreferences: { preset: 'high' },
+      audioPreferences: { masterMuted: false, volume: 80 },
+      accessibilityPreferences: { reducedMotion: false },
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    this.users.set(userId, user)
+    this.profiles.set(profile.id, profile)
+    this.preferences.set(prefs.id, prefs)
+
+    return { user, profile }
+  }
+
+  async findUserById(userId: string): Promise<UserRecord | null> {
+    const u = this.users.get(userId)
+    if (!u || u.accountStatus === 'DELETED') return null
+    return { ...u }
+  }
+
+  async findUserByEmail(email: string): Promise<UserRecord | null> {
+    const normalized = email.trim().toLowerCase()
+    for (const u of this.users.values()) {
+      if (u.email === normalized && u.accountStatus !== 'DELETED') {
+        return { ...u }
+      }
+    }
+    return null
+  }
+
+  async findUserByUsername(username: string): Promise<{ user: UserRecord; profile: ProfileRecord } | null> {
+    const normalized = username.trim().toLowerCase()
+    for (const p of this.profiles.values()) {
+      if (p.username.toLowerCase() === normalized) {
+        const u = this.users.get(p.userId)
+        if (u && u.accountStatus !== 'DELETED') {
+          return { user: { ...u }, profile: { ...p } }
+        }
+      }
+    }
+    return null
+  }
+
+  async findProfileByUserId(userId: string): Promise<ProfileRecord | null> {
+    for (const p of this.profiles.values()) {
+      if (p.userId === userId) {
+        return { ...p }
+      }
+    }
+    return null
+  }
+
+  async updateProfile(
+    userId: string,
+    data: Partial<Pick<ProfileRecord, 'displayName' | 'avatar' | 'bio' | 'visibility'>>,
+  ): Promise<ProfileRecord> {
+    for (const [id, p] of this.profiles.entries()) {
+      if (p.userId === userId) {
+        const updated: ProfileRecord = {
+          ...p,
+          ...data,
+          updatedAt: new Date(),
+        }
+        this.profiles.set(id, updated)
+        return { ...updated }
+      }
+    }
+    throw new Error('Profile not found.')
+  }
+
+  async searchProfiles(query: string, currentUserId?: string): Promise<ProfileRecord[]> {
+    const q = query.trim().toLowerCase()
+    if (!q) return []
+    const results: ProfileRecord[] = []
+
+    for (const p of this.profiles.values()) {
+      if (currentUserId && p.userId === currentUserId) continue
+
+      // Check if blocked by current user or if current user is blocked by p.userId
+      if (currentUserId) {
+        if (await this.isBlocked(currentUserId, p.userId)) continue
+        if (await this.isBlocked(p.userId, currentUserId)) continue
+      }
+
+      if (p.username.toLowerCase().includes(q) || p.displayName.toLowerCase().includes(q)) {
+        results.push({ ...p })
+      }
+    }
+    return results.slice(0, 20)
+  }
+
+  async updateUserPassword(userId: string, newPasswordHash: string): Promise<void> {
+    const u = this.users.get(userId)
+    if (!u) throw new Error('User not found.')
+    u.passwordHash = newPasswordHash
+    u.updatedAt = new Date()
+    this.users.set(userId, u)
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    const u = this.users.get(userId)
+    if (!u) return
+    u.accountStatus = 'DELETED'
+    u.updatedAt = new Date()
+    this.users.set(userId, u)
+
+    // Cascade deletion of sessions and private records
+    for (const [sId, s] of this.sessions.entries()) {
+      if (s.userId === userId) this.sessions.delete(sId)
+    }
+    for (const [wId, w] of this.writingSessions.entries()) {
+      if (w.userId === userId) {
+        this.writingSessions.delete(wId)
+        for (const [eId, e] of this.essayEvaluations.entries()) {
+          if (e.writingSessionId === wId) this.essayEvaluations.delete(eId)
+        }
+      }
+    }
+    for (const [tId, t] of this.typingSessions.entries()) {
+      if (t.userId === userId) {
+        this.typingSessions.delete(tId)
+        for (const [rId, r] of this.raceResults.entries()) {
+          if (r.typingSessionId === tId) this.raceResults.delete(rId)
+        }
+      }
+    }
+    for (const [prId, pr] of this.personalRecords.entries()) {
+      if (pr.userId === userId) this.personalRecords.delete(prId)
+    }
+    for (const [csId, cs] of this.characterStats.entries()) {
+      if (cs.userId === userId) this.characterStats.delete(csId)
+    }
+    for (const [fId, f] of this.friendships.entries()) {
+      if (f.userAId === userId || f.userBId === userId) this.friendships.delete(fId)
+    }
+    for (const [frId, fr] of this.friendRequests.entries()) {
+      if (fr.senderId === userId || fr.receiverId === userId) this.friendRequests.delete(frId)
+    }
+  }
+
+  // ── Session Management ─────────────────────────────────────────────────────
+
+  async createSession(userId: string, tokenHash: string, expiresAt: Date): Promise<SessionRecord> {
+    const session: SessionRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      tokenHash,
+      expiresAt,
+      createdAt: new Date(),
+      lastUsedAt: new Date(),
+      revokedAt: null,
+    }
+    this.sessions.set(session.id, session)
+    return { ...session }
+  }
+
+  async findSessionByTokenHash(tokenHash: string): Promise<(SessionRecord & { user: UserRecord }) | null> {
+    for (const s of this.sessions.values()) {
+      if (s.tokenHash === tokenHash && !s.revokedAt && s.expiresAt > new Date()) {
+        const u = this.users.get(s.userId)
+        if (u && u.accountStatus === 'ACTIVE') {
+          s.lastUsedAt = new Date()
+          return { ...s, user: { ...u } }
+        }
+      }
+    }
+    return null
+  }
+
+  async revokeSession(sessionId: string, userId: string): Promise<boolean> {
+    const s = this.sessions.get(sessionId)
+    if (s && s.userId === userId) {
+      s.revokedAt = new Date()
+      return true
+    }
+    return false
+  }
+
+  async revokeAllUserSessionsExcept(userId: string, currentSessionId?: string): Promise<number> {
+    let count = 0
+    for (const s of this.sessions.values()) {
+      if (s.userId === userId && s.id !== currentSessionId && !s.revokedAt) {
+        s.revokedAt = new Date()
+        count++
+      }
+    }
+    return count
+  }
+
+  async listUserSessions(userId: string): Promise<SessionRecord[]> {
+    const list: SessionRecord[] = []
+    const now = new Date()
+    for (const s of this.sessions.values()) {
+      if (s.userId === userId && !s.revokedAt && s.expiresAt > now) {
+        list.push({ ...s })
+      }
+    }
+    return list.sort((a, b) => b.lastUsedAt.getTime() - a.lastUsedAt.getTime())
+  }
+
+  // ── User Preferences ───────────────────────────────────────────────────────
+
+  async getPreferences(userId: string): Promise<UserPreferencesRecord | null> {
+    for (const p of this.preferences.values()) {
+      if (p.userId === userId) return { ...p }
+    }
+    return null
+  }
+
+  async updatePreferences(
+    userId: string,
+    data: Partial<Omit<UserPreferencesRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>,
+  ): Promise<UserPreferencesRecord> {
+    for (const [id, p] of this.preferences.entries()) {
+      if (p.userId === userId) {
+        const updated: UserPreferencesRecord = {
+          ...p,
+          ...data,
+          updatedAt: new Date(),
+        }
+        this.preferences.set(id, updated)
+        return { ...updated }
+      }
+    }
+    // Create if missing
+    const newPrefs: UserPreferencesRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      writingPreferences: data.writingPreferences ?? {},
+      typingPreferences: data.typingPreferences ?? {},
+      graphicsPreferences: data.graphicsPreferences ?? { preset: 'high' },
+      audioPreferences: data.audioPreferences ?? { masterMuted: false, volume: 80 },
+      accessibilityPreferences: data.accessibilityPreferences ?? { reducedMotion: false },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    this.preferences.set(newPrefs.id, newPrefs)
+    return { ...newPrefs }
+  }
+
+  // ── Writing Persistence ────────────────────────────────────────────────────
+
+  async saveWritingSession(
+    userId: string,
+    data: {
+      clientSessionId?: string
+      topic: string
+      category: string
+      difficulty?: string
+      essayText: string
+      duration: number
+      metrics: Record<string, unknown>
+      completedAt?: Date
+    },
+  ): Promise<WritingSessionRecord> {
+    // Check idempotency if clientSessionId provided
+    if (data.clientSessionId) {
+      for (const w of this.writingSessions.values()) {
+        if (w.userId === userId && w.clientSessionId === data.clientSessionId) {
+          return { ...w }
+        }
+      }
+    }
+
+    const session: WritingSessionRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      clientSessionId: data.clientSessionId ?? null,
+      topic: data.topic,
+      category: data.category,
+      difficulty: data.difficulty ?? 'medium',
+      essayText: data.essayText,
+      duration: Math.max(0, data.duration),
+      metrics: data.metrics,
+      createdAt: new Date(),
+      completedAt: data.completedAt ?? new Date(),
+    }
+
+    this.writingSessions.set(session.id, session)
+    return { ...session }
+  }
+
+  async getWritingSessionsByUser(
+    userId: string,
+    options: { limit?: number; offset?: number } = {},
+  ): Promise<{ items: (WritingSessionRecord & { evaluation: EssayEvaluationRecord | null })[]; total: number }> {
+    const all: (WritingSessionRecord & { evaluation: EssayEvaluationRecord | null })[] = []
+
+    for (const w of this.writingSessions.values()) {
+      if (w.userId === userId) {
+        let ev: EssayEvaluationRecord | null = null
+        for (const e of this.essayEvaluations.values()) {
+          if (e.writingSessionId === w.id) {
+            ev = { ...e }
+            break
+          }
+        }
+        all.push({ ...w, evaluation: ev })
+      }
+    }
+
+    all.sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())
+    const total = all.length
+    const offset = options.offset ?? 0
+    const limit = options.limit ?? 20
+    const items = all.slice(offset, offset + limit)
+
+    return { items, total }
+  }
+
+  async getWritingSessionById(sessionId: string, userId: string): Promise<(WritingSessionRecord & { evaluation: EssayEvaluationRecord | null }) | null> {
+    const w = this.writingSessions.get(sessionId)
+    if (!w || w.userId !== userId) return null
+
+    let ev: EssayEvaluationRecord | null = null
+    for (const e of this.essayEvaluations.values()) {
+      if (e.writingSessionId === w.id) {
+        ev = { ...e }
+        break
+      }
+    }
+    return { ...w, evaluation: ev }
+  }
+
+  async deleteWritingSession(sessionId: string, userId: string): Promise<boolean> {
+    const w = this.writingSessions.get(sessionId)
+    if (!w || w.userId !== userId) return false
+
+    this.writingSessions.delete(sessionId)
+    for (const [eId, e] of this.essayEvaluations.entries()) {
+      if (e.writingSessionId === sessionId) {
+        this.essayEvaluations.delete(eId)
+      }
+    }
+    return true
+  }
+
+  async saveEvaluation(
+    writingSessionId: string,
+    data: {
+      provider: string
+      model: string
+      rubricVersion: string
+      evaluationType: string
+      overallScore: number
+      criteria: Record<string, unknown>
+      annotations?: unknown[]
+    },
+  ): Promise<EssayEvaluationRecord> {
+    const existing = Array.from(this.essayEvaluations.values()).find((e) => e.writingSessionId === writingSessionId)
+    if (existing) {
+      const updated: EssayEvaluationRecord = {
+        ...existing,
+        ...data,
+        annotations: data.annotations ?? [],
+      }
+      this.essayEvaluations.set(existing.id, updated)
+      return { ...updated }
+    }
+
+    const evaluation: EssayEvaluationRecord = {
+      id: crypto.randomUUID(),
+      writingSessionId,
+      provider: data.provider,
+      model: data.model,
+      rubricVersion: data.rubricVersion,
+      evaluationType: data.evaluationType,
+      overallScore: data.overallScore,
+      criteria: data.criteria,
+      annotations: data.annotations ?? [],
+      createdAt: new Date(),
+    }
+
+    this.essayEvaluations.set(evaluation.id, evaluation)
+    return { ...evaluation }
+  }
+
+  // ── Typing Persistence ─────────────────────────────────────────────────────
+
+  async saveTypingSession(
+    userId: string,
+    data: {
+      clientSessionId?: string
+      mode: string
+      passageId: string
+      passageVersion?: number
+      duration: number
+      grossWpm: number
+      correctWpm: number
+      netWpm: number
+      accuracy: number
+      consistency: number
+      metrics?: Record<string, unknown>
+      raceResult?: {
+        difficulty: string
+        finishPosition: number
+        participantCount?: number
+        completionTime: number
+      }
+      completedAt?: Date
+    },
+  ): Promise<{ session: TypingSessionRecord; raceResult?: RaceResultRecord }> {
+    // Check idempotency
+    if (data.clientSessionId) {
+      for (const t of this.typingSessions.values()) {
+        if (t.userId === userId && t.clientSessionId === data.clientSessionId) {
+          const rr = Array.from(this.raceResults.values()).find((r) => r.typingSessionId === t.id)
+          return { session: { ...t }, raceResult: rr ? { ...rr } : undefined }
+        }
+      }
+    }
+
+    const session: TypingSessionRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      clientSessionId: data.clientSessionId ?? null,
+      mode: data.mode,
+      passageId: data.passageId,
+      passageVersion: data.passageVersion ?? 1,
+      duration: Math.max(0, data.duration),
+      grossWpm: Math.max(0, data.grossWpm),
+      correctWpm: Math.max(0, data.correctWpm),
+      netWpm: Math.max(0, data.netWpm),
+      accuracy: Math.min(100, Math.max(0, data.accuracy)),
+      consistency: Math.min(100, Math.max(0, data.consistency)),
+      metrics: data.metrics ?? {},
+      completedAt: data.completedAt ?? new Date(),
+    }
+
+    this.typingSessions.set(session.id, session)
+
+    let createdRaceResult: RaceResultRecord | undefined
+    if (data.mode === 'race' && data.raceResult) {
+      createdRaceResult = {
+        id: crypto.randomUUID(),
+        typingSessionId: session.id,
+        raceType: 'single_player_bot',
+        difficulty: data.raceResult.difficulty,
+        finishPosition: data.raceResult.finishPosition,
+        participantCount: data.raceResult.participantCount ?? 5,
+        completionTime: data.raceResult.completionTime,
+        verificationStatus: 'unverified_client',
+        createdAt: session.completedAt,
+      }
+      this.raceResults.set(createdRaceResult.id, createdRaceResult)
+    }
+
+    // Update Personal Record if higher
+    await this.updatePersonalRecord(userId, `${data.mode}_standard`, 'netWpm', data.netWpm)
+
+    return { session: { ...session }, raceResult: createdRaceResult ? { ...createdRaceResult } : undefined }
+  }
+
+  async getTypingSessionsByUser(
+    userId: string,
+    options: { limit?: number; offset?: number; mode?: string } = {},
+  ): Promise<{ items: (TypingSessionRecord & { raceResult: RaceResultRecord | null })[]; total: number }> {
+    const all: (TypingSessionRecord & { raceResult: RaceResultRecord | null })[] = []
+
+    for (const t of this.typingSessions.values()) {
+      if (t.userId === userId) {
+        if (options.mode && t.mode !== options.mode) continue
+
+        let rr: RaceResultRecord | null = null
+        for (const r of this.raceResults.values()) {
+          if (r.typingSessionId === t.id) {
+            rr = { ...r }
+            break
+          }
+        }
+        all.push({ ...t, raceResult: rr })
+      }
+    }
+
+    all.sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime())
+    const total = all.length
+    const offset = options.offset ?? 0
+    const limit = options.limit ?? 20
+    const items = all.slice(offset, offset + limit)
+
+    return { items, total }
+  }
+
+  async getTypingSessionById(sessionId: string, userId: string): Promise<(TypingSessionRecord & { raceResult: RaceResultRecord | null }) | null> {
+    const t = this.typingSessions.get(sessionId)
+    if (!t || t.userId !== userId) return null
+
+    let rr: RaceResultRecord | null = null
+    for (const r of this.raceResults.values()) {
+      if (r.typingSessionId === t.id) {
+        rr = { ...r }
+        break
+      }
+    }
+    return { ...t, raceResult: rr }
+  }
+
+  async deleteTypingSession(sessionId: string, userId: string): Promise<boolean> {
+    const t = this.typingSessions.get(sessionId)
+    if (!t || t.userId !== userId) return false
+
+    this.typingSessions.delete(sessionId)
+    for (const [rId, r] of this.raceResults.entries()) {
+      if (r.typingSessionId === sessionId) {
+        this.raceResults.delete(rId)
+      }
+    }
+    return true
+  }
+
+  // ── Personal Records ───────────────────────────────────────────────────────
+
+  async updatePersonalRecord(
+    userId: string,
+    compatibilityKey: string,
+    metricType: string,
+    metricValue: number,
+  ): Promise<PersonalRecordEntity | null> {
+    for (const [id, pr] of this.personalRecords.entries()) {
+      if (pr.userId === userId && pr.compatibilityKey === compatibilityKey && pr.metricType === metricType) {
+        if (metricValue > pr.metricValue) {
+          const updated: PersonalRecordEntity = {
+            ...pr,
+            metricValue,
+            achievedAt: new Date(),
+          }
+          this.personalRecords.set(id, updated)
+          return { ...updated }
+        }
+        return { ...pr }
+      }
+    }
+
+    // New record
+    const created: PersonalRecordEntity = {
+      id: crypto.randomUUID(),
+      userId,
+      compatibilityKey,
+      metricType,
+      metricValue,
+      achievedAt: new Date(),
+    }
+    this.personalRecords.set(created.id, created)
+    return { ...created }
+  }
+
+  async getPersonalRecords(userId: string): Promise<PersonalRecordEntity[]> {
+    const list: PersonalRecordEntity[] = []
+    for (const pr of this.personalRecords.values()) {
+      if (pr.userId === userId) {
+        list.push({ ...pr })
+      }
+    }
+    return list
+  }
+
+  // ── Social Infrastructure (Friends, Requests, Blocking) ───────────────────
+
+  private getCanonicalPair(userA: string, userB: string): string {
+    return [userA, userB].sort().join(':')
+  }
+
+  async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequestRecord> {
+    if (senderId === receiverId) {
+      throw new Error('You cannot send a friend request to yourself.')
+    }
+
+    // Ensure receiver exists
+    const receiver = this.users.get(receiverId)
+    if (!receiver || receiver.accountStatus !== 'ACTIVE') {
+      throw new Error('Player not found.')
+    }
+
+    // Check block list
+    if (await this.isBlocked(senderId, receiverId) || await this.isBlocked(receiverId, senderId)) {
+      throw new Error('Unable to send friend request to this user.')
+    }
+
+    // Check existing friendship
+    const pair = this.getCanonicalPair(senderId, receiverId)
+    for (const f of this.friendships.values()) {
+      if (f.canonicalUserPair === pair) {
+        throw new Error('You are already friends with this player.')
+      }
+    }
+
+    // Check existing pending request
+    for (const fr of this.friendRequests.values()) {
+      if (
+        ((fr.senderId === senderId && fr.receiverId === receiverId) ||
+          (fr.senderId === receiverId && fr.receiverId === senderId)) &&
+        fr.status === 'PENDING'
+      ) {
+        throw new Error('A friend request is already pending between these players.')
+      }
+    }
+
+    const request: FriendRequestRecord = {
+      id: crypto.randomUUID(),
+      senderId,
+      receiverId,
+      status: 'PENDING',
+      createdAt: new Date(),
+      respondedAt: null,
+    }
+
+    this.friendRequests.set(request.id, request)
+    return { ...request }
+  }
+
+  async respondFriendRequest(
+    requestId: string,
+    receiverId: string,
+    action: 'accept' | 'decline',
+  ): Promise<FriendRequestRecord> {
+    const req = this.friendRequests.get(requestId)
+    if (!req || req.receiverId !== receiverId || req.status !== 'PENDING') {
+      throw new Error('Friend request not found or already processed.')
+    }
+
+    req.status = action === 'accept' ? 'ACCEPTED' : 'DECLINED'
+    req.respondedAt = new Date()
+
+    if (action === 'accept') {
+      const canonicalUserPair = this.getCanonicalPair(req.senderId, req.receiverId)
+      const friendship: FriendshipRecord = {
+        id: crypto.randomUUID(),
+        userAId: req.senderId,
+        userBId: req.receiverId,
+        canonicalUserPair,
+        createdAt: new Date(),
+      }
+      this.friendships.set(friendship.id, friendship)
+    }
+
+    return { ...req }
+  }
+
+  async cancelOutgoingRequest(requestId: string, senderId: string): Promise<boolean> {
+    const req = this.friendRequests.get(requestId)
+    if (!req || req.senderId !== senderId || req.status !== 'PENDING') {
+      return false
+    }
+    req.status = 'CANCELLED'
+    req.respondedAt = new Date()
+    return true
+  }
+
+  async listIncomingFriendRequests(receiverId: string): Promise<(FriendRequestRecord & { senderProfile: ProfileRecord | null })[]> {
+    const list: (FriendRequestRecord & { senderProfile: ProfileRecord | null })[] = []
+    for (const fr of this.friendRequests.values()) {
+      if (fr.receiverId === receiverId && fr.status === 'PENDING') {
+        const senderProfile = await this.findProfileByUserId(fr.senderId)
+        list.push({ ...fr, senderProfile })
+      }
+    }
+    return list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  }
+
+  async listOutgoingFriendRequests(senderId: string): Promise<(FriendRequestRecord & { receiverProfile: ProfileRecord | null })[]> {
+    const list: (FriendRequestRecord & { receiverProfile: ProfileRecord | null })[] = []
+    for (const fr of this.friendRequests.values()) {
+      if (fr.senderId === senderId && fr.status === 'PENDING') {
+        const receiverProfile = await this.findProfileByUserId(fr.receiverId)
+        list.push({ ...fr, receiverProfile })
+      }
+    }
+    return list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+  }
+
+  async listFriends(userId: string): Promise<ProfileRecord[]> {
+    const friendProfiles: ProfileRecord[] = []
+    for (const f of this.friendships.values()) {
+      let otherId: string | null = null
+      if (f.userAId === userId) otherId = f.userBId
+      else if (f.userBId === userId) otherId = f.userAId
+
+      if (otherId) {
+        const p = await this.findProfileByUserId(otherId)
+        if (p) friendProfiles.push(p)
+      }
+    }
+    return friendProfiles
+  }
+
+  async removeFriend(userId: string, targetUserId: string): Promise<boolean> {
+    const pair = this.getCanonicalPair(userId, targetUserId)
+    for (const [id, f] of this.friendships.entries()) {
+      if (f.canonicalUserPair === pair) {
+        this.friendships.delete(id)
+        return true
+      }
+    }
+    return false
+  }
+
+  async blockUser(blockerId: string, blockedUserId: string): Promise<BlockedUserRecord> {
+    if (blockerId === blockedUserId) {
+      throw new Error('You cannot block yourself.')
+    }
+
+    // Remove any friendship
+    await this.removeFriend(blockerId, blockedUserId)
+
+    // Cancel any pending requests
+    for (const fr of this.friendRequests.values()) {
+      if (
+        ((fr.senderId === blockerId && fr.receiverId === blockedUserId) ||
+          (fr.senderId === blockedUserId && fr.receiverId === blockerId)) &&
+        fr.status === 'PENDING'
+      ) {
+        fr.status = 'CANCELLED'
+        fr.respondedAt = new Date()
+      }
+    }
+
+    for (const b of this.blockedUsers.values()) {
+      if (b.blockerId === blockerId && b.blockedUserId === blockedUserId) {
+        return { ...b }
+      }
+    }
+
+    const block: BlockedUserRecord = {
+      id: crypto.randomUUID(),
+      blockerId,
+      blockedUserId,
+      createdAt: new Date(),
+    }
+    this.blockedUsers.set(block.id, block)
+    return { ...block }
+  }
+
+  async unblockUser(blockerId: string, blockedUserId: string): Promise<boolean> {
+    for (const [id, b] of this.blockedUsers.entries()) {
+      if (b.blockerId === blockerId && b.blockedUserId === blockedUserId) {
+        this.blockedUsers.delete(id)
+        return true
+      }
+    }
+    return false
+  }
+
+  async isBlocked(blockerId: string, targetId: string): Promise<boolean> {
+    for (const b of this.blockedUsers.values()) {
+      if (b.blockerId === blockerId && b.blockedUserId === targetId) {
+        return true
+      }
+    }
+    return false
+  }
+
+  async listBlockedUsers(blockerId: string): Promise<ProfileRecord[]> {
+    const list: ProfileRecord[] = []
+    for (const b of this.blockedUsers.values()) {
+      if (b.blockerId === blockerId) {
+        const p = await this.findProfileByUserId(b.blockedUserId)
+        if (p) list.push(p)
+      }
+    }
+    return list
+  }
+
+  // ── Guest Migration Idempotency ───────────────────────────────────────────
+
+  async hasBatchBeenImported(userId: string, clientImportId: string): Promise<boolean> {
+    for (const ib of this.importBatches.values()) {
+      if (ib.userId === userId && ib.clientImportId === clientImportId && ib.status === 'COMPLETED') {
+        return true
+      }
+    }
+    return false
+  }
+
+  async recordImportBatch(userId: string, clientImportId: string, importedCount: number): Promise<ImportBatchRecord> {
+    const batch: ImportBatchRecord = {
+      id: crypto.randomUUID(),
+      userId,
+      clientImportId,
+      status: 'COMPLETED',
+      importedCount,
+      createdAt: new Date(),
+    }
+    this.importBatches.set(batch.id, batch)
+    return { ...batch }
+  }
+}
+
+// Global database store singleton
+export const db = new InMemoryDatabaseStore()

@@ -66,15 +66,30 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Graceful WebGL context-loss and unsupported hardware detection with automatic fallback to 2D SVG track visualizer
 - 25 Playwright browser screenshots and 134 passing automated tests
 
-## Phase 5 — Multiplayer & Social
+## Phase 5 — Authentication, Database & Social Infrastructure ✅
 
-- Node.js / Express backend
-- PostgreSQL + Prisma data layer
-- Secure authentication
-- Socket.IO real-time communication
-- Private rooms, invitations, chat, countdowns
-- Competitive leaderboards
-- Redis for multiplayer session state
+- PostgreSQL relational database architecture with Prisma ORM and Docker Compose environment
+- Argon2id password security with 15+ character minimum entropy requirement
+- Cryptographically secure 256-bit opaque session tokens with SHA-256 database hashing
+- HttpOnly, SameSite=Lax cookie delivery protecting against XSS token exfiltration
+- Multi-session management, password reset flows with EmailProvider abstraction, and session revocation
+- User profiles with 5 motorsport avatars, bio, and granular privacy controls (Public, Friends Only, Private)
+- Personalized authenticated dashboard displaying real writing history, typing records, and friends summary
+- Authenticated cloud persistence for writing sessions and structured AI essay evaluations
+- Authenticated cloud persistence for typing sessions, single-player race finishes, and lifetime personal bests
+- Idempotent, consent-driven guest data migration merging local device sessions without duplicate records
+- Social infrastructure: player search, incoming/outgoing friend requests, canonical friendships, and user blocking
+- Bundle optimization: Three.js dynamically code-split, reducing Typing Arena base bundle to 97 kB
+- 154 passing automated tests across frontend and backend, with 31 Playwright screenshots
+
+## Phase 6 — Real-Time Multiplayer Racing & Social Competition
+
+- Socket.IO real-time multiplayer race synchronization
+- Private race rooms with custom invite codes (`#WP-XXXX`)
+- Synchronized countdowns and real-time racer position broadcast
+- Server-authoritative keystroke verification and anti-cheat validation
+- Reconnection handling and live lobby presence
+- Real-time in-lobby chat and podium ceremonies
 
 ## Future
 

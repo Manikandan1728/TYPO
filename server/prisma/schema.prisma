@@ -1,0 +1,251 @@
+// Wordpace Prisma Database Schema
+// Phase 5 — Authentication, Database & Social Infrastructure
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum ProfileVisibility {
+  PUBLIC
+  FRIENDS_ONLY
+  PRIVATE
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+model User {
+  id               String         @id @default(uuid())
+  email            String         @unique
+  passwordHash     String
+  accountStatus    AccountStatus  @default(ACTIVE)
+  emailVerifiedAt  DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  profile          Profile?
+  preferences      UserPreferences?
+  sessions         Session[]
+  writingSessions  WritingSession[]
+  typingSessions   TypingSession[]
+  personalRecords  PersonalRecord[]
+  characterStats   CharacterStatistic[]
+  sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+  blockedUsers     BlockedUser[] @relation("BlockerUsers")
+  blockedBy        BlockedUser[] @relation("BlockedUsers")
+  importBatches    ImportBatch[]
+
+  @@index([email])
+  @@index([createdAt])
+}
+
+model Profile {
+  id          String            @id @default(uuid())
+  userId      String            @unique
+  user        User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username    String            @unique
+  displayName String
+  avatar      String            @default("avatar-cyber-lime")
+  bio         String            @default("")
+  visibility  ProfileVisibility @default(PUBLIC)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([username])
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  revokedAt  DateTime?
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([expiresAt])
+}
+
+model UserPreferences {
+  id                        String   @id @default(uuid())
+  userId                    String   @unique
+  user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  writingPreferences        Json     @default("{}")
+  typingPreferences         Json     @default("{}")
+  graphicsPreferences       Json     @default("{}")
+  audioPreferences          Json     @default("{}")
+  accessibilityPreferences  Json     @default("{}")
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+model WritingSession {
+  id          String           @id @default(uuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientSessionId String?      // Idempotent migration mapping
+  topic       String
+  category    String
+  difficulty  String           @default("medium")
+  essayText   String           @db.Text
+  duration    Int
+  metrics     Json
+  createdAt   DateTime         @default(now())
+  completedAt DateTime         @default(now())
+
+  evaluation  EssayEvaluation?
+
+  @@index([userId])
+  @@index([completedAt])
+  @@index([userId, clientSessionId])
+}
+
+model EssayEvaluation {
+  id               String         @id @default(uuid())
+  writingSessionId String         @unique
+  writingSession   WritingSession @relation(fields: [writingSessionId], references: [id], onDelete: Cascade)
+  provider         String
+  model            String
+  rubricVersion    String
+  evaluationType   String
+  overallScore     Float
+  criteria         Json
+  annotations      Json           @default("[]")
+  createdAt        DateTime       @default(now())
+
+  @@index([writingSessionId])
+}
+
+model TypingSession {
+  id             String      @id @default(uuid())
+  userId         String
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientSessionId String?    // Idempotent migration mapping
+  mode           String
+  passageId      String
+  passageVersion Int         @default(1)
+  duration       Float
+  grossWpm       Float
+  correctWpm     Float
+  netWpm         Float
+  accuracy       Float
+  consistency    Float
+  metrics        Json        @default("{}")
+  completedAt    DateTime    @default(now())
+
+  raceResult     RaceResult?
+
+  @@index([userId])
+  @@index([completedAt])
+  @@index([userId, clientSessionId])
+}
+
+model RaceResult {
+  id                 String        @id @default(uuid())
+  typingSessionId    String        @unique
+  typingSession      TypingSession @relation(fields: [typingSessionId], references: [id], onDelete: Cascade)
+  raceType           String        @default("single_player_bot")
+  difficulty         String
+  finishPosition     Int
+  participantCount   Int           @default(5)
+  completionTime     Float
+  verificationStatus String        @default("unverified_client")
+  createdAt          DateTime      @default(now())
+
+  @@index([typingSessionId])
+}
+
+model PersonalRecord {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  compatibilityKey String
+  metricType       String
+  metricValue      Float
+  achievedAt       DateTime @default(now())
+
+  @@unique([userId, compatibilityKey, metricType])
+  @@index([userId])
+}
+
+model CharacterStatistic {
+  id                String @id @default(uuid())
+  userId            String
+  user              User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expectedCharacter String
+  attempts          Int    @default(0)
+  errors            Int    @default(0)
+  corrections       Int    @default(0)
+
+  @@unique([userId, expectedCharacter])
+  @@index([userId])
+}
+
+model Friendship {
+  id                String   @id @default(uuid())
+  userAId           String
+  userBId           String
+  canonicalUserPair String   @unique // e.g. "uuidA:uuidB" sorted alphabetically
+  createdAt         DateTime @default(now())
+
+  @@index([userAId])
+  @@index([userBId])
+}
+
+model FriendRequest {
+  id          String              @id @default(uuid())
+  senderId    String
+  sender      User                @relation("SentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId  String
+  receiver    User                @relation("ReceivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now())
+  respondedAt DateTime?
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+}
+
+model BlockedUser {
+  id            String   @id @default(uuid())
+  blockerId     String
+  blocker       User     @relation("BlockerUsers", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedUserId String
+  blockedUser   User     @relation("BlockedUsers", fields: [blockedUserId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+
+  @@unique([blockerId, blockedUserId])
+  @@index([blockerId])
+}
+
+model ImportBatch {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientImportId String
+  status         String   @default("COMPLETED")
+  importedCount  Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, clientImportId])
+  @@index([userId])
+}

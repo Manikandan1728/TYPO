@@ -2,6 +2,7 @@ import { createBrowserRouter } from 'react-router-dom'
 import { RootLayout } from './components/layout/RootLayout'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProtectedRoute } from './features/auth/components/ProtectedRoute'
 
 export const router = createBrowserRouter([
   {
@@ -20,6 +21,73 @@ export const router = createBrowserRouter([
         lazy: async () => {
           const { TypingArenaPage } = await import('./pages/TypingArenaPage')
           return { Component: TypingArenaPage }
+        },
+      },
+      {
+        path: 'login',
+        lazy: async () => {
+          const { LoginPage } = await import('./features/auth/pages/LoginPage')
+          return { Component: LoginPage }
+        },
+      },
+      {
+        path: 'register',
+        lazy: async () => {
+          const { RegisterPage } = await import('./features/auth/pages/RegisterPage')
+          return { Component: RegisterPage }
+        },
+      },
+      {
+        path: 'forgot-password',
+        lazy: async () => {
+          const { ForgotPasswordPage } = await import('./features/auth/pages/ForgotPasswordPage')
+          return { Component: ForgotPasswordPage }
+        },
+      },
+      {
+        path: 'reset-password',
+        lazy: async () => {
+          const { ResetPasswordPage } = await import('./features/auth/pages/ResetPasswordPage')
+          return { Component: ResetPasswordPage }
+        },
+      },
+      {
+        path: 'dashboard',
+        lazy: async () => {
+          const { DashboardPage } = await import('./pages/DashboardPage')
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <DashboardPage />
+              </ProtectedRoute>
+            ),
+          }
+        },
+      },
+      {
+        path: 'friends',
+        lazy: async () => {
+          const { FriendsPage } = await import('./pages/FriendsPage')
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <FriendsPage />
+              </ProtectedRoute>
+            ),
+          }
+        },
+      },
+      {
+        path: 'settings',
+        lazy: async () => {
+          const { SettingsPage } = await import('./pages/SettingsPage')
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <SettingsPage />
+              </ProtectedRoute>
+            ),
+          }
         },
       },
       { path: '*', element: <NotFoundPage /> },

@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: wordpace-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wordpace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wordpace_secret_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-wordpace_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - wordpace_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wordpace} -d ${POSTGRES_DB:-wordpace_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  wordpace_pgdata:
+    driver: local

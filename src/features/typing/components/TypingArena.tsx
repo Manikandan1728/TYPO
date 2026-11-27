@@ -1,12 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTypingSession } from '../hooks/useTypingSession'
 import { ModeSelector } from './ModeSelector'
 import { TypingMetricsHeader } from './TypingMetricsHeader'
 import { PassageDisplay } from './PassageDisplay'
 import { TypingResults } from './TypingResults'
 import { TypingHistoryModal } from './TypingHistoryModal'
-import { RaceRenderer3D } from '../../racing/renderer/RaceRenderer3D'
+import { RaceTrackVisualizer } from '../../racing/components/RaceTrackVisualizer'
 import { selectPassage } from '../data/passages'
+
+const LazyRaceRenderer3D = lazy(() =>
+  import('../../racing/renderer/RaceRenderer3D').then((m) => ({
+    default: m.RaceRenderer3D,
+  }))
+)
 
 export function TypingArena() {
   const {
@@ -123,14 +129,16 @@ export function TypingArena() {
         />
       ) : (
         <div className="flex flex-col gap-6" onClick={focusInput}>
-          {/* 3D Immersive WebGL Racing Viewport in Race Mode */}
+          {/* 3D Immersive WebGL Racing Viewport in Race Mode (Code-split with SVG fallback) */}
           {config.mode === 'race' && raceSnapshot && (
-            <RaceRenderer3D
-              snapshot={raceSnapshot}
-              correctStreak={correctStreak}
-              isTypingError={isTypingError}
-              onFocusRequested={focusInput}
-            />
+            <Suspense fallback={<RaceTrackVisualizer snapshot={raceSnapshot} />}>
+              <LazyRaceRenderer3D
+                snapshot={raceSnapshot}
+                correctStreak={correctStreak}
+                isTypingError={isTypingError}
+                onFocusRequested={focusInput}
+              />
+            </Suspense>
           )}
 
           {/* Real-time Performance Metrics Header */}

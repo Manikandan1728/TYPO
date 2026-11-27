@@ -38,6 +38,13 @@ src/
 │   │   ├── types/      writing.types.ts, aiEvaluation.types.ts
 │   │   ├── utils/      textStatistics.ts
 │   │   └── tests/      Unit and integration test suites
+│   ├── auth/           Authentication & User Feature Module
+│   │   ├── components/ ProtectedRoute, GuestMigrationModal
+│   │   ├── context/    AuthContext, authContextDefinition
+│   │   ├── hooks/      useAuth
+│   │   ├── pages/      LoginPage, RegisterPage, ForgotPasswordPage, ResetPasswordPage
+│   │   ├── services/   authApiClient
+│   │   └── types/      auth.types.ts
 │   ├── typing/         Competitive Typing Arena feature module
 │   │   ├── components/ TypingArena, PassageDisplay, ModeSelector,
 │   │   │               TypingMetricsHeader, KeyboardHeatmap,
@@ -85,7 +92,12 @@ src/
 |------|-----------|-------------|
 | `/` | `HomePage` | Landing page |
 | `/writing` | `WritingStudioPage` | Writing Studio (Phase 1) |
-| `/arena` | `TypingArenaPage` | Typing Arena (Phase 3) |
+| `/arena` | `TypingArenaPage` | Typing Arena (Phase 3 & 4) |
+| `/login` | `LoginPage` | Authentication Sign In (Phase 5) |
+| `/register` | `RegisterPage` | Account Registration (Phase 5) |
+| `/dashboard` | `DashboardPage` | Personalized User Dashboard (Phase 5) |
+| `/friends` | `FriendsPage` | Social Community & Friends (Phase 5) |
+| `/settings` | `SettingsPage` | Account & Privacy Settings (Phase 5) |
 | `*` | `NotFoundPage` | 404 |
 
 ### Design tokens
@@ -102,7 +114,8 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | 2 | Intelligent AI & NLP Essay Evaluation: rule-based local NLP engine, 7 criteria, exam bands, fallback orchestrator, persistence ✅ |
 | 3 | Typing Arena: passage display, typing engine, speed/accuracy ✅ |
 | 4 | 3D racing: Three.js, R3F, procedural GT cars, Midnight Grand Prix circuit, particle shaders, multi-camera rig, Web Audio engine ✅ |
-| 5+ | Backend (Express, PostgreSQL, Prisma), auth, Socket.IO multiplayer |
+| 5 | Authentication, Database & Social: PostgreSQL, Prisma, Argon2id, HttpOnly sessions, profiles, dashboard, cloud persistence, friends, guest migration ✅ |
+| 6 | Real-Time Multiplayer Racing: Socket.IO, private rooms, progress synchronization, presence |
 
 ## Decisions
 

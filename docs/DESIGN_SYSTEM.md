@@ -101,3 +101,18 @@ Transitions use `transition-colors`, `transition-all`, or `transition-transform`
 ## Borders
 
 Use `border-subtle` for all structural dividers. Never use visible/coloured borders for decoration.
+
+---
+
+## Authentication & Community UI Patterns (Phase 5)
+
+### Authentication Split Layout
+- 50/50 split on desktop displays (`md:grid-cols-2`).
+- Left side: Editorial brand narrative with `bg-surfaceElevated`, Space Grotesk headline, and security policy explainers.
+- Right side: Clean minimal input hierarchy with `bg-midnight` form fields, `border-subtle` focus states, and password visibility toggles.
+- Passphrase Meter: Dynamic indicator rewarding passphrases exceeding the 15-character security threshold.
+
+### Community & Dashboard Cards
+- Personalized greetings with initial avatars colored in `text-lime` and `border-lime/30`.
+- Metric summary cards with tabular JetBrains Mono typography for Net WPM, accuracy, and count totals.
+- Social friend list rows featuring status pills, accept/decline actions, and user blocking controls.

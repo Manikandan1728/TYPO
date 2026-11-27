@@ -2,6 +2,47 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] — 2026-11-27
+
+### Added — Phase 5: Authentication, Database & Social Infrastructure
+
+- **Database Architecture & PostgreSQL Foundation (`server/prisma/schema.prisma`):**
+  - Normalized relational database schema in Prisma ORM.
+  - 14 models covering User, Profile, Session, UserPreferences, WritingSession, EssayEvaluation, TypingSession, RaceResult, PersonalRecord, CharacterStatistic, Friendship, FriendRequest, BlockedUser, and ImportBatch.
+  - Docker Compose configuration (`docker-compose.yml`) with health checks, environment credentials, and persistent data volume.
+  - Resilient database repository layer (`databaseStore.ts`) providing full relational constraints and transactional integrity in memory for offline testing without requiring a live daemon.
+- **Enterprise Authentication & Session Security (`server/src/modules/auth/`):**
+  - Argon2id password hashing ($19\text{ MiB}$ memory, 2 iterations) via `@node-rs/argon2`.
+  - 15-character minimum passphrase policy supporting password managers and long passphrases up to 128 characters.
+  - Cryptographically secure 256-bit opaque tokens stored strictly as SHA-256 hashes in database.
+  - HttpOnly, SameSite=Lax session cookie delivery preventing XSS token exfiltration.
+  - Multi-session management, session revocation, and password reset flows via `EmailProvider` abstraction.
+- **User Profiles & Personalized Dashboard (`src/pages/DashboardPage.tsx`, `src/pages/SettingsPage.tsx`):**
+  - User profiles with unique usernames, display names, bios, and 5 motorsport avatar themes.
+  - Authenticated dashboard displaying lifetime personal records, completed essays, arena races, and community summaries.
+  - Settings panel with profile customization, password change, active session revocation, graphics/sound preferences, and permanent account deletion.
+- **Cloud Writing & Typing Persistence (`server/src/modules/persistence/`):**
+  - Multi-tenant cloud endpoints for saving, listing, reading, and deleting writing and typing sessions.
+  - Strict data isolation: queries scoped strictly to authenticated session identity; cross-tenant probes return 404.
+  - Durable personal record tracking across compatible modes and configurations.
+- **Idempotent Guest Data Migration (`src/features/auth/components/GuestMigrationModal.tsx`):**
+  - Consent-driven guest import modal detecting local browser sessions.
+  - Idempotency key tracking via `clientImportId` ensuring duplicate network submissions create zero duplicate records.
+- **Social Community & Player Discovery (`src/pages/FriendsPage.tsx`, `server/src/modules/social/`):**
+  - Player search by username or display name with privacy filtering.
+  - Incoming and outgoing friend request lifecycle (Send, Accept, Decline, Cancel).
+  - Canonical pair ordering `min(userA, userB) + ":" + max(userA, userB)` preventing symmetric friendship duplication.
+  - User blocking dissolving friendships and cancelling pending requests.
+- **Performance & Bundle Code Splitting:**
+  - Three.js / R3F dynamically lazy-loaded inside `TypingArena.tsx` with zero-layout-shift SVG track visualizer fallback.
+  - Reduced `TypingArenaPage` base bundle from 1,046 kB to **97.43 kB** (gzip: 30.10 kB).
+  - Maintained complete Writing Studio bundle isolation at **151.58 kB**.
+- **Testing & Verification:**
+  - 20 new tests added: 16 backend integration tests + 4 frontend auth tests.
+  - Total automated tests: **154 passing tests** across 26 test suites (133 frontend + 21 backend).
+  - Playwright browser test suite expanded to **31 captured screenshots** across desktop, tablet, and mobile viewports.
+  - 10 new comprehensive technical architecture documents.
+
 ## [0.6.0] — 2026-11-27
 
 ### Added — Phase 4: Immersive 3D Racing & Three.js WebGL

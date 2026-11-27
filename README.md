@@ -72,6 +72,16 @@ src/
 | [`docs/AUDIO_SYSTEM.md`](docs/AUDIO_SYSTEM.md) | Procedural Web Audio engine & synthesizer |
 | [`docs/GRAPHICS_SETTINGS.md`](docs/GRAPHICS_SETTINGS.md) | Graphics presets & WebGL fallbacks |
 | [`docs/RENDERING_PERFORMANCE.md`](docs/RENDERING_PERFORMANCE.md) | 3D profiling, draw calls & benchmarks |
+| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Prisma PostgreSQL schema & ER diagram |
+| [`docs/DATABASE_SETUP.md`](docs/DATABASE_SETUP.md) | Docker Compose & database setup guide |
+| [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) | Argon2id auth & session architecture |
+| [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Phase 5 REST API endpoints |
+| [`docs/SESSION_SECURITY.md`](docs/SESSION_SECURITY.md) | HttpOnly cookie defense-in-depth |
+| [`docs/GUEST_MIGRATION.md`](docs/GUEST_MIGRATION.md) | Idempotent guest-to-cloud migration |
+| [`docs/CLOUD_PERSISTENCE.md`](docs/CLOUD_PERSISTENCE.md) | Multi-tenant writing & typing persistence |
+| [`docs/SOCIAL_SYSTEM.md`](docs/SOCIAL_SYSTEM.md) | Canonical friendship & player discovery |
+| [`docs/PRIVACY_AND_RETENTION.md`](docs/PRIVACY_AND_RETENTION.md) | Privacy controls & account deletion |
+| [`docs/MULTIPLAYER_PREPARATION.md`](docs/MULTIPLAYER_PREPARATION.md) | Phase 6 multiplayer architecture |
 | [`docs/TYPING_STORAGE.md`](docs/TYPING_STORAGE.md) | Typing persistence and quota handling |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
 | [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio state machine & timer engine |

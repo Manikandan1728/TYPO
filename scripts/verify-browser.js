@@ -395,6 +395,44 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     console.log('✓ Captured: 20-typing-arena-390px.png')
     await ctx390.close()
 
+    // [7/7] Phase 5 Authentication, Dashboard & Social Verifications
+    console.log('\n[7/7] Running Phase 5 Authentication & Community Verifications...')
+    const ctxAuth = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+    const pAuth = await ctxAuth.newPage()
+
+    // Login Page
+    await pAuth.goto(`http://127.0.0.1:${PORT}/login`, { waitUntil: 'networkidle' })
+    await pAuth.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '26-auth-login-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 26-auth-login-1440px.png')
+
+    // Register Page
+    await pAuth.goto(`http://127.0.0.1:${PORT}/register`, { waitUntil: 'networkidle' })
+    await pAuth.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '27-auth-register-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 27-auth-register-1440px.png')
+
+    // Mobile Login (390px)
+    const ctxAuthMobile = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    const pAuthMobile = await ctxAuthMobile.newPage()
+    await pAuthMobile.goto(`http://127.0.0.1:${PORT}/login`, { waitUntil: 'networkidle' })
+    await pAuthMobile.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '31-auth-mobile-login-390px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 31-auth-mobile-login-390px.png')
+    await ctxAuthMobile.close()
+
+    await ctxAuth.close()
+
     await browser.close()
 
     console.log('\n=== All Playwright Browser Verifications Completed Successfully ===\n')

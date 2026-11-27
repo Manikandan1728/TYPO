@@ -1,124 +1,120 @@
-# Backend API Reference (v1)
+# REST API Reference (Phase 5)
 
-Base URL: `http://127.0.0.1:3001` (proxied via `/api` in development)
+## Base URL
+`/api/v1`
 
-## Endpoints
+---
 
-### 1. `GET /api/v1/health`
-Checks server status, uptime, and AI provider configuration.
+## 1. Authentication (`/auth`)
 
-#### Response (200 OK)
+### `POST /auth/register`
+**Body:**
 ```json
 {
-  "status": "ok",
-  "version": "1.0.0",
-  "uptimeSeconds": 124,
-  "aiProvider": {
-    "name": "gemini",
-    "model": "gemini-2.5-flash",
-    "configured": true,
-    "mode": "deep_ai_ready"
-  }
+  "email": "user@example.com",
+  "username": "driver_one",
+  "displayName": "Driver One",
+  "password": "A-long-secure-passphrase-2026"
+}
+```
+**Response (201):**
+```json
+{
+  "user": { "id": "uuid", "email": "user@example.com", "createdAt": "ISO" },
+  "profile": { "username": "driver_one", "displayName": "Driver One", "avatar": "avatar-cyber-lime" },
+  "preferences": { ... }
+}
+```
+
+### `POST /auth/login`
+**Body:**
+```json
+{
+  "login": "driver_one",
+  "password": "A-long-secure-passphrase-2026"
 }
 ```
 
 ---
 
-### 2. `POST /api/v1/evaluations`
-Submits an essay for server-side Deep AI Evaluation using the configured rubric.
+## 2. Profiles & Preferences (`/profile`)
 
-#### Request Headers
-- `Content-Type: application/json`
-- `X-Request-Id: <optional uuid>`
+### `GET /profile/me`
+Returns current user profile and preferences.
 
-#### Request Body
+### `PATCH /profile/me`
+**Body:**
 ```json
 {
-  "sessionId": "session-123",
-  "essayText": "Artificial intelligence in modern medicine...",
-  "topicTitle": "AI in Healthcare",
-  "topicDescription": "Analyze the impact on clinical diagnostics.",
-  "category": "analytical",
-  "difficulty": "advanced",
-  "mode": "deep_ai"
+  "displayName": "New Name",
+  "bio": "Racing enthusiast",
+  "avatar": "avatar-obsidian-cyan",
+  "visibility": "PUBLIC"
 }
 ```
 
-#### Response (200 OK)
+### `GET /profile/search?q=:query`
+Search players by username or display name (respects user blocks).
+
+---
+
+## 3. Writing Persistence (`/writing`)
+
+### `POST /writing/sessions`
+Save completed essay draft and metrics.
+### `GET /writing/sessions?limit=20&offset=0`
+List user essays paginated with evaluation scores.
+### `GET /writing/sessions/:id`
+Fetch specific essay by ID.
+### `DELETE /writing/sessions/:id`
+Delete specific essay.
+
+---
+
+## 4. Typing Persistence (`/typing`)
+
+### `POST /typing/sessions`
+Save typing session result, race position, and update personal bests.
+### `GET /typing/sessions?limit=20&offset=0&mode=race`
+List typing runs with filter options.
+### `GET /typing/records`
+Fetch lifetime personal records by mode.
+
+---
+
+## 5. Guest Data Migration (`/migration`)
+
+### `POST /migration/import`
+**Body:**
 ```json
 {
-  "id": "eval_1740000000_abc123",
-  "sessionId": "session-123",
-  "mode": "deep_ai",
-  "evaluatedAt": 1740000000,
-  "evaluatorVersion": "gemini-v2.1.0",
-  "providerType": "live_api",
-  "providerLabel": "Google Gemini (gemini-2.5-flash)",
-  "modelIdentifier": "gemini-2.5-flash",
-  "rubricVersion": "1.0.0",
-  "promptVersion": "v2.1.0",
-  "overallScoreOutOfTen": 8.4,
-  "overallSummary": "Demonstrates nuanced medical analysis with clear clinical evidence...",
-  "criteria": [
-    {
-      "criterion": "relevance",
-      "title": "Topic Relevance & Semantic Focus",
-      "scoreOutOfTen": 8.5,
-      "scorePercentage": 85,
-      "weightPercentage": 25,
-      "tier": "exemplary",
-      "explanation": "Directly tackles diagnostic AI adoption...",
-      "strengths": ["Strong domain focus"],
-      "actionableImprovements": ["Elaborate on regulatory considerations"]
-    }
-  ],
-  "corrections": [
-    {
-      "originalExcerpt": "AI have altered diagnostics",
-      "suggestedCorrection": "AI has altered diagnostics",
-      "explanation": "Subject-verb agreement.",
-      "category": "grammar",
-      "severity": "error",
-      "startIndex": 10,
-      "endIndex": 37
-    }
-  ],
-  "practicePlan": [
-    {
-      "title": "Subject-Verb Precision",
-      "description": "Practice collective singular nouns in formal writing.",
-      "targetArea": "Grammar"
-    }
-  ],
-  "disclaimer": "Practice evaluation only. Does not represent official exam scoring.",
-  "processingTimeMs": 1420
+  "clientImportId": "unique-client-uuid",
+  "writingSessions": [...],
+  "typingSessions": [...],
+  "preferences": { ... }
+}
+```
+**Response (201 or 200):**
+```json
+{
+  "success": true,
+  "idempotentSkip": false,
+  "importedWritingCount": 3,
+  "importedTypingCount": 12
 }
 ```
 
 ---
 
-### 3. `POST /api/v1/topics/generate`
-Generates an AI essay prompt for study practice.
+## 6. Social Community (`/social`)
 
-#### Request Body
-```json
-{
-  "category": "technology",
-  "difficulty": "intermediate"
-}
-```
-
-#### Response (200 OK)
-```json
-{
-  "id": "topic_ai_1740000000",
-  "title": "The Ethical Governance of Autonomous Agents",
-  "description": "Analyze accountability frameworks for autonomous systems.",
-  "category": "technology",
-  "difficulty": "intermediate",
-  "suggestedDuration": 1200,
-  "suggestedWordTarget": 350,
-  "writingGuidance": ["State a clear thesis", "Examine liability"],
-  "isAiGenerated": true
-}
-```
+- `POST /social/requests` — Send friend request `{ "targetUserId": "uuid" }`
+- `POST /social/requests/:id/respond` — Accept/Decline request `{ "action": "accept" }`
+- `DELETE /social/requests/:id` — Cancel outgoing request
+- `GET /social/requests/incoming` — List incoming pending requests
+- `GET /social/requests/outgoing` — List sent pending requests
+- `GET /social/friends` — List confirmed friends
+- `DELETE /social/friends/:userId` — Remove friend
+- `POST /social/block` — Block user
+- `DELETE /social/block/:userId` — Unblock user
+- `GET /social/blocked` — List blocked players

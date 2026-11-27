@@ -1,0 +1,91 @@
+import crypto from 'crypto'
+import type { Response } from 'express'
+import { db, type SessionRecord, type UserRecord } from '../../../db/databaseStore.js'
+
+export const SESSION_COOKIE_NAME = 'wordpace_session'
+export const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
+
+export const sessionService = {
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_MS,
+  /**
+   * Hashes an opaque token using SHA-256 for secure database storage.
+   */
+  hashToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex')
+  },
+
+  /**
+   * Generates a cryptographically secure 256-bit random session token.
+   */
+  generateOpaqueToken(): string {
+    return crypto.randomBytes(32).toString('hex')
+  },
+
+  /**
+   * Creates a session and persists its hash to the database.
+   */
+  async createSession(userId: string): Promise<{ token: string; session: SessionRecord }> {
+    const token = this.generateOpaqueToken()
+    const tokenHash = this.hashToken(token)
+    const expiresAt = new Date(Date.now() + SESSION_TTL_MS)
+
+    const session = await db.createSession(userId, tokenHash, expiresAt)
+    return { token, session }
+  },
+
+  /**
+   * Sets the HttpOnly session cookie on the Express response.
+   */
+  setSessionCookie(res: Response, token: string): void {
+    const isProduction = process.env.NODE_ENV === 'production'
+    res.cookie(SESSION_COOKIE_NAME, token, {
+      httpOnly: true,
+      secure: isProduction || process.env.COOKIE_SECURE === 'true',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: SESSION_TTL_MS,
+    })
+  },
+
+  /**
+   * Clears the session cookie.
+   */
+  clearSessionCookie(res: Response): void {
+    res.clearCookie(SESSION_COOKIE_NAME, {
+      httpOnly: true,
+      sameSite: 'lax',
+      path: '/',
+    })
+  },
+
+  /**
+   * Validates an opaque token and returns the session & user if valid.
+   */
+  async validateSessionToken(token: string): Promise<(SessionRecord & { user: UserRecord }) | null> {
+    if (!token || typeof token !== 'string') return null
+    const tokenHash = this.hashToken(token)
+    return db.findSessionByTokenHash(tokenHash)
+  },
+
+  /**
+   * Revokes a session by ID.
+   */
+  async revokeSession(sessionId: string, userId: string): Promise<boolean> {
+    return db.revokeSession(sessionId, userId)
+  },
+
+  /**
+   * Revokes all sessions for a user, optionally preserving the current one.
+   */
+  async revokeAllUserSessions(userId: string, preserveSessionId?: string): Promise<number> {
+    return db.revokeAllUserSessionsExcept(userId, preserveSessionId)
+  },
+
+  /**
+   * Lists active sessions for a user.
+   */
+  async listUserSessions(userId: string): Promise<SessionRecord[]> {
+    return db.listUserSessions(userId)
+  },
+}
