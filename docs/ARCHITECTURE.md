@@ -1,0 +1,75 @@
+# Architecture — Wordpace
+
+## Overview
+
+Wordpace is a TypeScript-first web application with a modular frontend architecture designed to scale from a client-only prototype into a full-stack product with backend services and 3D graphics.
+
+## Current architecture (Phase 0)
+
+```
+┌──────────────────────────────────────────────┐
+│                   Browser                     │
+├──────────────────────────────────────────────┤
+│  Vite 8 (dev server / bundler)               │
+│  ├── React 19                                │
+│  ├── React Router 7 (client routing)         │
+│  ├── Tailwind CSS 3 (utility styling)        │
+│  └── Zustand 5 (client state, when needed)   │
+└──────────────────────────────────────────────┘
+```
+
+### Directory layout
+
+```
+src/
+├── components/
+│   ├── layout/         RootLayout, Header, Footer
+│   └── ui/             Button (and future primitives)
+├── pages/              Route-level components
+│   ├── HomePage.tsx
+│   ├── WritingStudioPage.tsx
+│   ├── TypingArenaPage.tsx
+│   └── NotFoundPage.tsx
+├── styles/
+│   ├── tokens.ts       Design token constants
+│   └── index.css       Tailwind directives & base resets
+├── test/               Test setup and test suites
+├── router.tsx          Route definitions
+├── App.tsx             RouterProvider shell
+└── main.tsx            DOM mount
+```
+
+### Routing
+
+| Path | Component | Description |
+|------|-----------|-------------|
+| `/` | `HomePage` | Landing page |
+| `/writing` | `WritingStudioPage` | Writing Studio (Phase 1) |
+| `/arena` | `TypingArenaPage` | Typing Arena (Phase 3) |
+| `*` | `NotFoundPage` | 404 |
+
+### Design tokens
+
+Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. This ensures Tailwind utilities, component classes, and any runtime code (future 3D materials, canvas rendering) use the same palette and typography.
+
+## Planned architecture
+
+| Phase | Additions |
+|-------|-----------|
+| 1 | Writing Studio: topic generator, essay editor, typing metrics |
+| 2 | AI feedback: grammar, coherence, vocabulary evaluation |
+| 3 | Typing Arena: passage display, typing engine, speed/accuracy |
+| 4 | 3D racing: Three.js, R3F, car models, particle effects |
+| 5+ | Backend (Express, PostgreSQL, Prisma), auth, Socket.IO multiplayer |
+
+## Decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| Vite 8 + React 19 | Latest stable; fast HMR, modern JSX transform |
+| Tailwind CSS 3 (not 4) | Broad ecosystem support, stable plugin API |
+| oxlint over ESLint | Scaffolded by Vite; faster, zero-config |
+| Vitest for testing | Vite-native, shared config, fast |
+| Design tokens in TS | Type-safe, importable in runtime code |
+| `createBrowserRouter` | Data-API router for future loaders/actions |
+| Named exports | Consistent, refactor-friendly, tree-shakeable |

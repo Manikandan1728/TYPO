@@ -1,0 +1,51 @@
+# AGENTS.md — Wordpace
+
+This file captures decisions, conventions, and context for any AI agent working on this codebase.
+
+## Project identity
+
+- **Name:** Wordpace
+- **Tagline:** Master the craft of writing. Command the speed of thought.
+- **Two core experiences:** Intelligent Writing Studio and Competitive Typing Arena.
+- These are **independent** features that must never be conflated.
+
+## Tech stack
+
+| Layer | Technology |
+|-------|-----------|
+| Framework | React 19 |
+| Build | Vite 8 |
+| Language | TypeScript 7 (strict) |
+| Styling | Tailwind CSS 3 with design tokens |
+| Routing | React Router 7 |
+| Client state | Zustand 5 |
+| Linting | oxlint |
+| Testing | Vitest + React Testing Library |
+
+## Conventions
+
+- Use **named exports** for all components (`export function Foo`, not `export default`).
+  - Exception: `App.tsx` uses a default export for Vite's HMR convention.
+- File names: **PascalCase** for components/pages, **camelCase** for utilities.
+- Design tokens live in `src/styles/tokens.ts`; Tailwind config mirrors them.
+- Colours **must** use semantic token names (`midnight`, `surface`, `lime`, `muted`, `subtle`) — never raw hex in component files.
+- Font families: `font-display`, `font-body`, `font-mono`, `font-serif`.
+- Use `border-subtle` for all structural dividers.
+- Pages go in `src/pages/` with the suffix `Page.tsx`.
+- Shared layout components go in `src/components/layout/`.
+- Generic UI primitives go in `src/components/ui/`.
+
+## Rules
+
+1. **Never combine** free-form essay writing with competitive race completion logic.
+2. **No `any`** — use proper types.
+3. **No hardcoded secrets or API keys.**
+4. **No placeholder buttons** that look functional but do nothing.
+5. **Document every architectural decision** in `docs/ARCHITECTURE.md`.
+6. **Run quality gates** (build, typecheck, lint, test) before declaring a phase done.
+7. **Preserve existing working functionality** when adding new features.
+
+## Current state
+
+- **Phase 0 (Foundation)** is complete: scaffold, routing, design system, landing page, placeholder pages, testing infrastructure.
+- **Phase 1 (Writing Studio)** is next.

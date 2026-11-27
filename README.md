@@ -1,0 +1,65 @@
+# Wordpace
+
+**Master the craft of writing. Command the speed of thought.**
+
+Wordpace is an intelligent platform combining essay writing practice, typing performance analytics, and competitive 3D racing.
+
+## Getting started
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+
+# Run the production build
+npm run build
+
+# Run tests
+npm test
+
+# Lint
+npm run lint
+
+# Type-check
+npm run typecheck
+```
+
+## Architecture
+
+- **Frontend:** React 19 · Vite 8 · TypeScript 7 · Tailwind CSS 3
+- **Routing:** React Router 7
+- **State:** Zustand 5 (when needed)
+- **Testing:** Vitest · React Testing Library
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for details.
+
+## Project structure
+
+```
+src/
+├── components/
+│   ├── layout/       # Header, Footer, RootLayout
+│   └── ui/           # Reusable primitives (Button, …)
+├── pages/            # Route-level components
+├── styles/           # Design tokens & global CSS
+├── test/             # Test setup and test files
+├── router.tsx        # Route definitions
+├── App.tsx           # App shell
+└── main.tsx          # Entry point
+```
+
+## Documentation
+
+| Document | Purpose |
+|----------|---------|
+| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Product vision and scope |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical architecture |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Colour, typography, component guide |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phase plan |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
+
+## License
+
+Private — all rights reserved.
