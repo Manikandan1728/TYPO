@@ -304,23 +304,29 @@ export class PrismaDatabaseStore implements IDatabaseStore {
   }
 
   async deleteUser(userId: string): Promise<void> {
-    await prisma.$transaction(async (tx) => {
-      await tx.user.update({
-        where: { id: userId },
-        data: { accountStatus: 'DELETED' },
-      })
-      await tx.session.deleteMany({ where: { userId } })
-      await tx.writingSession.deleteMany({ where: { userId } })
-      await tx.typingSession.deleteMany({ where: { userId } })
-      await tx.personalRecord.deleteMany({ where: { userId } })
-      await tx.characterStatistic.deleteMany({ where: { userId } })
-      await tx.friendship.deleteMany({
-        where: { OR: [{ userAId: userId }, { userBId: userId }] },
-      })
-      await tx.friendRequest.deleteMany({
-        where: { OR: [{ senderId: userId }, { receiverId: userId }] },
-      })
-    })
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.user.update({
+          where: { id: userId },
+          data: { accountStatus: 'DELETED' },
+        })
+        await tx.session.deleteMany({ where: { userId } })
+        await tx.writingSession.deleteMany({ where: { userId } })
+        await tx.typingSession.deleteMany({ where: { userId } })
+        await tx.personalRecord.deleteMany({ where: { userId } })
+        await tx.characterStatistic.deleteMany({ where: { userId } })
+        await tx.friendship.deleteMany({
+          where: { OR: [{ userAId: userId }, { userBId: userId }] },
+        })
+        await tx.friendRequest.deleteMany({
+          where: { OR: [{ senderId: userId }, { receiverId: userId }] },
+        })
+      },
+      {
+        timeout: 15000,
+        maxWait: 5000,
+      }
+    )
   }
 
   // ── Session Management ─────────────────────────────────────────────────────

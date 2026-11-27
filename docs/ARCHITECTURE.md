@@ -115,6 +115,8 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | 3 | Typing Arena: passage display, typing engine, speed/accuracy ✅ |
 | 4 | 3D racing: Three.js, R3F, procedural GT cars, Midnight Grand Prix circuit, particle shaders, multi-camera rig, Web Audio engine ✅ |
 | 5 | Authentication, Database & Social: PostgreSQL, Prisma, Argon2id, HttpOnly sessions, profiles, dashboard, cloud persistence, friends, guest migration ✅ |
+| 5.1 | Database Verification & Hardening: Dual-store architecture, microservice probes, CSRF defense, 503 error handling ✅ |
+| 5.2 | Neon PostgreSQL Integration: Neon serverless PostgreSQL, branch isolation, pooled vs direct URL architecture, real cloud persistence verification ✅ |
 | 6 | Real-Time Multiplayer Racing: Socket.IO, private rooms, progress synchronization, presence |
 
 ## Decisions

@@ -34,21 +34,32 @@ async function waitForServer(url, maxAttempts = 50) {
 async function runBrowserVerification() {
   console.log('--- Starting Playwright Browser Verification ---')
 
-  // 1. Start preview server
+  // 1. Start backend and preview servers
   const PORT = 4173
+  const BACKEND_PORT = 3001
   const SERVER_URL = `http://127.0.0.1:${PORT}/writing`
+  const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}/api/v1/health`
+
+  console.log(`Starting Wordpace backend on port ${BACKEND_PORT}...`)
+  const backendProcess = spawn('npm.cmd', ['run', 'dev'], {
+    cwd: path.join(ROOT_DIR, 'server'),
+    shell: true,
+    stdio: 'ignore',
+  })
 
   console.log(`Starting Vite preview on port ${PORT}...`)
   const serverProcess = spawn('npm.cmd', ['run', 'preview', '--', '--port', String(PORT), '--host', '127.0.0.1'], {
     cwd: ROOT_DIR,
     shell: true,
-    stdio: 'inherit',
+    stdio: 'ignore',
   })
 
   try {
-    const isReady = await waitForServer(SERVER_URL)
+    const isBackendReady = await waitForServer(BACKEND_URL, 60)
+    console.log(`Backend server ready: ${isBackendReady}`)
+    const isReady = await waitForServer(SERVER_URL, 50)
     if (!isReady) {
-      throw new Error(`Server failed to start at ${SERVER_URL} within 15 seconds.`)
+      throw new Error(`Server failed to start at ${SERVER_URL} within 25 seconds.`)
     }
     console.log('Vite preview server is ready.')
 
@@ -416,6 +427,33 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     })
     console.log('✓ Captured: 27-auth-register-1440px.png')
 
+    // Dashboard Page
+    await pAuth.goto(`http://127.0.0.1:${PORT}/dashboard`, { waitUntil: 'networkidle' })
+    await sleep(500)
+    await pAuth.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '28-auth-dashboard-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 28-auth-dashboard-1440px.png')
+
+    // Friends Page
+    await pAuth.goto(`http://127.0.0.1:${PORT}/friends`, { waitUntil: 'networkidle' })
+    await sleep(500)
+    await pAuth.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '29-auth-friends-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 29-auth-friends-1440px.png')
+
+    // Settings Page
+    await pAuth.goto(`http://127.0.0.1:${PORT}/settings`, { waitUntil: 'networkidle' })
+    await sleep(500)
+    await pAuth.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '30-auth-settings-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 30-auth-settings-1440px.png')
+
     // Mobile Login (390px)
     const ctxAuthMobile = await browser.newContext({
       viewport: { width: 390, height: 844 },
@@ -437,12 +475,13 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
 
     console.log('\n=== All Playwright Browser Verifications Completed Successfully ===\n')
   } finally {
-    // Terminate preview server
+    // Terminate servers
     try {
       serverProcess.kill('SIGTERM')
-    } catch {
-      // Ignore
-    }
+    } catch {}
+    try {
+      backendProcess.kill('SIGTERM')
+    } catch {}
   }
 }
 

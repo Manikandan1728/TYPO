@@ -82,6 +82,26 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Bundle optimization: Three.js dynamically code-split, reducing Typing Arena base bundle to 97 kB
 - 154 passing automated tests across frontend and backend, with 31 Playwright screenshots
 
+## Phase 5.1 — Database Verification & Hardening ✅
+
+- Dual-store repository architecture (`PrismaDatabaseStore` and `InMemoryDatabaseStore`)
+- Strict production prohibition against in-memory fallback
+- Microservices readiness & liveness probes (`/api/v1/health/live` vs `/api/v1/health/ready`)
+- Controlled 503 Service Unavailable error handling
+- CSRF defense on state-changing requests, session rotation, account-switching cache isolation (`private, no-store`)
+- DevMailSink production lockdown, typing anomaly detection (>350 WPM bounds rejected)
+- 168 passing automated tests (133 frontend + 35 backend)
+
+## Phase 5.2 — Neon PostgreSQL Integration ✅
+
+- Seamless cloud migration to Neon Serverless PostgreSQL (`fancy-leaf-35439224`, org: `org-billowing-fire-75158573`)
+- Branch-isolated development, testing, and production environments (`br-fragrant-queen-bdk4u3kt`, `br-billowing-credit-bd14q91a`, `br-morning-sound-bd85p5ya`)
+- Zero redundant drivers: standard Prisma client using pooled connection string for runtime queries and `directUrl` for migrations
+- Live PostgreSQL verification suite (`tests/realPostgresIntegration.test.ts`) validating 11 full cloud persistence operations
+- Server restart persistence verification (`tests/serverRestartPersistence.test.ts`) validating persistence across simulated process restarts
+- Production build and Playwright browser verification suite (31 screenshots)
+- 180 total passing automated tests (133 frontend + 47 backend)
+
 ## Phase 6 — Real-Time Multiplayer Racing & Social Competition
 
 - Socket.IO real-time multiplayer race synchronization
