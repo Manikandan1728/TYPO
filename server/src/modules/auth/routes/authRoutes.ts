@@ -4,6 +4,7 @@ import { passwordService } from '../services/passwordService.js'
 import { sessionService } from '../services/sessionService.js'
 import { emailProvider } from '../providers/emailProvider.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
+import { connectionManager } from '../../multiplayer/services/connectionManager.js'
 import {
   registerSchema,
   loginSchema,
@@ -139,6 +140,10 @@ authRouter.post('/logout', async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.[sessionService.SESSION_COOKIE_NAME] || req.headers.authorization?.split(' ')[1]
     if (token) {
+      const sessionWithUser = await sessionService.validateSessionToken(token)
+      if (sessionWithUser) {
+        connectionManager.disconnectSession(sessionWithUser.id, 'LOGOUT', 'User logged out.')
+      }
       await sessionService.revokeSessionByToken(token)
     }
     sessionService.clearSessionCookie(res)
@@ -197,6 +202,15 @@ authRouter.post('/change-password', requireAuth, async (req: Request, res: Respo
 
     // Revoke all other active sessions for security
     await sessionService.revokeAllUserSessions(user.id, req.session?.id)
+    // Disconnect any other sockets belonging to user except current session
+    const currentSessionId = req.session?.id
+    const userSockets = connectionManager.getUserSocketIds(user.id)
+    for (const sId of userSockets) {
+      const ctx = connectionManager.getContext(sId)
+      if (ctx && ctx.sessionId !== currentSessionId) {
+        connectionManager.disconnectSession(ctx.sessionId, 'ALL_SESSIONS_REVOKED', 'Password changed. Other sessions revoked.')
+      }
+    }
 
     res.json({ message: 'Password updated successfully. Other active sessions were revoked.' })
   } catch (error) {
@@ -266,6 +280,7 @@ authRouter.post('/reset-password', async (req: Request, res: Response) => {
 
     // Revoke all active sessions
     await sessionService.revokeAllUserSessions(record.userId)
+    connectionManager.disconnectUser(record.userId, 'ALL_SESSIONS_REVOKED', 'Password reset. All sessions revoked.')
 
     res.json({ message: 'Password has been reset successfully. Please log in with your new password.' })
   } catch (error) {
@@ -306,6 +321,8 @@ authRouter.delete('/sessions/:id', requireAuth, async (req: Request, res: Respon
       sessionService.clearSessionCookie(res)
     }
 
+    connectionManager.disconnectSession(id, 'SESSION_REVOKED', 'Session was revoked.')
+
     res.json({ message: 'Session revoked successfully.' })
   } catch (error) {
     console.error('Revoke session error:', error)
@@ -317,6 +334,7 @@ authRouter.delete('/sessions/:id', requireAuth, async (req: Request, res: Respon
 authRouter.delete('/account', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id
+    connectionManager.disconnectUser(userId, 'ACCOUNT_DELETED', 'Account has been deleted.')
     await db.deleteUser(userId)
     sessionService.clearSessionCookie(res)
     res.json({ message: 'Account and associated records have been permanently deleted.' })

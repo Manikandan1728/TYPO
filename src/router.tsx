@@ -24,6 +24,13 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'multiplayer',
+        lazy: async () => {
+          const { MultiplayerEntryPage } = await import('./pages/MultiplayerEntryPage')
+          return { Component: MultiplayerEntryPage }
+        },
+      },
+      {
         path: 'login',
         lazy: async () => {
           const { LoginPage } = await import('./features/auth/pages/LoginPage')

@@ -11,6 +11,7 @@ export function Header() {
   const navItems = [
     { label: 'Writing Studio', path: '/writing' },
     { label: 'Typing Arena', path: '/arena' },
+    { label: 'Multiplayer', path: '/multiplayer' },
     ...(isAuthenticated ? [{ label: 'Dashboard', path: '/dashboard' }] : []),
   ]
 

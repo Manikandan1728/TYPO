@@ -102,7 +102,22 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Production build and Playwright browser verification suite (31 screenshots)
 - 180 total passing automated tests (133 frontend + 47 backend)
 
-## Phase 6 — Real-Time Multiplayer Racing & Social Competition
+## Phase 6.1 — Real-Time Multiplayer Networking Foundation ✅
+
+- Integrated Socket.IO server directly on top of the Express HTTP server
+- Authenticated WebSocket handshake validating HttpOnly opaque session cookie and Argon2id session store
+- Zero-database-query ping telemetry and moving-average clock offset estimation
+- In-memory `ConnectionManager` indexing connections by socket, user ID, and session ID
+- Immediate real-time socket disconnection hooks on logout, individual session revocation, and account deletion
+- Shared versioned WebSocket protocol (`v1.0.0`) with Zod payload validation and safe error codes
+- Dedicated `/multiplayer` entry and diagnostics interface with honest connection states and measured latency display
+- Bounded reconnection behavior with exponential backoff and React Strict Mode connection deduplication
+- 10 new backend multiplayer integration tests (unauthenticated rejection, origin defense, multi-user concurrency, rate limiting, session revocation)
+- 3 new frontend multiplayer tests
+- 193 total passing automated tests (136 frontend + 57 backend)
+- Multi-client Playwright verification capturing 5 new screenshots (32–36)
+
+## Phase 6.2 — Multiplayer Rooms & Matchmaking 🔜
 
 - Socket.IO real-time multiplayer race synchronization
 - Private race rooms with custom invite codes (`#WP-XXXX`)

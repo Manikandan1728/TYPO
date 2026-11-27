@@ -1,6 +1,9 @@
+import http from 'http'
 import { app } from './app.js'
 import { config } from './config/env.js'
 import { initDatabase, getDatabaseHealth } from './db/databaseStore.js'
+import { createSocketServer } from './modules/multiplayer/services/socketServer.js'
+import { connectionManager } from './modules/multiplayer/services/connectionManager.js'
 
 async function bootstrap() {
   try {
@@ -8,17 +11,28 @@ async function bootstrap() {
     const dbHealth = getDatabaseHealth()
     console.log(`Database initialized in [${dbHealth.mode.toUpperCase()}] mode (Ready: ${dbHealth.isReady})`)
 
-    const server = app.listen(config.PORT, config.HOST, () => {
-      console.log(`Wordpace AI Server running on http://${config.HOST}:${config.PORT}`)
+    const httpServer = http.createServer(app)
+    const io = createSocketServer(httpServer)
+
+    httpServer.listen(config.PORT, config.HOST, () => {
+      console.log(`Wordpace Server (HTTP + Socket.IO) running on http://${config.HOST}:${config.PORT}`)
       console.log(`Configured AI Provider: ${config.AI_PROVIDER} (${config.AI_MODEL})`)
       console.log(`Deep AI Available: ${config.isGeminiConfigured || config.AI_PROVIDER === 'mock'}`)
     })
 
-    process.on('SIGTERM', () => {
-      server.close(() => {
-        console.log('Wordpace server terminated gracefully.')
+    const gracefulShutdown = () => {
+      console.log('Initiating graceful server shutdown...')
+      connectionManager.shutdown()
+      io.close(() => {
+        httpServer.close(() => {
+          console.log('Wordpace server terminated gracefully.')
+          process.exit(0)
+        })
       })
-    })
+    }
+
+    process.on('SIGTERM', gracefulShutdown)
+    process.on('SIGINT', gracefulShutdown)
   } catch (error) {
     console.error('Fatal server startup failure:', error)
     process.exit(1)
