@@ -1,6 +1,32 @@
-# Database Setup & Local Development Guide
+# Database Setup & Verification Guide (Phase 5.1 Hardened)
 
-## 1. Quick Start with Docker Compose (Recommended)
+## 1. Storage Architecture & Verification Gates
+
+Wordpace implements an explicit dual-repository architecture with strict environment gates:
+
+- **`PrismaDatabaseStore`**: Production-ready repository utilizing Prisma ORM with PostgreSQL. Executes atomic `$transaction` operations, cascade deletions, and index-optimized queries.
+- **`InMemoryDatabaseStore`**: Deterministic in-memory repository reserved strictly for unit test isolation and local developer testing when PostgreSQL is temporarily unavailable.
+
+### Environment Safety Policy
+| `NODE_ENV` | Policy & Behavior |
+|---|---|
+| `production` | **Zero Fallback Allowed**: Must provide a valid `DATABASE_URL`. Any attempt to set `ALLOW_IN_MEMORY_DB=true` or `STORAGE_ENGINE=memory` triggers an immediate fatal startup abort. If PostgreSQL connection fails, endpoints return `503 Service Unavailable` (`DB_UNAVAILABLE`). |
+| `development` | **Explicit Consent Fallback**: If PostgreSQL is unreachable, the server falls back to in-memory storage **ONLY** if `ALLOW_IN_MEMORY_DB=true` is explicitly configured, outputting prominent warning logs. If unset, requests return controlled `503 Service Unavailable`. |
+| `test` | **Deterministic Isolation**: Tests default to `InMemoryDatabaseStore` with `.clear()` per test, or execute against live PostgreSQL when `TEST_WITH_POSTGRES=true`. |
+
+---
+
+## 2. Health & Readiness Probes
+
+Wordpace exposes distinct endpoints to separate container/process lifecycle from database readiness:
+
+- `GET /api/v1/health/live`: Process liveness probe. Returns `HTTP 200` (`status: "alive"`) as long as the Node.js event loop is operational.
+- `GET /api/v1/health/ready`: Database readiness probe. Performs a live ping (`SELECT 1` in PostgreSQL or in-memory check). Returns `HTTP 200` when ready, or `HTTP 503` when degraded/disconnected.
+- `GET /api/v1/health`: Consolidated status endpoint detailing AI provider capabilities and database connection metrics.
+
+---
+
+## 3. Quick Start with Docker Compose (Recommended)
 
 Wordpace includes a pre-configured `docker-compose.yml` for local PostgreSQL development:
 
@@ -8,7 +34,7 @@ Wordpace includes a pre-configured `docker-compose.yml` for local PostgreSQL dev
 # Start PostgreSQL container in background
 docker compose up -d
 
-# Check health
+# Check container status
 docker compose ps
 ```
 
@@ -20,7 +46,7 @@ The database container runs on `localhost:5432` with credentials:
 
 ---
 
-## 2. Setup with Local PostgreSQL (Without Docker)
+## 4. Setup with Local PostgreSQL (Without Docker)
 
 For environments where Docker is not installed:
 
@@ -45,7 +71,7 @@ For environments where Docker is not installed:
 
 ---
 
-## 3. Prisma Migrations & Client Generation
+## 5. Prisma Migrations & Client Generation
 
 From the `server` directory:
 
@@ -58,6 +84,16 @@ npx prisma migrate dev --name init_phase5
 
 # 3. Optional: Seed development database
 npm run seed
+```
+
+---
+
+## 6. Host Environment Diagnostics & Offline Fallback
+
+If Docker or PostgreSQL is not installed on the host machine:
+1. The diagnostic suite (`server/tests/realPostgresIntegration.test.ts`) verifies connectivity and honestly flags degraded status without crashing or faking real database verification.
+2. In local development, enable `ALLOW_IN_MEMORY_DB=true` in `server/.env` to develop without a local database daemon.
+
 ```
 
 ---

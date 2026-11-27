@@ -1,9 +1,10 @@
-import express, { type Request, type Response } from 'express'
+import express, { type Request, type Response, type NextFunction } from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import rateLimit from 'express-rate-limit'
 import { config } from './config/env.js'
+import { getDatabaseHealth } from './db/databaseStore.js'
 import { evaluationService } from './modules/evaluation/services/evaluationService.js'
 import { topicService } from './modules/topics/services/topicService.js'
 import {
@@ -23,11 +24,12 @@ export const app = express()
 app.use(helmet())
 
 // 2. Strict CORS policy with credentials support
+const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173']
+
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow localhost frontend or same-origin/internal dev tooling
-      if (!origin || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
         callback(null, true)
       } else {
         callback(new Error('Blocked by CORS policy'))
@@ -35,7 +37,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Request-Id', 'Authorization'],
+    allowedHeaders: ['Content-Type', 'X-Request-Id', 'X-Requested-With', 'Authorization'],
   }),
 )
 
@@ -43,7 +45,7 @@ app.use(
 app.use(cookieParser())
 app.use(express.json({ limit: '500kb' }))
 
-// 4. Rate limiting
+// 4. Rate limiters
 const apiLimiter = rateLimit({
   windowMs: config.RATE_LIMIT_WINDOW_MS,
   max: config.RATE_LIMIT_MAX_REQUESTS,
@@ -54,22 +56,80 @@ const apiLimiter = rateLimit({
   },
 })
 
+export const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: process.env.NODE_ENV === 'test' ? 10000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many authentication attempts. Please wait 15 minutes before trying again.',
+    code: 'RATE_LIMIT_EXCEEDED',
+  },
+})
+
 // Attach Request ID middleware
-app.use((req: Request, res: Response, next) => {
+app.use((req: Request, res: Response, next: NextFunction) => {
   const reqId = req.headers['x-request-id'] || `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
   res.setHeader('X-Request-Id', reqId)
   next()
 })
 
-// ── Versioned Routes ─────────────────────────────────────────────────────────
+// CSRF Defense Middleware for state-changing requests
+app.use((req: Request, res: Response, next: NextFunction): void => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const origin = req.headers.origin || req.headers.referer
+    if (origin) {
+      const isAllowed = allowedOrigins.some((o) => origin.startsWith(o)) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')
+      if (!isAllowed && process.env.NODE_ENV === 'production') {
+        res.status(403).json({ error: 'CSRF validation failed: Untrusted origin.', code: 'CSRF_REJECTED' })
+        return
+      }
+    }
+  }
+  next()
+})
 
-// GET /api/v1/health & Provider Info
+// Cache-Control Isolation Middleware for private account routes
+const privateCacheIsolation = (_req: Request, res: Response, next: NextFunction): void => {
+  res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate')
+  res.setHeader('Pragma', 'no-cache')
+  res.setHeader('Expires', '0')
+  next()
+}
+
+// Database Readiness Gate Middleware
+export const requireDatabase = (_req: Request, res: Response, next: NextFunction): void => {
+  const health = getDatabaseHealth()
+  if (!health.isReady) {
+    res.status(503).json({
+      error: 'Database service unavailable. PostgreSQL connection failed or storage is not ready.',
+      code: 'DB_UNAVAILABLE',
+      mode: health.mode,
+      details: health.error,
+    })
+    return
+  }
+  next()
+}
+
+// ── Health & Diagnostics Routes ──────────────────────────────────────────────
+
+// GET /api/v1/health (Detailed Status & Database Readiness)
 app.get('/api/v1/health', (_req: Request, res: Response) => {
   const providerInfo = evaluationService.getProviderInfo()
-  res.json({
-    status: 'ok',
+  const dbHealth = getDatabaseHealth()
+  const isHealthy = dbHealth.isReady
+
+  res.status(isHealthy ? 200 : 503).json({
+    status: isHealthy ? 'ok' : 'degraded',
     version: '1.0.0',
     uptimeSeconds: Math.floor(process.uptime()),
+    database: {
+      ready: dbHealth.isReady,
+      mode: dbHealth.mode,
+      latencyMs: dbHealth.latencyMs,
+      error: dbHealth.error,
+    },
     aiProvider: {
       name: providerInfo.provider,
       model: providerInfo.model,
@@ -77,6 +137,30 @@ app.get('/api/v1/health', (_req: Request, res: Response) => {
       mode: providerInfo.isConfigured ? 'deep_ai_ready' : 'quick_only',
     },
   })
+})
+
+// GET /api/v1/health/live (Process Liveness Probe)
+app.get('/api/v1/health/live', (_req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'alive',
+    uptimeSeconds: Math.floor(process.uptime()),
+  })
+})
+
+// GET /api/v1/health/ready (Database Readiness Probe)
+app.get('/api/v1/health/ready', (_req: Request, res: Response) => {
+  const dbHealth = getDatabaseHealth()
+  if (dbHealth.isReady) {
+    res.status(200).json({
+      status: 'ready',
+      database: dbHealth,
+    })
+  } else {
+    res.status(503).json({
+      status: 'not_ready',
+      database: dbHealth,
+    })
+  }
 })
 
 // POST /api/v1/evaluations (Deep AI Evaluation)
@@ -105,7 +189,6 @@ app.post('/api/v1/evaluations', apiLimiter, async (req: Request, res: Response):
 
 // Reconciled legacy endpoint support: POST /api/evaluate -> maps to /api/v1/evaluations
 app.post('/api/evaluate', apiLimiter, async (req: Request, res: Response): Promise<void> => {
-  // Support either essayContent or essayText in body
   const body = {
     ...req.body,
     essayText: req.body.essayText || req.body.essayContent || '',
@@ -153,20 +236,20 @@ app.post('/api/v1/topics/generate', apiLimiter, async (req: Request, res: Respon
   }
 })
 
-// ── Phase 5 Routes ─────────────────────────────────────────────────────────
-app.use('/api/v1/auth', authRouter)
-app.use('/api/v1/profile', profileRouter)
-app.use('/api/v1/writing', writingRouter)
-app.use('/api/v1/typing', typingRouter)
-app.use('/api/v1/migration', migrationRouter)
-app.use('/api/v1/social', socialRouter)
+// ── Phase 5 Routes with Database Readiness & Cache Isolation ────────────────
+app.use('/api/v1/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
+app.use('/api/v1/profile', requireDatabase, privateCacheIsolation, profileRouter)
+app.use('/api/v1/writing', requireDatabase, privateCacheIsolation, writingRouter)
+app.use('/api/v1/typing', requireDatabase, privateCacheIsolation, typingRouter)
+app.use('/api/v1/migration', requireDatabase, privateCacheIsolation, migrationRouter)
+app.use('/api/v1/social', requireDatabase, privateCacheIsolation, socialRouter)
 
 // Backward-compatible auth routes
-app.use('/api/auth', authRouter)
+app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
 
 // 5. Centralized Error Handler
 app.use((err: unknown, _req: Request, res: Response, _next: unknown) => {
-  console.error('Unhandled server exception:', err)
+  console.error('Unhandled server exception:', err instanceof Error ? err.message : err)
   res.status(500).json({
     error: 'Internal server error',
   })

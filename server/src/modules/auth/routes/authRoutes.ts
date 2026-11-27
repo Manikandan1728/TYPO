@@ -139,13 +139,7 @@ authRouter.post('/logout', async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.[sessionService.SESSION_COOKIE_NAME] || req.headers.authorization?.split(' ')[1]
     if (token) {
-      const tokenHash = sessionService.hashToken(token)
-      for (const s of db.sessions.values()) {
-        if (s.tokenHash === tokenHash) {
-          s.revokedAt = new Date()
-          break
-        }
-      }
+      await sessionService.revokeSessionByToken(token)
     }
     sessionService.clearSessionCookie(res)
     res.json({ message: 'Successfully logged out.' })

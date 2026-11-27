@@ -76,6 +76,34 @@ export const sessionService = {
   },
 
   /**
+   * Revokes a session by its raw token.
+   */
+  async revokeSessionByToken(token: string): Promise<boolean> {
+    if (!token || typeof token !== 'string') return false
+    const sessionWithUser = await this.validateSessionToken(token)
+    if (!sessionWithUser) return false
+    return db.revokeSession(sessionWithUser.id, sessionWithUser.userId)
+  },
+
+  /**
+   * Rotates an active session token, revoking the old one and issuing a fresh token.
+   */
+  async rotateSessionToken(oldToken: string, res?: Response): Promise<{ token: string; session: SessionRecord } | null> {
+    const sessionWithUser = await this.validateSessionToken(oldToken)
+    if (!sessionWithUser) return null
+
+    // Revoke old session
+    await db.revokeSession(sessionWithUser.id, sessionWithUser.userId)
+
+    // Create fresh session
+    const fresh = await this.createSession(sessionWithUser.userId)
+    if (res) {
+      this.setSessionCookie(res, fresh.token)
+    }
+    return fresh
+  },
+
+  /**
    * Revokes all sessions for a user, optionally preserving the current one.
    */
   async revokeAllUserSessions(userId: string, preserveSessionId?: string): Promise<number> {

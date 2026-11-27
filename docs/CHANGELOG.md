@@ -2,7 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.7.0] — 2026-11-27
+## [0.7.1] — 2026-11-27
+
+### Added — Phase 5.1: Database Verification & Hardening
+
+- **Dual-Store Repository Architecture (`server/src/db/prismaDatabaseStore.ts`):**
+  - Full production `PrismaDatabaseStore` implementation covering all 14 database models with transactional `$transaction` operations, cascade deletions, and index lookups.
+  - Interface `IDatabaseStore` unifying `PrismaDatabaseStore` and `InMemoryDatabaseStore`.
+  - Dynamic store resolver with environment safety enforcement.
+- **Production Storage Enforcement & Safety Gates:**
+  - Strict prohibition of in-memory fallback in production environments via `validateDatabaseConfig()`.
+  - Development fallback requires explicit `ALLOW_IN_MEMORY_DB=true` configuration with loud warning banners.
+  - Controlled `503 Service Unavailable` (`DB_UNAVAILABLE`) returned on database-dependent requests when database is disconnected.
+- **Health & Readiness Separation:**
+  - Dedicated `GET /api/v1/health/live` liveness probe.
+  - Dedicated `GET /api/v1/health/ready` database readiness probe executing live database pings.
+  - Extended `GET /api/v1/health` with detailed database latency and connection mode status.
+- **Security Hardening & CSRF Defenses:**
+  - CSRF origin checking middleware on state-changing requests.
+  - Session token rotation via `sessionService.rotateSessionToken()`.
+  - Account-switching cache isolation (`Cache-Control: private, no-store, no-cache, must-revalidate`).
+  - Strict rate limiting on authentication routes via `authLimiter`.
+  - Production lockdown of `DevMailSinkProvider` to prevent token leakage in server logs.
+  - Competitive typing anomaly rejection (`grossWpm > 350`, `netWpm > 350`, `duration <= 0`).
+- **Comprehensive Test Suite & Quality Gates:**
+  - 13 automated tests in `databaseHardeningAndSecurity.test.ts`.
+  - PostgreSQL diagnostic connectivity probe in `realPostgresIntegration.test.ts`.
+  - 168 total passing automated tests across frontend (133) and backend (35).
+  - 0 TypeScript errors, 0 Oxlint warnings, 100% successful production build.
 
 ### Added — Phase 5: Authentication, Database & Social Infrastructure
 

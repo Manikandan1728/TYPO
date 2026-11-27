@@ -156,12 +156,152 @@ export interface ImportBatchRecord {
   createdAt: Date
 }
 
+export interface DatabaseHealth {
+  isReady: boolean
+  mode: 'postgresql' | 'memory'
+  latencyMs: number
+  error?: string
+}
+
+export interface IDatabaseStore {
+  healthCheck(): Promise<DatabaseHealth>
+  clear?(): void
+  createUser(data: {
+    email: string
+    passwordHash: string
+    username: string
+    displayName: string
+  }): Promise<{ user: UserRecord; profile: ProfileRecord }>
+  findUserById(userId: string): Promise<UserRecord | null>
+  findUserByEmail(email: string): Promise<UserRecord | null>
+  findUserByUsername(username: string): Promise<{ user: UserRecord; profile: ProfileRecord } | null>
+  findProfileByUserId(userId: string): Promise<ProfileRecord | null>
+  updateProfile(
+    userId: string,
+    data: Partial<Pick<ProfileRecord, 'displayName' | 'avatar' | 'bio' | 'visibility'>>,
+  ): Promise<ProfileRecord>
+  searchProfiles(query: string, currentUserId?: string): Promise<ProfileRecord[]>
+  updateUserPassword(userId: string, newPasswordHash: string): Promise<void>
+  deleteUser(userId: string): Promise<void>
+  createSession(userId: string, tokenHash: string, expiresAt: Date): Promise<SessionRecord>
+  findSessionByTokenHash(tokenHash: string): Promise<(SessionRecord & { user: UserRecord }) | null>
+  revokeSession(sessionId: string, userId: string): Promise<boolean>
+  revokeAllUserSessionsExcept(userId: string, currentSessionId?: string): Promise<number>
+  listUserSessions(userId: string): Promise<SessionRecord[]>
+  getPreferences(userId: string): Promise<UserPreferencesRecord | null>
+  updatePreferences(
+    userId: string,
+    data: Partial<Omit<UserPreferencesRecord, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>,
+  ): Promise<UserPreferencesRecord>
+  saveWritingSession(
+    userId: string,
+    data: {
+      clientSessionId?: string
+      topic: string
+      category: string
+      difficulty?: string
+      essayText: string
+      duration: number
+      metrics: Record<string, unknown>
+      completedAt?: Date
+    },
+  ): Promise<WritingSessionRecord>
+  getWritingSessionsByUser(
+    userId: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<{ items: (WritingSessionRecord & { evaluation: EssayEvaluationRecord | null })[]; total: number }>
+  getWritingSessionById(
+    sessionId: string,
+    userId: string,
+  ): Promise<(WritingSessionRecord & { evaluation: EssayEvaluationRecord | null }) | null>
+  deleteWritingSession(sessionId: string, userId: string): Promise<boolean>
+  saveEvaluation(
+    writingSessionId: string,
+    data: {
+      provider: string
+      model: string
+      rubricVersion: string
+      evaluationType: string
+      overallScore: number
+      criteria: Record<string, unknown>
+      annotations?: unknown[]
+    },
+  ): Promise<EssayEvaluationRecord>
+  saveTypingSession(
+    userId: string,
+    data: {
+      clientSessionId?: string
+      mode: string
+      passageId: string
+      passageVersion?: number
+      duration: number
+      grossWpm: number
+      correctWpm: number
+      netWpm: number
+      accuracy: number
+      consistency: number
+      metrics?: Record<string, unknown>
+      raceResult?: {
+        difficulty: string
+        finishPosition: number
+        participantCount?: number
+        completionTime: number
+      }
+      completedAt?: Date
+    },
+  ): Promise<{ session: TypingSessionRecord; raceResult?: RaceResultRecord }>
+  getTypingSessionsByUser(
+    userId: string,
+    options?: { limit?: number; offset?: number; mode?: string },
+  ): Promise<{ items: (TypingSessionRecord & { raceResult: RaceResultRecord | null })[]; total: number }>
+  getTypingSessionById(
+    sessionId: string,
+    userId: string,
+  ): Promise<(TypingSessionRecord & { raceResult: RaceResultRecord | null }) | null>
+  deleteTypingSession(sessionId: string, userId: string): Promise<boolean>
+  updatePersonalRecord(
+    userId: string,
+    compatibilityKey: string,
+    metricType: string,
+    metricValue: number,
+  ): Promise<PersonalRecordEntity | null>
+  getPersonalRecords(userId: string): Promise<PersonalRecordEntity[]>
+  sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequestRecord>
+  respondFriendRequest(
+    requestId: string,
+    receiverId: string,
+    action: 'accept' | 'decline',
+  ): Promise<FriendRequestRecord>
+  cancelOutgoingRequest(requestId: string, senderId: string): Promise<boolean>
+  listIncomingFriendRequests(
+    receiverId: string,
+  ): Promise<(FriendRequestRecord & { senderProfile: ProfileRecord | null })[]>
+  listOutgoingFriendRequests(
+    senderId: string,
+  ): Promise<(FriendRequestRecord & { receiverProfile: ProfileRecord | null })[]>
+  listFriends(userId: string): Promise<ProfileRecord[]>
+  removeFriend(userId: string, targetUserId: string): Promise<boolean>
+  blockUser(blockerId: string, blockedUserId: string): Promise<BlockedUserRecord>
+  unblockUser(blockerId: string, blockedUserId: string): Promise<boolean>
+  isBlocked(blockerId: string, targetId: string): Promise<boolean>
+  listBlockedUsers(blockerId: string): Promise<ProfileRecord[]>
+  hasBatchBeenImported(userId: string, clientImportId: string): Promise<boolean>
+  recordImportBatch(userId: string, clientImportId: string, importedCount: number): Promise<ImportBatchRecord>
+}
+
 /**
  * Robust Relational Database Store implementation.
  * Provides transactional integrity, uniqueness constraints, cascade deletion,
  * and canonical pairing, ensuring all tests and local dev work with full isolation.
  */
-class InMemoryDatabaseStore {
+export class InMemoryDatabaseStore implements IDatabaseStore {
+  async healthCheck(): Promise<DatabaseHealth> {
+    return {
+      isReady: true,
+      mode: 'memory',
+      latencyMs: 0.1,
+    }
+  }
   users = new Map<string, UserRecord>()
   profiles = new Map<string, ProfileRecord>()
   sessions = new Map<string, SessionRecord>()
@@ -1037,5 +1177,136 @@ class InMemoryDatabaseStore {
   }
 }
 
-// Global database store singleton
-export const db = new InMemoryDatabaseStore()
+// ── Database Configuration, Safety & Lifecycle ──────────────────────────────
+
+import { PrismaDatabaseStore } from './prismaDatabaseStore.js'
+
+export const inMemoryDb = new InMemoryDatabaseStore()
+
+let activeStore: IDatabaseStore | null = null
+let currentHealth: DatabaseHealth = {
+  isReady: true,
+  mode: 'memory',
+  latencyMs: 0.1,
+}
+
+export function validateDatabaseConfig(): void {
+  const nodeEnv = process.env.NODE_ENV || 'development'
+  const allowInMemory = process.env.ALLOW_IN_MEMORY_DB === 'true'
+  const storageEngine = process.env.STORAGE_ENGINE
+
+  if (nodeEnv === 'production') {
+    if (allowInMemory || storageEngine === 'memory') {
+      throw new Error(
+        'CRITICAL: In-memory database storage is strictly forbidden in production. Wordpace requires a configured PostgreSQL database via DATABASE_URL.',
+      )
+    }
+    if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.startsWith('postgres')) {
+      throw new Error(
+        'CRITICAL: DATABASE_URL must be provided with a valid postgresql:// connection string in production.',
+      )
+    }
+  }
+}
+
+export async function initDatabase(): Promise<IDatabaseStore> {
+  validateDatabaseConfig()
+
+  const nodeEnv = process.env.NODE_ENV || 'development'
+  const allowInMemory = process.env.ALLOW_IN_MEMORY_DB === 'true'
+  const storageEngine = process.env.STORAGE_ENGINE
+  const hasDbUrl = Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('postgres'))
+
+  // Explicit in-memory in dev or test
+  if (storageEngine === 'memory' || (nodeEnv === 'test' && process.env.TEST_WITH_POSTGRES !== 'true')) {
+    activeStore = inMemoryDb
+    currentHealth = await inMemoryDb.healthCheck()
+    return inMemoryDb
+  }
+
+  // Attempt PostgreSQL connection via Prisma
+  if (hasDbUrl) {
+    const prismaStore = new PrismaDatabaseStore()
+    const health = await prismaStore.healthCheck()
+    if (health.isReady) {
+      activeStore = prismaStore
+      currentHealth = health
+      return prismaStore
+    }
+
+    // Connection failed
+    currentHealth = health
+    if (nodeEnv === 'production') {
+      console.error('[CRITICAL] PostgreSQL connection failed in production:', health.error)
+      activeStore = null
+      return prismaStore
+    }
+
+    if (allowInMemory) {
+      console.warn(
+        '[WARN] PostgreSQL connection to DATABASE_URL failed. ALLOW_IN_MEMORY_DB=true is set; falling back to in-memory store for development. Data will NOT persist across server restarts.',
+      )
+      activeStore = inMemoryDb
+      currentHealth = {
+        isReady: true,
+        mode: 'memory',
+        latencyMs: 0.1,
+        error: `PostgreSQL unreachable: ${health.error}. Dev fallback active.`,
+      }
+      return inMemoryDb
+    }
+
+    console.warn(
+      '[WARN] PostgreSQL connection failed and ALLOW_IN_MEMORY_DB is not true. Database is marked UNAVAILABLE.',
+    )
+    activeStore = null
+    return prismaStore
+  }
+
+  // No DATABASE_URL provided
+  if (nodeEnv === 'development' && allowInMemory) {
+    console.warn(
+      '[WARN] No DATABASE_URL configured. ALLOW_IN_MEMORY_DB=true is set; starting with in-memory store for development.',
+    )
+    activeStore = inMemoryDb
+    currentHealth = await inMemoryDb.healthCheck()
+    return inMemoryDb
+  }
+
+  if (nodeEnv === 'test') {
+    activeStore = inMemoryDb
+    currentHealth = await inMemoryDb.healthCheck()
+    return inMemoryDb
+  }
+
+  activeStore = null
+  currentHealth = {
+    isReady: false,
+    mode: 'postgresql',
+    latencyMs: 0,
+    error: 'DATABASE_URL not configured and ALLOW_IN_MEMORY_DB is not enabled.',
+  }
+  return inMemoryDb
+}
+
+export function getDatabaseHealth(): DatabaseHealth {
+  return currentHealth
+}
+
+export function setTestDatabaseStore(store: IDatabaseStore): void {
+  activeStore = store
+  currentHealth = { isReady: true, mode: 'memory', latencyMs: 0 }
+}
+
+// Global database store singleton proxy
+export const db: IDatabaseStore = new Proxy({} as IDatabaseStore, {
+  get(_target, prop) {
+    const store = activeStore ?? inMemoryDb
+    const val = (store as unknown as Record<string, unknown>)[prop as string]
+    if (typeof val === 'function') {
+      return val.bind(store)
+    }
+    return val
+  },
+})
+
