@@ -15,6 +15,11 @@ import type {
   RaceSettings,
   VehicleAvatarId,
 } from '../types/room.types'
+import type {
+  RaceSnapshot,
+  AuthoritativePassage,
+  RaceInputOp,
+} from '../types/race.types'
 
 export interface LatencySample {
   roundTripMs: number
@@ -29,6 +34,10 @@ export type RevocationListener = (payload: ConnectionRevokedPayload) => void
 export type RoomSnapshotListener = (snapshot: RoomSnapshot) => void
 export type RoomClosedListener = (reason: string) => void
 export type RoomRemovedListener = (reason: string) => void
+export type RaceCountdownListener = (data: { snapshot: RaceSnapshot; passage: AuthoritativePassage }) => void
+export type RaceSnapshotListener = (snapshot: RaceSnapshot) => void
+export type RaceCompletedListener = (data: { raceId: string; standings: unknown }) => void
+export type RaceRematchReadyListener = () => void
 
 /**
  * Singleton client service that encapsulates the Socket.IO client instance,
@@ -47,7 +56,13 @@ class SocketClientService {
   private roomSnapshotListeners = new Set<RoomSnapshotListener>()
   private roomClosedListeners = new Set<RoomClosedListener>()
   private roomRemovedListeners = new Set<RoomRemovedListener>()
+  private raceCountdownListeners = new Set<RaceCountdownListener>()
+  private raceSnapshotListeners = new Set<RaceSnapshotListener>()
+  private raceCompletedListeners = new Set<RaceCompletedListener>()
+  private raceRematchReadyListeners = new Set<RaceRematchReadyListener>()
   private activeRoomSnapshot: RoomSnapshot | null = null
+  private activeRaceSnapshot: RaceSnapshot | null = null
+  private activePassage: AuthoritativePassage | null = null
   private activeUserId: string | null = null
 
   /**
@@ -205,7 +220,128 @@ class SocketClientService {
       }
     })
 
+    // ── Race Events ────────────────────────────────────────────────────────────
+    this.socket.on('race:countdown', (data: { snapshot: RaceSnapshot; passage: AuthoritativePassage }) => {
+      this.activeRaceSnapshot = data.snapshot
+      this.activePassage = data.passage
+      for (const listener of this.raceCountdownListeners) {
+        listener(data)
+      }
+    })
+
+    this.socket.on('race:started', (data: { raceId: string; passage: AuthoritativePassage }) => {
+      this.activePassage = data.passage
+      for (const listener of this.raceCountdownListeners) {
+        if (this.activeRaceSnapshot) {
+          listener({ snapshot: this.activeRaceSnapshot, passage: data.passage })
+        }
+      }
+    })
+
+    this.socket.on('race:snapshot', (snapshot: RaceSnapshot) => {
+      this.activeRaceSnapshot = snapshot
+      for (const listener of this.raceSnapshotListeners) {
+        listener(snapshot)
+      }
+    })
+
+    this.socket.on('race:completed', (data: { raceId: string; standings: unknown }) => {
+      for (const listener of this.raceCompletedListeners) {
+        listener(data)
+      }
+    })
+
+    this.socket.on('race:rematchReady', () => {
+      this.activeRaceSnapshot = null
+      this.activePassage = null
+      for (const listener of this.raceRematchReadyListeners) {
+        listener()
+      }
+    })
+
     return this.socket
+  }
+
+  // ── Authoritative Race Operations ──────────────────────────────────────────
+  async startRace(roomId: string): Promise<RaceSnapshot> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'race:start',
+        { roomId },
+        (response: { success: true; data: RaceSnapshot } | { success: false; error: { message: string } }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            this.activeRaceSnapshot = response.data
+            resolve(response.data)
+          }
+        },
+      )
+    })
+  }
+
+  async sendInputBatch(raceId: string, operations: RaceInputOp[]): Promise<{ acceptedSeq: number; isFinished: boolean }> {
+    if (!this.socket || this.state !== 'connected') {
+      throw new Error('Socket not connected to server')
+    }
+    return new Promise((resolve, reject) => {
+      this.socket!.emit(
+        'race:input',
+        { raceId, operations },
+        (response: { success: true; data: { acceptedSeq: number; isFinished: boolean } } | { success: false; error: { message: string } }) => {
+          if (!response.success) {
+            reject(new Error(response.error.message))
+          } else {
+            resolve(response.data)
+          }
+        },
+      )
+    })
+  }
+
+  async returnToLobby(): Promise<void> {
+    if (!this.socket || this.state !== 'connected') return
+    return new Promise((resolve) => {
+      this.socket!.emit('race:returnToLobby', () => {
+        this.activeRaceSnapshot = null
+        this.activePassage = null
+        resolve()
+      })
+    })
+  }
+
+  getActiveRaceSnapshot(): RaceSnapshot | null {
+    return this.activeRaceSnapshot
+  }
+
+  getActivePassage(): AuthoritativePassage | null {
+    return this.activePassage
+  }
+
+  subscribeRaceCountdown(listener: RaceCountdownListener): () => void {
+    this.raceCountdownListeners.add(listener)
+    return () => this.raceCountdownListeners.delete(listener)
+  }
+
+  subscribeRaceSnapshot(listener: RaceSnapshotListener): () => void {
+    this.raceSnapshotListeners.add(listener)
+    if (this.activeRaceSnapshot) {
+      listener(this.activeRaceSnapshot)
+    }
+    return () => this.raceSnapshotListeners.delete(listener)
+  }
+
+  subscribeRaceCompleted(listener: RaceCompletedListener): () => void {
+    this.raceCompletedListeners.add(listener)
+    return () => this.raceCompletedListeners.delete(listener)
+  }
+
+  subscribeRaceRematchReady(listener: RaceRematchReadyListener): () => void {
+    this.raceRematchReadyListeners.add(listener)
+    return () => this.raceRematchReadyListeners.delete(listener)
   }
 
   // ── Authoritative Room Operations ──────────────────────────────────────────

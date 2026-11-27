@@ -5,6 +5,13 @@ import { db } from '../../../db/databaseStore.js'
 import { sessionService } from '../../auth/services/sessionService.js'
 import { connectionManager } from './connectionManager.js'
 import { roomManager } from '../rooms/roomManager.js'
+import { raceManager } from '../races/raceManager.js'
+import {
+  raceStartSchema,
+  raceInputBatchSchema,
+  raceRequestSnapshotSchema,
+  type RaceSnapshot,
+} from '../races/race.types.js'
 import {
   roomCreateSchema,
   roomJoinSchema,
@@ -64,7 +71,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
   })
 
   // Helper to broadcast room snapshot to room channel
-  const broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
+  const _broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
     io.to(`room:${snapshot.id}`).emit('room:snapshot', snapshot)
   }
 
@@ -210,6 +217,15 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       protocolVersion,
     })
 
+    // Broadcast helpers
+    const broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
+      io.to(`room:${snapshot.id}`).emit('room:snapshot', snapshot)
+    }
+
+    const broadcastRaceSnapshot = (snapshot: RaceSnapshot) => {
+      io.to(`room:${snapshot.roomId}`).emit('race:snapshot', snapshot)
+    }
+
     socket.emit('connection:ready', {
       socketId: socket.id,
       userId: user.id,
@@ -224,6 +240,17 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     if (existingRoom) {
       socket.join(`room:${existingRoom.id}`)
       socket.emit('room:snapshot', existingRoom)
+    }
+
+    // Reattach to existing active race if player is currently racing
+    const reconnectedRace = raceManager.handlePlayerReconnect(user.id)
+    if (reconnectedRace) {
+      broadcastRaceSnapshot(reconnectedRace)
+      const racePassage = raceManager.getPassageForRace(reconnectedRace.raceId)
+      socket.emit('race:snapshot', reconnectedRace)
+      if (racePassage) {
+        socket.emit('race:started', { raceId: reconnectedRace.raceId, passage: racePassage })
+      }
     }
 
     // ── Phase 6.1 Hardening: Active Session Expiration Check ─────────────────
@@ -528,6 +555,155 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
     })
 
+    // ── Phase 6.3 Race Handlers ─────────────────────────────────────────────
+
+    // race:start
+    socket.on('race:start', (rawPayload: unknown, ack?: (res: { success: boolean; data?: RaceSnapshot; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = raceStartSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Invalid race start parameters' }
+        socket.emit('race:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const room = roomManager.getInternalRoom(parsed.data.roomId)
+      if (!room) {
+        const err = { code: 'ROOM_NOT_FOUND', message: 'Room not found.' }
+        socket.emit('race:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = raceManager.startRace(
+        room,
+        user.id,
+        (raceId, snapshot) => {
+          // Broadcast countdown transition -> racing
+          broadcastRaceSnapshot(snapshot)
+          const passage = raceManager.getPassageForRace(raceId)
+          if (passage) {
+            io.to(`room:${room.id}`).emit('race:started', { raceId, passage })
+          }
+        },
+        (_raceId, snapshot) => {
+          // Broadcast deadline expiration
+          broadcastRaceSnapshot(snapshot)
+          io.to(`room:${room.id}`).emit('race:completed', {
+            raceId: snapshot.raceId,
+            standings: snapshot.players,
+          })
+        },
+      )
+
+      if (!result.success) {
+        socket.emit('race:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      // Broadcast countdown state & passage to room
+      const passage = raceManager.getPassageForRace(result.data.raceId)
+      io.to(`room:${room.id}`).emit('race:countdown', {
+        snapshot: result.data,
+        passage,
+      })
+
+      if (typeof ack === 'function') {
+        ack({ success: true, data: result.data })
+      }
+    })
+
+    // race:input
+    socket.on('race:input', (rawPayload: unknown, ack?: (res: { success: boolean; data?: { acceptedSeq: number; isFinished: boolean }; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = raceInputBatchSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        const err = { code: 'INVALID_PAYLOAD', message: 'Invalid input batch format', details: parsed.error.flatten().fieldErrors }
+        socket.emit('race:error', err)
+        if (typeof ack === 'function') ack({ success: false, error: err })
+        return
+      }
+
+      const result = raceManager.processInputBatch(
+        parsed.data.raceId,
+        user.id,
+        parsed.data.operations,
+      )
+
+      if (!result.success) {
+        socket.emit('race:error', result.error)
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      // Broadcast updated snapshot to all competitors
+      broadcastRaceSnapshot(result.data.snapshot)
+
+      // Notify if player just finished
+      if (result.data.isFinished) {
+        io.to(`room:${result.data.snapshot.roomId}`).emit('race:playerFinished', {
+          raceId: parsed.data.raceId,
+          userId: user.id,
+        })
+      }
+
+      // Notify if all racers finished
+      if (result.data.allFinished) {
+        io.to(`room:${result.data.snapshot.roomId}`).emit('race:completed', {
+          raceId: parsed.data.raceId,
+          standings: result.data.snapshot.players,
+        })
+      }
+
+      if (typeof ack === 'function') {
+        ack({
+          success: true,
+          data: {
+            acceptedSeq: result.data.acceptedSeq,
+            isFinished: result.data.isFinished,
+          },
+        })
+      }
+    })
+
+    // race:requestSnapshot
+    socket.on('race:requestSnapshot', (rawPayload: unknown, ack?: (res: { success: boolean; data?: RaceSnapshot }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = raceRequestSnapshotSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        if (typeof ack === 'function') ack({ success: false })
+        return
+      }
+
+      const snapshot = raceManager.getSnapshot(parsed.data.raceId)
+      if (typeof ack === 'function') {
+        ack({ success: !!snapshot, data: snapshot || undefined })
+      } else if (snapshot) {
+        socket.emit('race:snapshot', snapshot)
+      }
+    })
+
+    // race:returnToLobby (Rematch transition)
+    socket.on('race:returnToLobby', (rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      const room = roomManager.getRoomForUser(user.id)
+      if (room) {
+        // Reset room readiness
+        for (const m of room.members) {
+          roomManager.setReady(m.id, false)
+        }
+        raceManager.resetRoomRace(room.id)
+        const updatedRoom = roomManager.getRoomById(room.id)
+        if (updatedRoom) {
+          broadcastRoomSnapshot(updatedRoom)
+          io.to(`room:${room.id}`).emit('race:rematchReady')
+        }
+      }
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
     // ── Disconnect Cleanup ──────────────────────────────────────────────────
     socket.on('disconnect', () => {
       if (expiryTimer) clearTimeout(expiryTimer)
@@ -544,6 +720,12 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
 
       if (updatedSnapshot) {
         broadcastRoomSnapshot(updatedSnapshot)
+      }
+
+      // Handle race disconnect
+      const updatedRaceSnapshot = raceManager.handlePlayerDisconnect(user.id)
+      if (updatedRaceSnapshot) {
+        broadcastRaceSnapshot(updatedRaceSnapshot)
       }
     })
   })

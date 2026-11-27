@@ -117,7 +117,10 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | 5 | Authentication, Database & Social: PostgreSQL, Prisma, Argon2id, HttpOnly sessions, profiles, dashboard, cloud persistence, friends, guest migration ✅ |
 | 5.1 | Database Verification & Hardening: Dual-store architecture, microservice probes, CSRF defense, 503 error handling ✅ |
 | 5.2 | Neon PostgreSQL Integration: Neon serverless PostgreSQL, branch isolation, pooled vs direct URL architecture, real cloud persistence verification ✅ |
-| 6 | Real-Time Multiplayer Racing: Socket.IO, private rooms, progress synchronization, presence |
+| 6.1 | Real-Time Multiplayer Networking Foundation: Socket.IO, authenticated handshakes, ping telemetry, clock synchronization, connection management, revocation hooks ✅ |
+| 6.2 | Private Multiplayer Rooms & Lobby: Room codes, invitation links, readiness synchronization, vehicle livery selection, host migration, disconnect grace periods ✅ |
+| 6.3 | Authoritative Multiplayer Race Engine: Server-controlled lifecycle, 105 curated passages, 3s countdown, strict error barrier, server-derived WPM, reconciliation, 2D visualizer, Grand Prix results, rematch transition ✅ |
+| 6.4 | Multiplayer 3D Race Track & Live Vehicle Rendering |
 
 ## Decisions
 

@@ -3,10 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { useMultiplayerConnection } from '../features/multiplayer/hooks/useMultiplayerConnection'
 import { useMultiplayerRoom } from '../features/multiplayer/hooks/useMultiplayerRoom'
+import { useMultiplayerRace } from '../features/multiplayer/hooks/useMultiplayerRace'
 import { ConnectionStatus } from '../features/multiplayer/components/ConnectionStatus'
 import { MultiplayerLobby } from '../features/multiplayer/components/MultiplayerLobby'
 import { CreateRoomDialog } from '../features/multiplayer/components/CreateRoomDialog'
 import { JoinRoomDialog } from '../features/multiplayer/components/JoinRoomDialog'
+import { RaceCountdown } from '../features/multiplayer/components/RaceCountdown'
+import { MultiplayerRaceTrack } from '../features/multiplayer/components/MultiplayerRaceTrack'
+import { MultiplayerTypingPanel } from '../features/multiplayer/components/MultiplayerTypingPanel'
+import { LiveRaceStandings } from '../features/multiplayer/components/LiveRaceStandings'
+import { MultiplayerRaceResults } from '../features/multiplayer/components/MultiplayerRaceResults'
 import { MULTIPLAYER_PROTOCOL_VERSION } from '../features/multiplayer/types/multiplayerProtocol'
 
 export function MultiplayerEntryPage() {
@@ -39,6 +45,19 @@ export function MultiplayerEntryPage() {
     kickMember,
     leaveRoom,
   } = useMultiplayerRoom()
+
+  const {
+    snapshot: raceSnapshot,
+    passage: racePassage,
+    isCompleted: isRaceCompleted,
+    raceError,
+    myState: myRaceState,
+    localInputIndex,
+    localStrictBlocked,
+    handleKeyInput,
+    startRace,
+    returnToLobby,
+  } = useMultiplayerRace(user?.id || '')
 
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showJoinModal, setShowJoinModal] = useState(false)
@@ -135,12 +154,12 @@ export function MultiplayerEntryPage() {
             </div>
 
             {/* Error Banners */}
-            {roomError && (
+            {(roomError || raceError) && (
               <div
                 data-testid="room-error-banner"
                 className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-xs font-mono flex items-center justify-between"
               >
-                <span>{roomError}</span>
+                <span>{roomError || raceError}</span>
                 <button
                   type="button"
                   onClick={clearError}
@@ -151,8 +170,54 @@ export function MultiplayerEntryPage() {
               </div>
             )}
 
-            {/* If In A Room: Render Multiplayer Lobby */}
-            {snapshot ? (
+            {/* Live Race View */}
+            {raceSnapshot && racePassage ? (
+              <div className="space-y-6">
+                {/* Synchronized Countdown Overlay */}
+                {raceSnapshot.state === 'countdown' && (
+                  <RaceCountdown
+                    officialStartAt={raceSnapshot.officialStartAt}
+                    serverTime={raceSnapshot.serverTime}
+                  />
+                )}
+
+                {/* Final Results or Live Race Controls */}
+                {isRaceCompleted ? (
+                  <MultiplayerRaceResults
+                    players={raceSnapshot.players}
+                    currentUserId={user?.id || ''}
+                    onReturnToLobby={returnToLobby}
+                  />
+                ) : (
+                  <>
+                    <MultiplayerRaceTrack
+                      players={raceSnapshot.players}
+                      currentUserId={user?.id || ''}
+                    />
+
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                      <div className="lg:col-span-2">
+                        <MultiplayerTypingPanel
+                          passage={racePassage}
+                          cursorIndex={localInputIndex}
+                          isBlocked={localStrictBlocked}
+                          isFinished={myRaceState?.isFinished || false}
+                          disabled={raceSnapshot.state !== 'racing'}
+                          onKeyInput={handleKeyInput}
+                        />
+                      </div>
+                      <div className="lg:col-span-1">
+                        <LiveRaceStandings
+                          players={raceSnapshot.players}
+                          currentUserId={user?.id || ''}
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : snapshot ? (
+              /* If In A Room: Render Multiplayer Lobby */
               <MultiplayerLobby
                 room={snapshot}
                 currentUserId={user?.id || ''}
@@ -169,6 +234,9 @@ export function MultiplayerEntryPage() {
                   await kickMember(targetUserId)
                 }}
                 onLeaveRoom={leaveRoom}
+                onStartRace={async () => {
+                  await startRace(snapshot.id)
+                }}
                 disabled={isOperating || state !== 'connected'}
               />
             ) : (

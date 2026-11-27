@@ -13,6 +13,7 @@ interface MultiplayerLobbyProps {
   onUpdateSettings: (settings: Partial<RaceSettings>) => Promise<void>
   onKickMember: (targetUserId: string) => Promise<void>
   onLeaveRoom: () => Promise<void>
+  onStartRace?: () => Promise<void>
   disabled?: boolean
 }
 
@@ -24,6 +25,7 @@ export function MultiplayerLobby({
   onUpdateSettings,
   onKickMember,
   onLeaveRoom,
+  onStartRace,
   disabled = false,
 }: MultiplayerLobbyProps) {
   const [copiedCode, setCopiedCode] = useState(false)
@@ -150,6 +152,31 @@ export function MultiplayerLobby({
         onToggleReady={onToggleReady}
         disabled={disabled}
       />
+
+      {/* Host Start Race Trigger (Visible when All Ready and user is Host) */}
+      {isHost && (
+        <div className="p-4 rounded-xl border border-lime/40 bg-lime/10 flex items-center justify-between">
+          <div>
+            <div className="text-xs font-mono uppercase tracking-wider text-lime font-bold">
+              Host Launch Control
+            </div>
+            <div className="text-xs text-white mt-0.5">
+              {isAllReady
+                ? 'All racers are ready on grid. Ready for official start!'
+                : 'Waiting for all drivers to toggle ready.'}
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="start-race-btn"
+            disabled={!isAllReady || disabled}
+            onClick={onStartRace}
+            className="px-6 py-3 rounded-xl bg-lime text-midnight font-display font-black text-sm tracking-wide hover:bg-lime/90 transition-all shadow-lg shadow-lime/20 disabled:opacity-50"
+          >
+            START RACE 🏎️
+          </button>
+        </div>
+      )}
     </div>
   )
 }

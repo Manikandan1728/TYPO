@@ -475,6 +475,21 @@ export class RoomManager {
   }
 
   /**
+   * Gets internal room by ID for server orchestration.
+   */
+  getInternalRoom(roomId: string): InternalRoom | null {
+    return this.roomsById.get(roomId) || null
+  }
+
+  /**
+   * Gets snapshot by room ID.
+   */
+  getRoomById(roomId: string): RoomSnapshot | null {
+    const room = this.roomsById.get(roomId)
+    return room ? this.toSnapshot(room) : null
+  }
+
+  /**
    * Gets snapshot by room code.
    */
   getRoomByCode(code: string): RoomSnapshot | null {
