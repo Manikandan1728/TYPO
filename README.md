@@ -58,6 +58,12 @@ src/
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical architecture |
 | [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Colour, typography, component guide |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phase plan |
+| [`docs/TYPING_ENGINE.md`](docs/TYPING_ENGINE.md) | Typing engine and passage library |
+| [`docs/TYPING_METRICS.md`](docs/TYPING_METRICS.md) | WPM, accuracy, and consistency math |
+| [`docs/RACE_ENGINE.md`](docs/RACE_ENGINE.md) | Deterministic race simulation engine |
+| [`docs/OPPONENT_SIMULATION.md`](docs/OPPONENT_SIMULATION.md) | Human-like computer opponents |
+| [`docs/RENDERER_CONTRACT.md`](docs/RENDERER_CONTRACT.md) | Decoupled renderer adapter contract |
+| [`docs/TYPING_STORAGE.md`](docs/TYPING_STORAGE.md) | Typing persistence and quota handling |
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
 | [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio state machine & timer engine |
 | [`docs/METRICS_FORMULAS.md`](docs/METRICS_FORMULAS.md) | Formal WPM & text statistical formulas |

@@ -250,6 +250,93 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     console.log('✓ Captured: 13-ai-evaluation-mobile-390px.png')
 
     await context390.close()
+
+    // ── Test 5: Typing Arena 1440px Desktop ───────────────────────────
+    console.log('\n[5/6] Running Typing Arena Desktop 1440px Verification...')
+    const ARENA_URL = `http://127.0.0.1:${PORT}/arena`
+    const contextArena1440 = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+    })
+    const pageArena = await contextArena1440.newPage()
+    await pageArena.goto(ARENA_URL, { waitUntil: 'networkidle' })
+    await pageArena.waitForSelector('text=Grand Prix Track')
+    await pageArena.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '14-typing-arena-race-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 14-typing-arena-race-1440px.png')
+
+    // Start race countdown and capture active race
+    await pageArena.click('button:has-text("Start Race")')
+    await sleep(1200)
+    await pageArena.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '15-typing-arena-racing-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 15-typing-arena-racing-1440px.png')
+
+    // Reset and switch to Time mode
+    await pageArena.click('button:has-text("Reset")')
+    await sleep(300)
+    await pageArena.click('button:has-text("Time")')
+    await sleep(300)
+    await pageArena.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '16-typing-arena-time-mode-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 16-typing-arena-time-mode-1440px.png')
+
+    // Open History Modal
+    await pageArena.click('button:has-text("History & Records")')
+    await pageArena.waitForSelector('text=Typing & Race History')
+    await sleep(300)
+    await pageArena.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '17-typing-history-modal-1440px.png'),
+    })
+    console.log('✓ Captured: 17-typing-history-modal-1440px.png')
+    await pageArena.click('button:has-text("Close")')
+    await contextArena1440.close()
+
+    // ── Test 6: Responsive Arena (1280px, 768px, 390px) ───────────────
+    console.log('\n[6/6] Running Typing Arena Responsive Verifications...')
+
+    // 1280px
+    const ctx1280 = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const p1280 = await ctx1280.newPage()
+    await p1280.goto(ARENA_URL, { waitUntil: 'networkidle' })
+    await p1280.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '18-typing-arena-1280px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 18-typing-arena-1280px.png')
+    await ctx1280.close()
+
+    // 768px Tablet
+    const ctx768 = await browser.newContext({ viewport: { width: 768, height: 1024 } })
+    const p768 = await ctx768.newPage()
+    await p768.goto(ARENA_URL, { waitUntil: 'networkidle' })
+    await p768.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '19-typing-arena-768px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 19-typing-arena-768px.png')
+    await ctx768.close()
+
+    // 390px Mobile
+    const ctx390 = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    const p390 = await ctx390.newPage()
+    await p390.goto(ARENA_URL, { waitUntil: 'networkidle' })
+    await p390.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '20-typing-arena-390px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 20-typing-arena-390px.png')
+    await ctx390.close()
+
     await browser.close()
 
     console.log('\n=== All Playwright Browser Verifications Completed Successfully ===\n')

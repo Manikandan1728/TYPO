@@ -2,7 +2,40 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.4.0] — 2026-11-27
+## [0.5.0] — 2026-11-27
+
+### Added — Phase 3: Competitive Typing Arena & Race Engine
+
+- **Independent Competitive Typing Engine (`src/features/typing/`):**
+  - Pure TypeScript state machine (`typingEngine.ts`) decoupled from React lifecycles and game loops.
+  - Character state lifecycle: `untyped`, `correct`, `incorrect`, `corrected`, `extra`.
+  - Practice mode vs Strict Race mode (`strict_race`): strict mode halts advancement until mistakes are backspaced and restruck.
+  - Non-printable key filtering and rejection of programmatic clipboard paste injection.
+- **Passage Library (`passages.ts`):**
+  - 105 curated original verified passages spanning 8 genres (Technology, Science, General, Philosophy, Academic, Nature, Business, Literature).
+  - 4 Length tiers: Short (20–40 words), Medium (40–80 words), Long (80–140 words), Extended (140+ words).
+  - Deterministic Mulberry32 seeded pseudo-random generator guaranteeing identical passages across race participants.
+- **Typing Metrics Engine (`typingMetrics.ts`):**
+  - Standard Gross WPM, Correct WPM, and Net WPM (penalizing uncorrected mistakes per elapsed minute).
+  - Accuracy percentage calculation.
+  - Rolling 1-second cadence snapshots and coefficient of variation ($CV$) based Consistency percentage.
+  - Real-time character weakness profiling and error rate mapping.
+- **Deterministic Race Simulation Engine (`src/features/racing/`):**
+  - Race lifecycle management: `idle`, `countdown` (3-2-1-GO), `in_progress`, and `finished`.
+  - 5 Opponent difficulty profiles: Rookie (22-35 WPM), Amateur (35-50 WPM), Pro (55-75 WPM), Elite (75-95 WPM), Expert (100-125 WPM).
+  - Organic human-like bot simulation with sinusoidal speed waves and stochastic hesitation typo simulation.
+  - Deterministic ranking algorithm with finish order and distance tie-breaking.
+- **Visual Motorsport Presentation & UI:**
+  - 2D Motorsport track visualizer (`RaceTrackVisualizer.tsx`) with start grid, checkered finish line, dynamic car SVG silhouettes, vehicle numbers, headlight cones, exhaust flames, and live standings.
+  - Formal renderer decoupling adapter (`RaceRendererAdapter.ts`) preparing the boundary for Phase 4 Three.js 3D rendering.
+  - High performance passage display (`PassageDisplay.tsx`) with non-shifting monospace geometry, smooth caret, and container auto-scroll.
+  - Interactive QWERTY keyboard heatmap (`KeyboardHeatmap.tsx`) with error rate color coding and targeted drill recommendations.
+  - Completion report (`TypingResults.tsx`) with podium placement, speed sparkline, and Quick Restart shortcut (Tab + Enter).
+  - Searchable typing history modal (`TypingHistoryModal.tsx`) with personal bests by mode.
+- **Testing & Verification:**
+  - 5 new test suites (typingEngine, typingMetrics, raceEngine, typingPassages, typingArena integration).
+  - 124 passing automated tests total (119 frontend + 5 server).
+  - Playwright browser test suite expanded to 20 captured screenshots across 1440px, 1280px, 768px, and 390px viewports.
 
 ### Added — Phase 2.1: Real AI Integration & Evaluation Hardening
 

@@ -26,18 +26,32 @@ src/
 │   ├── layout/         RootLayout, Header, Footer
 │   └── ui/             Button (and future primitives)
 ├── features/
-│   └── writing/        Writing Studio feature module
-│       ├── components/ SessionSetup, EssayEditor, SessionTimer,
-│       │               WritingMetrics, FocusMode, TopicSelector,
-│       │               TopicDisplay, SessionReport, WritingHistory,
-│       │               SpeedTrendChart, ConfirmationModal
-│       ├── data/       106 curated essay topics (topics.ts)
-│       ├── engine/     sessionEngine, metricsEngine, timerEngine
-│       ├── hooks/      useWritingSession, useWritingMetrics, useDraftAutosave
-│       ├── services/   localTopicProvider, writingRepository
-│       ├── types/      writing.types.ts, aiEvaluation.types.ts
-│       ├── utils/      textStatistics.ts
-│       └── tests/      Unit and integration test suites
+│   ├── writing/        Writing Studio feature module
+│   │   ├── components/ SessionSetup, EssayEditor, SessionTimer,
+│   │   │               WritingMetrics, FocusMode, TopicSelector,
+│   │   │               TopicDisplay, SessionReport, WritingHistory,
+│   │   │               SpeedTrendChart, ConfirmationModal
+│   │   ├── data/       106 curated essay topics (topics.ts)
+│   │   ├── engine/     sessionEngine, metricsEngine, timerEngine
+│   │   ├── hooks/      useWritingSession, useWritingMetrics, useDraftAutosave
+│   │   ├── services/   localTopicProvider, writingRepository
+│   │   ├── types/      writing.types.ts, aiEvaluation.types.ts
+│   │   ├── utils/      textStatistics.ts
+│   │   └── tests/      Unit and integration test suites
+│   ├── typing/         Competitive Typing Arena feature module
+│   │   ├── components/ TypingArena, PassageDisplay, ModeSelector,
+│   │   │               TypingMetricsHeader, KeyboardHeatmap,
+│   │   │               TypingResults, TypingHistoryModal
+│   │   ├── data/       105 original verified passages (passages.ts)
+│   │   ├── engine/     typingEngine, typingMetrics
+│   │   ├── hooks/      useTypingSession
+│   │   ├── services/   typingRepository
+│   │   └── types/      typing.types.ts
+│   └── racing/         Deterministic Racing Simulation feature module
+│       ├── adapters/   raceRendererAdapter (decoupling contract)
+│       ├── components/ RaceTrackVisualizer (2D motorsport visualizer)
+│       ├── engine/     raceEngine, opponentEngine
+│       └── types/      race.types.ts
 ├── pages/              Route-level components
 │   ├── HomePage.tsx
 │   ├── WritingStudioPage.tsx

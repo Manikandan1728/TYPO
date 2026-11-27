@@ -37,12 +37,20 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Heuristic engine audited: lexical overlap clarified, unvalidated exam band numbers replaced with practice descriptors, long sentences correctly classified.
 - 30-essay synthetic benchmark suite assessing discrimination, prompt-injection defense, and latency.
 
-## Phase 3 — Typing Arena Foundation
+## Phase 3 — Competitive Typing Arena & Race Engine ✅
 
-- Passage selection and display
-- Typing engine with character-level validation
-- Speed (WPM), accuracy, and error tracking
-- Session results and history
+- Independent, pure domain typing engine with single-keystroke validation and strict error blocking (`strict_race`)
+- 105 curated, verified original passages across 8 genres and 4 length categories
+- Deterministic seeded PRNG (Mulberry32) for fair competitive passage distribution
+- Standardized Gross WPM, Correct WPM, Net WPM, and Accuracy % metrics
+- Rolling 1-second cadence snapshots and coefficient of variation ($CV$) based Consistency %
+- Single-player deterministic race simulation engine with 5 computer opponent difficulty tiers (Rookie to Expert)
+- Organic human-like bot simulation with sinusoidal speed waves and simulated hesitation mistakes
+- Modular 2D motorsport track visualizer with live standings, vehicle badges, and exhaust flames
+- Decoupled `RaceRendererAdapter` interface preparing the exact boundary for Phase 4 3D rendering
+- Interactive QWERTY keyboard error rate heatmap and targeted drill recommendations
+- Local persistence repository for completed sessions, personal bests, and weakness statistics
+- Playwright browser test suite with 20 captured screenshots across 1440px, 1280px, 768px, and 390px viewports
 
 ## Phase 4 — 3D Racing
 
