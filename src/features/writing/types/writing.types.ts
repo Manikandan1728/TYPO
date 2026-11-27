@@ -1,3 +1,5 @@
+import type { EvaluationResult } from './aiEvaluation.types'
+
 export type WritingCategory =
   | 'general'
   | 'argumentative'
@@ -104,6 +106,7 @@ export interface CompletedSession {
   submittedAt: number
   metrics: WritingMetricsData
   timeExpired: boolean
+  evaluation?: EvaluationResult
 }
 
 export interface TopicFilter {

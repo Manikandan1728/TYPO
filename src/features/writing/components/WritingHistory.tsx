@@ -205,6 +205,12 @@ export function WritingHistory({ onBackToStudio }: WritingHistoryProps) {
                   <span className="text-[11px] font-mono text-muted">
                     {new Date(s.submittedAt).toLocaleDateString()}
                   </span>
+                  {s.evaluation && (
+                    <span className="rounded bg-lime/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-lime border border-lime/30">
+                      Score: {s.evaluation.overallScoreOutOfTen.toFixed(1)}/10
+                      {s.evaluation.overallBandScore ? ` (${s.evaluation.overallBandScore})` : ''}
+                    </span>
+                  )}
                 </div>
                 <h3 className="font-display text-base font-bold text-white">
                   {s.topic.title}
@@ -279,8 +285,45 @@ export function WritingHistory({ onBackToStudio }: WritingHistoryProps) {
             </div>
 
             {/* Essay Text */}
-            <div className="flex-1 overflow-y-auto px-6 py-4 whitespace-pre-wrap font-body text-sm leading-relaxed text-white/90">
-              {selectedSession.content}
+            <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+              <div className="whitespace-pre-wrap font-body text-sm leading-relaxed text-white/90">
+                {selectedSession.content}
+              </div>
+
+              {selectedSession.evaluation && (
+                <div className="border-t border-subtle pt-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs uppercase tracking-wider text-lime">
+                      Saved AI Evaluation ({selectedSession.evaluation.providerLabel})
+                    </span>
+                    <span className="font-mono text-sm font-bold text-lime">
+                      Overall: {selectedSession.evaluation.overallScoreOutOfTen.toFixed(1)}/10
+                      {selectedSession.evaluation.overallBandScore ? ` • ${selectedSession.evaluation.overallBandScore}` : ''}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs text-white/80 leading-relaxed bg-surface-elevated/40 p-3 rounded border border-subtle">
+                    {selectedSession.evaluation.overallSummary}
+                  </p>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono text-[11px]">
+                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                      <span className="text-muted block">Lexical TTR</span>
+                      <span className="text-white font-bold">{(selectedSession.evaluation.lexicalMetrics.typeTokenRatio * 100).toFixed(0)}%</span>
+                    </div>
+                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                      <span className="text-muted block">Avg Sentence</span>
+                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.averageSentenceLength} words</span>
+                    </div>
+                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                      <span className="text-muted block">Readability</span>
+                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.readabilityScore}/100</span>
+                    </div>
+                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                      <span className="text-muted block">Transitions</span>
+                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.transitionWordCount}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Footer */}

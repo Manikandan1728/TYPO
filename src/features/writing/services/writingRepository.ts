@@ -14,6 +14,8 @@ export interface IWritingRepository {
   getCompletedSessions(): Promise<CompletedSession[]>
   /** Retrieves a completed session by id */
   getCompletedSessionById(id: string): Promise<CompletedSession | null>
+  /** Updates an existing completed session (e.g. adding evaluation) */
+  updateSessionEvaluation(id: string, evaluation: import('../types/aiEvaluation.types').EvaluationResult): Promise<void>
   /** Deletes a completed session */
   deleteCompletedSession(id: string): Promise<void>
   /** Clears all completed sessions */
@@ -102,6 +104,21 @@ export class LocalWritingRepository implements IWritingRepository {
   async getCompletedSessionById(id: string): Promise<CompletedSession | null> {
     const sessions = await this.getCompletedSessions()
     return sessions.find((s) => s.id === id) || null
+  }
+
+  async updateSessionEvaluation(
+    id: string,
+    evaluation: import('../types/aiEvaluation.types').EvaluationResult,
+  ): Promise<void> {
+    try {
+      const existing = await this.getCompletedSessions()
+      const index = existing.findIndex((s) => s.id === id)
+      if (index === -1) return
+      existing[index] = { ...existing[index], evaluation }
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(existing))
+    } catch (err) {
+      console.warn('Wordpace: Failed to update session evaluation', err)
+    }
   }
 
   async deleteCompletedSession(id: string): Promise<void> {

@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import type { WritingMetricsData, SpeedTrendPoint } from '../types/writing.types'
 import { computeMetrics, createInitialMetrics } from '../engine/metricsEngine'
-import { calculateTextDiff } from '../utils/textDiff'
+import { calculateTextDiff, getUnicodeLength } from '../utils/textDiff'
 import type { WritingTimer } from '../engine/timerEngine'
 
 const TREND_SAMPLE_INTERVAL_SECONDS = 5
@@ -43,9 +43,10 @@ export function useWritingMetrics({
    */
   const handlePaste = useCallback((pastedText: string) => {
     if (pastedText && pastedText.length > 0) {
+      const uLen = getUnicodeLength(pastedText)
       pasteCountRef.current += 1
-      charactersPastedRef.current += pastedText.length
-      pendingPasteCharsRef.current += pastedText.length
+      charactersPastedRef.current += uLen
+      pendingPasteCharsRef.current += uLen
     }
   }, [])
 

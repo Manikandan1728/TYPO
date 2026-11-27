@@ -49,4 +49,6 @@ This file captures decisions, conventions, and context for any AI agent working 
 
 - **Phase 0 (Foundation)** is complete: scaffold, routing, design system, landing page, placeholder pages, testing infrastructure.
 - **Phase 1 (Writing Studio)** is complete: full writing studio with 106 topics, state machine, monotonic timer, metrics engine, autosave, submission, performance reports, and history.
-- **Phase 2 (AI Feedback)** is next.
+- **Phase 1.1 (Verification & Hardening)** is complete: storage quota protection, text replacement diffing, custom duration, Playwright browser test suite with 10 screenshots.
+- **Phase 2 (Intelligent AI & NLP Essay Evaluation)** is complete: explainable client-side NLP evaluation across 7 dimensions, lexical diversity & readability metrics, exam band estimation, fallback orchestrator, history persistence, and responsive UI.
+- **Phase 3 (Competitive Typing Arena & 3D Racing)** is next. Do not start Phase 3 until explicitly authorized.

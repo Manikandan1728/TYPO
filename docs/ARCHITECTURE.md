@@ -71,7 +71,8 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 |-------|-----------|
 | 0 | Project scaffold, routing, design tokens, landing page ✅ |
 | 1 | Writing Studio: 106 topics, editor, metrics, timer, autosave, reports, history ✅ |
-| 2 | AI feedback: grammar, coherence, vocabulary evaluation |
+| 1.1 | Hardening: storage quota safety, text diffing, Playwright browser test suite ✅ |
+| 2 | Intelligent AI & NLP Essay Evaluation: rule-based local NLP engine, 7 criteria, exam bands, fallback orchestrator, persistence ✅ |
 | 3 | Typing Arena: passage display, typing engine, speed/accuracy |
 | 4 | 3D racing: Three.js, R3F, car models, particle effects |
 | 5+ | Backend (Express, PostgreSQL, Prisma), auth, Socket.IO multiplayer |

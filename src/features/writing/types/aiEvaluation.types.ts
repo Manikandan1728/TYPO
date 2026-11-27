@@ -1,20 +1,38 @@
 import type { WritingCategory, WritingDifficulty } from './writing.types'
 
 /**
- * Typed evaluation service contract for Phase 2.
- *
- * Defines the contract for automated essay evaluation (grammar, relevance,
- * vocabulary, coherence, organization, argument quality, and task fulfilment).
- * In Phase 1, no external LLM or fake scores are generated.
+ * Typed evaluation service contract for Phase 2:
+ * Intelligent AI & NLP Essay Evaluation.
  */
 
+export type EvaluationCriterionType =
+  | 'relevance'
+  | 'grammar'
+  | 'vocabulary'
+  | 'coherence'
+  | 'organization'
+  | 'argument'
+  | 'task_fulfilment'
+
+export type ScoreTier = 'exemplary' | 'proficient' | 'developing' | 'needs_work'
+
 export interface EvaluationCriterionFeedback {
-  criterion: 'relevance' | 'grammar' | 'vocabulary' | 'coherence' | 'organization' | 'argument' | 'task_fulfilment'
+  criterion: EvaluationCriterionType
   title: string
-  scoreOutOfTen?: number
+  scoreOutOfTen: number // 1 to 10
+  tier: ScoreTier
   explanation: string
   strengths: string[]
   actionableImprovements: string[]
+  examplesFound?: string[]
+}
+
+export interface EvaluationLexicalMetrics {
+  typeTokenRatio: number // Lexical diversity (unique words / total words)
+  averageSentenceLength: number // Words per sentence
+  advancedWordCount: number
+  readabilityScore: number // Estimated Flesch-Kincaid Reading Ease (0-100)
+  transitionWordCount: number
 }
 
 export interface EvaluationRequest {
@@ -29,17 +47,22 @@ export interface EvaluationRequest {
   activeWritingSeconds: number
 }
 
+export type EvaluationProviderType = 'live_api' | 'local_nlp' | 'mock_test'
+
 export interface EvaluationResult {
   sessionId: string
   evaluatedAt: number
   evaluatorVersion: string
+  providerType: EvaluationProviderType
+  providerLabel: string // E.g. "Wordpace Local NLP Engine" or "Live AI Gateway"
+  overallScoreOutOfTen: number
+  overallBandScore?: string // E.g. "Band 7.5" for exam mode
   overallSummary: string
+  lexicalMetrics: EvaluationLexicalMetrics
   criteria: EvaluationCriterionFeedback[]
-  disclaimer: string // E.g. "Practice evaluation only. Does not represent official exam scoring."
+  disclaimer: string
 }
 
-export interface TopicProvider {
-  getRandomTopic(filter?: { category?: WritingCategory | 'all'; difficulty?: WritingDifficulty | 'all' }): Promise<import('./writing.types').EssayTopic>
-  getTopics(filter?: import('./writing.types').TopicFilter): Promise<import('./writing.types').EssayTopic[]>
-  getTopicById(id: string): Promise<import('./writing.types').EssayTopic | null>
+export interface IEvaluationProvider {
+  evaluateEssay(request: EvaluationRequest): Promise<EvaluationResult>
 }

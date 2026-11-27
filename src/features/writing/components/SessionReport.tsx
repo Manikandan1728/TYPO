@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { CompletedSession } from '../types/writing.types'
 import { CATEGORY_LABELS, DIFFICULTY_LABELS } from '../types/writing.types'
 import { SpeedTrendChart } from './SpeedTrendChart'
+import { AiEvaluationSection } from './AiEvaluationSection'
 
 interface SessionReportProps {
   session: CompletedSession
@@ -217,30 +218,8 @@ export function SessionReport({
         </div>
       </div>
 
-      {/* Future AI Evaluation Section */}
-      <div className="rounded-lg border border-subtle bg-surface-elevated/40 p-6">
-        <div className="flex items-start gap-4">
-          <div className="rounded-md bg-lime/10 p-2 text-lime">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-            </svg>
-          </div>
-          <div>
-            <span className="font-mono text-xs uppercase tracking-wider text-lime">
-              Coming in Phase 2
-            </span>
-            <h4 className="mt-1 font-display text-base font-bold text-white">
-              Intelligent Qualitative AI Evaluation
-            </h4>
-            <p className="mt-1.5 text-xs leading-relaxed text-muted">
-              In Phase 2, Wordpace will introduce comprehensive, explainable AI evaluation for
-              your essays. It will assess <strong>topic relevance</strong>, <strong>grammatical precision</strong>,{' '}
-              <strong>lexical variety</strong>, <strong>structural coherence</strong>, and{' '}
-              <strong>argument quality</strong> without superficial grading or fabricated scores.
-            </p>
-          </div>
-        </div>
-      </div>
+      {/* AI & NLP Qualitative Evaluation */}
+      <AiEvaluationSection session={session} />
     </div>
   )
 }

@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] — 2026-11-27
+
+### Added — Phase 2: Intelligent AI & NLP Essay Evaluation
+
+- **Explainable Local NLP Evaluation Engine (`nlpEngine.ts`):**
+  - Fully client-side, zero-latency, private, and explainable rule-based evaluation.
+  - Multi-criterion scoring across 7 dimensions: Topic Relevance & Focus, Task Fulfilment & Completion, Grammar & Mechanics, Vocabulary & Lexical Variety, Coherence & Cohesion, Structure & Organization, Argument Quality & Reasoning.
+  - Lexical metrics: Type-Token Ratio (TTR), average sentence length, academic vocabulary extraction, Flesch-Kincaid Reading Ease, and rhetorical transition word frequency across 6 discourse categories.
+  - Exam Practice mode band estimation (Band 1.0 – 9.0) with mandatory practice disclaimer: *"Practice evaluation only. Does not represent official exam scoring."*
+- **Provider Pattern & Fallback Orchestration (`evaluationService.ts`):**
+  - `LocalNlpEvaluationProvider`: Default offline engine labeled *"Wordpace Local NLP Engine"*.
+  - `ApiEvaluationProvider`: Clean gateway client for future backend `/api/evaluate` integration without embedding private keys or AI SDKs in the frontend.
+  - Automatic graceful fallback to local NLP engine when remote gateway is unavailable.
+- **Evaluation UI Components (`src/features/writing/components/`):**
+  - `AiEvaluationSection`: Integrated into `SessionReport` and modal history view, showing overall score, summary, lexical stats grid, and mandatory exam disclaimer.
+  - `EvaluationCriterionCard`: Collapsible dimension card with score badge, tier indicator, explanations, detected strengths, actionable recommendations, and textual excerpts.
+  - `EvaluationLoadingState`: Animated editorial progress skeleton.
+  - `EvaluationErrorState`: Non-destructive error message with safe "Retry Evaluation" action.
+- **History & Persistence Integration:**
+  - Persists completed evaluation results with `CompletedSession` in `localStorage`.
+  - Displays AI score badge on historical essay cards and full qualitative breakdown in essay reader modal.
+- **Unicode & IME Input Audit:**
+  - Enhanced `calculateTextDiff` and metrics tracking with Unicode code point splitting (`Array.from`) to properly support emojis, surrogate pairs, and multi-lingual inputs without character count inflation.
+- **Testing & Verification:**
+  - Added unit, integration, and provider tests (`nlpEngine.test.ts`, `evaluationProvider.test.ts`, `aiEvaluation.integration.test.tsx`, `unicodeAndIme.test.ts`). Total automated tests increased from 75 to 88 across 16 test suites (100% passing).
+  - Extended Playwright browser verification suite (`verify-browser.js`) with 3 new captured screenshots: `11-ai-evaluation-report-1440px.png`, `12-ai-criterion-detail-1440px.png`, `13-ai-evaluation-mobile-390px.png` (13 total screenshots).
+
 ## [0.2.1] — 2026-11-27
 
 ### Added & Hardened — Phase 1.1: Verification & Hardening

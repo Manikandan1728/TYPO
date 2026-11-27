@@ -16,13 +16,15 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - Writing history with search, category filtering, reading modal, and deletion controls
 - Future AI evaluation contract definitions (no fake evaluations)
 
-## Phase 2 — AI Feedback
+## Phase 2 — AI Feedback ✅
 
-- Grammar, vocabulary, and coherence evaluation
-- Topic relevance scoring
-- Argument quality and organisation analysis
-- Explainable, actionable feedback presentation
-- Exam-oriented practice mode (without falsely claiming official scoring)
+- Explainable rule-based local NLP evaluation engine (`local_nlp`)
+- 7 comprehensive evaluation dimensions: Topic Relevance, Task Fulfilment, Grammar & Mechanics, Vocabulary & Lexical Variety, Coherence & Cohesion, Structure & Organization, Argument Quality
+- Lexical diversity (Type-Token Ratio), average sentence length, academic vocabulary detection, and reading ease scoring
+- Exam-oriented practice band estimation (Band 1.0 – 9.0) with mandatory practice disclaimer
+- Resilient evaluation orchestrator with remote API gateway abstraction and automatic fallback
+- Evaluated session persistence in history with score badges and read modal breakdown
+- Responsive evaluation UI with collapsible criterion cards and actionable recommendations
 
 ## Phase 3 — Typing Arena Foundation
 

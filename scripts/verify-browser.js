@@ -16,11 +16,11 @@ async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
-async function waitForServer(url, maxAttempts = 30) {
+async function waitForServer(url, maxAttempts = 50) {
   for (let i = 0; i < maxAttempts; i++) {
     try {
       const res = await fetch(url)
-      if (res.ok || res.status === 200 || res.status === 304) {
+      if (res.ok || res.status === 200 || res.status === 304 || res.status === 404) {
         return true
       }
     } catch {
@@ -39,10 +39,10 @@ async function runBrowserVerification() {
   const SERVER_URL = `http://127.0.0.1:${PORT}/writing`
 
   console.log(`Starting Vite preview on port ${PORT}...`)
-  const serverProcess = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--host', '127.0.0.1'], {
+  const serverProcess = spawn('npm.cmd', ['run', 'preview', '--', '--port', String(PORT), '--host', '127.0.0.1'], {
     cwd: ROOT_DIR,
     shell: true,
-    stdio: 'ignore',
+    stdio: 'inherit',
   })
 
   try {
@@ -135,12 +135,33 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     await page1440.click('button:has-text("Submit Essay")')
     await page1440.waitForSelector('text=Writing Studio Report')
     await page1440.waitForSelector('text=Performance Analytics')
-    await sleep(500)
+    // Wait for AI qualitative evaluation to complete and render
+    await page1440.waitForSelector('text=Qualitative Writing Analysis')
+    await sleep(600)
     await page1440.screenshot({
       path: path.join(SCREENSHOTS_DIR, '05-session-report-1440px.png'),
       fullPage: true,
     })
     console.log('✓ Captured: 05-session-report-1440px.png')
+
+    // Capture expanded AI evaluation criterion
+    await page1440.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '11-ai-evaluation-report-1440px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 11-ai-evaluation-report-1440px.png')
+
+    // Expand second criterion (Grammar & Mechanics)
+    const grammarCriterionBtn = page1440.locator('button:has-text("Grammar & Mechanics")').first()
+    if (await grammarCriterionBtn.isVisible()) {
+      await grammarCriterionBtn.click()
+      await sleep(300)
+      await page1440.screenshot({
+        path: path.join(SCREENSHOTS_DIR, '12-ai-criterion-detail-1440px.png'),
+        fullPage: true,
+      })
+      console.log('✓ Captured: 12-ai-criterion-detail-1440px.png')
+    }
 
     // H. Writing History
     await page1440.click('button:has-text("Writing History")')
@@ -208,13 +229,25 @@ This paragraph demonstrates complete lifecycle verification for the Wordpace Int
     // Mobile Active Editor
     await page390.click('button:has-text("Start Writing Session")')
     await page390.waitForSelector('textarea[aria-label="Essay composition editor"]')
-    await page390.locator('textarea[aria-label="Essay composition editor"]').fill('Composing on a compact mobile screen with full metrics accessibility and native touch interaction.')
-    await sleep(500)
+    const mobileEssay = 'Composing on a compact mobile screen with full metrics accessibility, verified text diffing, and native touch interaction across multiple paragraphs.\n\nFurthermore, this ensures responsive layout integrity.'
+    await page390.locator('textarea[aria-label="Essay composition editor"]').fill(mobileEssay)
+    await sleep(800)
     await page390.screenshot({
       path: path.join(SCREENSHOTS_DIR, '10-mobile-active-editor-390px.png'),
       fullPage: true,
     })
     console.log('✓ Captured: 10-mobile-active-editor-390px.png')
+
+    // Mobile Submit and AI Evaluation View
+    await page390.click('button:has-text("Submit Essay")')
+    await page390.waitForSelector('text=Writing Studio Report')
+    await page390.waitForSelector('text=Qualitative Writing Analysis', { timeout: 15000 })
+    await sleep(500)
+    await page390.screenshot({
+      path: path.join(SCREENSHOTS_DIR, '13-ai-evaluation-mobile-390px.png'),
+      fullPage: true,
+    })
+    console.log('✓ Captured: 13-ai-evaluation-mobile-390px.png')
 
     await context390.close()
     await browser.close()

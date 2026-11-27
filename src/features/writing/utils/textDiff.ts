@@ -1,33 +1,46 @@
 /**
+ * Computes the accurate code point / user-perceived character length
+ * supporting multi-byte Unicode characters, emojis, and surrogate pairs.
+ */
+export function getUnicodeLength(str: string): number {
+  if (!str) return 0
+  // Array.from splits on Unicode code points rather than UTF-16 code units
+  return Array.from(str).length
+}
+
+/**
  * Compares two strings using common prefix and common suffix matching
- * to accurately determine the exact number of characters added and deleted.
+ * over Unicode code points to accurately determine characters added and deleted.
  * Correctly accounts for character insertions, backspaces, range selections,
- * replacements, and paste operations.
+ * replacements, paste operations, and surrogate pairs.
  */
 export function calculateTextDiff(prev: string, next: string): { added: number; deleted: number } {
   if (prev === next) {
     return { added: 0, deleted: 0 }
   }
   if (!prev) {
-    return { added: next.length, deleted: 0 }
+    return { added: getUnicodeLength(next), deleted: 0 }
   }
   if (!next) {
-    return { added: 0, deleted: prev.length }
+    return { added: 0, deleted: getUnicodeLength(prev) }
   }
 
+  const prevChars = Array.from(prev)
+  const nextChars = Array.from(next)
+
   let start = 0
-  const minLength = Math.min(prev.length, next.length)
+  const minLength = Math.min(prevChars.length, nextChars.length)
 
   // Find common prefix
-  while (start < minLength && prev[start] === next[start]) {
+  while (start < minLength && prevChars[start] === nextChars[start]) {
     start++
   }
 
   // Find common suffix (bounded so it doesn't overlap with start)
-  let prevEnd = prev.length - 1
-  let nextEnd = next.length - 1
+  let prevEnd = prevChars.length - 1
+  let nextEnd = nextChars.length - 1
 
-  while (prevEnd >= start && nextEnd >= start && prev[prevEnd] === next[nextEnd]) {
+  while (prevEnd >= start && nextEnd >= start && prevChars[prevEnd] === nextChars[nextEnd]) {
     prevEnd--
     nextEnd--
   }
