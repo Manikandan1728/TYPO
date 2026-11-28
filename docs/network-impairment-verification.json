@@ -1,0 +1,678 @@
+{
+  "checkpoint": "Phase 6.7 C1.3b — Telemetry Correction & Unstable Network Verification",
+  "gitCheckpoint": "6ecb5b2",
+  "environment": {
+    "os": "win32",
+    "databaseEndpoint": "ep-withered-poetry-bd5383df-pooler.c-8.us-east-2.aws.neon.tech/neondb",
+    "impairmentMechanism": "Isolated user-space TCP Stream Delay Proxy (net.createServer -> net.createConnection) with FIFO ordering and seeded PRNG jitter."
+  },
+  "previousHarnessMeasurements": {
+    "note": "Preserved original C1.3 measurements from sequential-ack harness with shared pendingUnacked telemetry defect.",
+    "profiles": {
+      "A": {
+        "profile": {
+          "id": "A",
+          "name": "Baseline",
+          "oneWayDelayMs": 0,
+          "jitterMs": 0,
+          "packetLossPct": 0,
+          "useProxy": false
+        },
+        "command": "node scripts/run-with-watchdog.js scripts/verify-network-impairment.js 180000 3098 --profile=A",
+        "raceId": "e7563d21-51f2-401e-be9f-6326471df2ea",
+        "passage": {
+          "title": "Gravitational Waves",
+          "characterCount": 301
+        },
+        "measuredRttMs": {
+          "count": 20,
+          "min": 1,
+          "median": 2,
+          "p95": 5,
+          "max": 7
+        },
+        "connectionHealthClassification": "healthy",
+        "inputAckLatencyMs": {
+          "count": 62,
+          "min": 2,
+          "median": 4,
+          "p95": 5,
+          "max": 13
+        },
+        "inputIntegrity": {
+          "submittedOps": 604,
+          "acknowledgedOps": 598,
+          "pendingOpsAtEnd": 6,
+          "replayedOps": 1,
+          "lostOps": 6,
+          "validatedCharactersA": 301,
+          "validatedCharactersB": 301
+        },
+        "reconciliation": {
+          "maxPendingQueueSize": 10,
+          "maxCursorDivergence": 0,
+          "reconciliationDurationMs": {
+            "count": 62,
+            "min": 2,
+            "median": 4,
+            "p95": 5,
+            "max": 13
+          },
+          "convergedToAuthoritative": true
+        },
+        "snapshotDelivery": {
+          "receivedCount": 124,
+          "staleRejected": 0,
+          "prematureVisualFinishCount": 0,
+          "maxBufferOccupancy": 20,
+          "intervalMs": {
+            "count": 123,
+            "min": 0,
+            "median": 8,
+            "p95": 517,
+            "max": 520
+          },
+          "effectiveFrequencyHz": 4.01
+        },
+        "unexpectedDisconnections": 0,
+        "raceCompletion": {
+          "state": "completed",
+          "officialRankings": [
+            {
+              "rank": 1,
+              "username": "ni_host_9isv9",
+              "finishTimestamp": 1795873387821,
+              "correctWpm": 120.9,
+              "accuracy": 99.3,
+              "isDNF": false
+            },
+            {
+              "rank": 2,
+              "username": "ni_gues_joi20",
+              "finishTimestamp": 1795873388854,
+              "correctWpm": 116.9,
+              "accuracy": 100,
+              "isDNF": false
+            }
+          ]
+        },
+        "persistence": {
+          "status": "SAVED",
+          "retryCount": 0,
+          "raceRecords": 1,
+          "participantRecords": 2,
+          "racerAIntegrity": "SERVER_VALIDATED",
+          "racerBIntegrity": "SERVER_VALIDATED"
+        },
+        "totalElapsedSeconds": 45.56,
+        "exitCode": 0
+      },
+      "B": {
+        "profile": {
+          "id": "B",
+          "name": "Moderate Latency",
+          "oneWayDelayMs": 75,
+          "jitterMs": 0,
+          "packetLossPct": 0,
+          "useProxy": true
+        },
+        "command": "node scripts/run-with-watchdog.js scripts/verify-network-impairment.js 180000 3098 --profile=B",
+        "raceId": "f4e93471-823f-477c-a06a-3bbfb32020bc",
+        "passage": {
+          "title": "The Aerodynamics of Speed",
+          "characterCount": 309
+        },
+        "measuredRttMs": {
+          "count": 20,
+          "min": 155,
+          "median": 158,
+          "p95": 173,
+          "max": 179
+        },
+        "connectionHealthClassification": "degraded",
+        "inputAckLatencyMs": {
+          "count": 63,
+          "min": 156,
+          "median": 159,
+          "p95": 185,
+          "max": 189
+        },
+        "inputIntegrity": {
+          "submittedOps": 620,
+          "acknowledgedOps": 611,
+          "pendingOpsAtEnd": 9,
+          "replayedOps": 1,
+          "lostOps": 9,
+          "validatedCharactersA": 309,
+          "validatedCharactersB": 309
+        },
+        "reconciliation": {
+          "maxPendingQueueSize": 10,
+          "maxCursorDivergence": 0,
+          "reconciliationDurationMs": {
+            "count": 63,
+            "min": 156,
+            "median": 159,
+            "p95": 185,
+            "max": 189
+          },
+          "convergedToAuthoritative": true
+        },
+        "snapshotDelivery": {
+          "receivedCount": 126,
+          "staleRejected": 0,
+          "prematureVisualFinishCount": 0,
+          "maxBufferOccupancy": 20,
+          "intervalMs": {
+            "count": 125,
+            "min": 0,
+            "median": 186,
+            "p95": 687,
+            "max": 703
+          },
+          "effectiveFrequencyHz": 3
+        },
+        "unexpectedDisconnections": 0,
+        "raceCompletion": {
+          "state": "completed",
+          "officialRankings": [
+            {
+              "rank": 1,
+              "username": "ni_host_qprzl",
+              "finishTimestamp": 1795873464963,
+              "correctWpm": 91.2,
+              "accuracy": 99.4,
+              "isDNF": false
+            },
+            {
+              "rank": 2,
+              "username": "ni_gues_ptji7",
+              "finishTimestamp": 1795873466312,
+              "correctWpm": 88.3,
+              "accuracy": 100,
+              "isDNF": false
+            }
+          ]
+        },
+        "persistence": {
+          "status": "SAVED",
+          "retryCount": 0,
+          "raceRecords": 1,
+          "participantRecords": 2,
+          "racerAIntegrity": "SERVER_VALIDATED",
+          "racerBIntegrity": "SERVER_VALIDATED"
+        },
+        "totalElapsedSeconds": 59.49,
+        "exitCode": 0
+      }
+    }
+  },
+  "correctedProfiles": {
+    "A": {
+      "profile": {
+        "id": "A",
+        "name": "Baseline",
+        "oneWayDelayMs": 0,
+        "jitterMs": 0,
+        "packetLossPct": 0,
+        "useProxy": false,
+        "seed": null
+      },
+      "command": "node scripts/run-with-watchdog.js scripts/verify-network-impairment.js 180000 3098,3099 --profile=A",
+      "raceId": "07ea3f4b-d4fd-422f-aa8a-982c0053a076",
+      "passage": {
+        "title": "The Nature of Time",
+        "characterCount": 269
+      },
+      "scheduledTypingDurationSec": 27.01,
+      "measuredRttMs": {
+        "count": 20,
+        "min": 1.02,
+        "median": 1.99,
+        "p95": 3.42,
+        "max": 4.06
+      },
+      "connectionHealthClassification": "healthy",
+      "inputAckLatencyMs": {
+        "racerA": {
+          "count": 55,
+          "min": 1.35,
+          "median": 2.69,
+          "p95": 4.28,
+          "max": 8.28
+        },
+        "racerB": {
+          "count": 54,
+          "min": 1.9,
+          "median": 3.33,
+          "p95": 4.81,
+          "max": 5.77
+        }
+      },
+      "operationLedgers": {
+        "784b0e15-7525-42ad-822b-e6d4ed340c10": {
+          "participantId": "784b0e15-7525-42ad-822b-e6d4ed340c10",
+          "uniqueSubmittedOps": 271,
+          "acknowledgedOps": 271,
+          "acceptedOps": 271,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 1,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 269,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "b012ce1b-2eaf-4b6f-af14-3c81f3005a9f": {
+          "participantId": "b012ce1b-2eaf-4b6f-af14-3c81f3005a9f",
+          "uniqueSubmittedOps": 269,
+          "acknowledgedOps": 269,
+          "acceptedOps": 269,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 5,
+          "validatedCharacters": 269,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 110,
+        "duplicateSnapshotsRejected": 0,
+        "prematureVisualFinishCount": 0,
+        "periodicSnapshots": 0,
+        "inputTriggeredSnapshots": 110,
+        "rootCauseNote": "socketServer.ts broadcasts snapshots reactively on input/lifecycle events without a periodic 10Hz setInterval timer.",
+        "serverEmissionIntervalMs": {
+          "count": 109,
+          "min": 1,
+          "median": 4,
+          "p95": 502,
+          "max": 513
+        },
+        "serverEmissionFrequencyHz": 4.15,
+        "clientReceiptIntervalMs": {
+          "count": 109,
+          "min": 0.01,
+          "median": 3.81,
+          "p95": 502.85,
+          "max": 514.75
+        },
+        "clientReceiptFrequencyHz": 4.15,
+        "productionBufferOccupancy": {
+          "defaultConfiguredCapacity": 20,
+          "defaultMaxObserved": 20,
+          "rendererConfiguredCapacity": 25,
+          "rendererMaxObserved": 25,
+          "docVsCodeNote": "docs/NETWORK_INTERPOLATION.md documented 10 snapshots; production SnapshotInterpolationBuffer defaults to 20 and MultiplayerRaceRenderer3D uses (100, 25)."
+        }
+      },
+      "proxyTelemetry": null,
+      "unexpectedDisconnections": 0,
+      "raceCompletion": {
+        "state": "completed",
+        "officialRankings": [
+          {
+            "rank": 1,
+            "username": "ni_host_ekncg",
+            "finishTimestamp": 1795873973228,
+            "correctWpm": 126.4,
+            "accuracy": 99.3,
+            "isDNF": false
+          },
+          {
+            "rank": 2,
+            "username": "ni_gues_pz518",
+            "finishTimestamp": 1795873974230,
+            "correctWpm": 121.6,
+            "accuracy": 100,
+            "isDNF": false
+          }
+        ]
+      },
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "raceRecords": 1,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 37.24,
+      "exitCode": 0
+    },
+    "B": {
+      "profile": {
+        "id": "B",
+        "name": "Moderate Latency",
+        "oneWayDelayMs": 75,
+        "jitterMs": 0,
+        "packetLossPct": 0,
+        "useProxy": true,
+        "seed": null
+      },
+      "command": "node scripts/run-with-watchdog.js scripts/verify-network-impairment.js 180000 3098,3099 --profile=B",
+      "raceId": "252e360c-5582-4938-bd08-33d7aa0ec162",
+      "passage": {
+        "title": "The Aerodynamics of Speed",
+        "characterCount": 309
+      },
+      "scheduledTypingDurationSec": 31.01,
+      "measuredRttMs": {
+        "count": 20,
+        "min": 155.15,
+        "median": 157.35,
+        "p95": 173.18,
+        "max": 184.77
+      },
+      "connectionHealthClassification": "degraded",
+      "inputAckLatencyMs": {
+        "racerA": {
+          "count": 63,
+          "min": 155.43,
+          "median": 157.92,
+          "p95": 173.37,
+          "max": 186.26
+        },
+        "racerB": {
+          "count": 62,
+          "min": 155.19,
+          "median": 157.73,
+          "p95": 170.71,
+          "max": 187.21
+        }
+      },
+      "operationLedgers": {
+        "13c6cbf9-c7ea-4ef3-8e5d-e51d8fb333ac": {
+          "participantId": "13c6cbf9-c7ea-4ef3-8e5d-e51d8fb333ac",
+          "uniqueSubmittedOps": 311,
+          "acknowledgedOps": 311,
+          "acceptedOps": 311,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 1,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 309,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "2ebb91fd-f716-4abb-a958-d7b4b7945a31": {
+          "participantId": "2ebb91fd-f716-4abb-a958-d7b4b7945a31",
+          "uniqueSubmittedOps": 309,
+          "acknowledgedOps": 309,
+          "acceptedOps": 309,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 5,
+          "validatedCharacters": 309,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 126,
+        "duplicateSnapshotsRejected": 0,
+        "prematureVisualFinishCount": 0,
+        "periodicSnapshots": 0,
+        "inputTriggeredSnapshots": 126,
+        "rootCauseNote": "socketServer.ts broadcasts snapshots reactively on input/lifecycle events without a periodic 10Hz setInterval timer.",
+        "serverEmissionIntervalMs": {
+          "count": 125,
+          "min": 1,
+          "median": 175,
+          "p95": 512,
+          "max": 528
+        },
+        "serverEmissionFrequencyHz": 4.03,
+        "clientReceiptIntervalMs": {
+          "count": 125,
+          "min": 0.01,
+          "median": 185.72,
+          "p95": 514.37,
+          "max": 531.06
+        },
+        "clientReceiptFrequencyHz": 4.03,
+        "productionBufferOccupancy": {
+          "defaultConfiguredCapacity": 20,
+          "defaultMaxObserved": 20,
+          "rendererConfiguredCapacity": 25,
+          "rendererMaxObserved": 25,
+          "docVsCodeNote": "docs/NETWORK_INTERPOLATION.md documented 10 snapshots; production SnapshotInterpolationBuffer defaults to 20 and MultiplayerRaceRenderer3D uses (100, 25)."
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 647,
+          "min": 75,
+          "median": 75,
+          "p95": 75,
+          "max": 75
+        },
+        "rawJitterMs": {
+          "count": 647,
+          "min": 0,
+          "median": 0,
+          "p95": 0,
+          "max": 0
+        },
+        "maxProxyQueueDepth": 10,
+        "fifoNote": "FIFO monotonic clamping (deliverAt = Math.max(lastDeliverAt, now + delay + jitter)) preserves TCP stream order while compressing negative jitter spikes on closely spaced writes."
+      },
+      "unexpectedDisconnections": 0,
+      "raceCompletion": {
+        "state": "completed",
+        "officialRankings": [
+          {
+            "rank": 1,
+            "username": "ni_host_gdm6w",
+            "finishTimestamp": 1795874067996,
+            "correctWpm": 122.7,
+            "accuracy": 99.4,
+            "isDNF": false
+          },
+          {
+            "rank": 2,
+            "username": "ni_gues_ffznm",
+            "finishTimestamp": 1795874069010,
+            "correctWpm": 118.7,
+            "accuracy": 100,
+            "isDNF": false
+          }
+        ]
+      },
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "raceRecords": 1,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 45.7,
+      "exitCode": 0
+    },
+    "C": {
+      "profile": {
+        "id": "C",
+        "name": "Unstable Latency",
+        "oneWayDelayMs": 125,
+        "jitterMs": 50,
+        "packetLossPct": 0,
+        "useProxy": true,
+        "seed": 6713
+      },
+      "command": "node scripts/run-with-watchdog.js scripts/verify-network-impairment.js 180000 3098,3099 --profile=C",
+      "raceId": "bb26ee2b-9638-43bd-b2c3-932816309eaf",
+      "passage": {
+        "title": "Latency and Human Perception",
+        "characterCount": 336
+      },
+      "scheduledTypingDurationSec": 34,
+      "measuredRttMs": {
+        "count": 20,
+        "min": 188.11,
+        "median": 266.01,
+        "p95": 313.98,
+        "max": 356.77
+      },
+      "connectionHealthClassification": "degraded",
+      "inputAckLatencyMs": {
+        "racerA": {
+          "count": 69,
+          "min": 187.3,
+          "median": 283.43,
+          "p95": 344.31,
+          "max": 345.81
+        },
+        "racerB": {
+          "count": 68,
+          "min": 187.76,
+          "median": 296.53,
+          "p95": 346.33,
+          "max": 358.31
+        }
+      },
+      "operationLedgers": {
+        "fdf6973c-adc4-4908-acb4-c6f8372baebe": {
+          "participantId": "fdf6973c-adc4-4908-acb4-c6f8372baebe",
+          "uniqueSubmittedOps": 338,
+          "acknowledgedOps": 338,
+          "acceptedOps": 338,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 1,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 336,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "117f7906-1079-410a-8a95-a6d4cbc6b5af": {
+          "participantId": "117f7906-1079-410a-8a95-a6d4cbc6b5af",
+          "uniqueSubmittedOps": 336,
+          "acknowledgedOps": 336,
+          "acceptedOps": 336,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 5,
+          "validatedCharacters": 336,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 132,
+        "duplicateSnapshotsRejected": 6,
+        "prematureVisualFinishCount": 0,
+        "periodicSnapshots": 0,
+        "inputTriggeredSnapshots": 132,
+        "rootCauseNote": "socketServer.ts broadcasts snapshots reactively on input/lifecycle events without a periodic 10Hz setInterval timer.",
+        "serverEmissionIntervalMs": {
+          "count": 131,
+          "min": 1,
+          "median": 417,
+          "p95": 529,
+          "max": 564
+        },
+        "serverEmissionFrequencyHz": 3.82,
+        "clientReceiptIntervalMs": {
+          "count": 131,
+          "min": 0.01,
+          "median": 389.75,
+          "p95": 544.96,
+          "max": 620.9
+        },
+        "clientReceiptFrequencyHz": 3.82,
+        "productionBufferOccupancy": {
+          "defaultConfiguredCapacity": 20,
+          "defaultMaxObserved": 20,
+          "rendererConfiguredCapacity": 25,
+          "rendererMaxObserved": 25,
+          "docVsCodeNote": "docs/NETWORK_INTERPOLATION.md documented 10 snapshots; production SnapshotInterpolationBuffer defaults to 20 and MultiplayerRaceRenderer3D uses (100, 25)."
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 707,
+          "min": 75.39,
+          "median": 137.75,
+          "p95": 170.46,
+          "max": 174.36
+        },
+        "rawJitterMs": {
+          "count": 707,
+          "min": -49.95,
+          "median": -0.19,
+          "p95": 44.53,
+          "max": 49.36
+        },
+        "maxProxyQueueDepth": 10,
+        "fifoNote": "FIFO monotonic clamping (deliverAt = Math.max(lastDeliverAt, now + delay + jitter)) preserves TCP stream order while compressing negative jitter spikes on closely spaced writes."
+      },
+      "unexpectedDisconnections": 0,
+      "raceCompletion": {
+        "state": "completed",
+        "officialRankings": [
+          {
+            "rank": 1,
+            "username": "ni_host_tidy1",
+            "finishTimestamp": 1795874144870,
+            "correctWpm": 120,
+            "accuracy": 99.4,
+            "isDNF": false
+          },
+          {
+            "rank": 2,
+            "username": "ni_gues_ko3u0",
+            "finishTimestamp": 1795874145867,
+            "correctWpm": 116.5,
+            "accuracy": 100,
+            "isDNF": false
+          }
+        ]
+      },
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "raceRecords": 1,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 52.16,
+      "exitCode": 0
+    }
+  },
+  "browserReconciliation": {
+    "status": "PASSED",
+    "profile": "C (125ms one-way, ±50ms jitter)",
+    "visibleConnectionIndicator": "visible",
+    "strictErrorTriggeredAndCleared": true,
+    "fallback2dPreservedTypingState": true,
+    "bothBrowsersCompleted": true,
+    "screenshots": [
+      "screenshots/103-c13b-profile-c-active-race.png",
+      "screenshots/104-c13b-profile-c-connection-health.png",
+      "screenshots/105-c13b-profile-c-strict-error.png",
+      "screenshots/106-c13b-profile-c-reconciled-typing.png",
+      "screenshots/107-c13b-profile-c-2d-fallback.png",
+      "screenshots/108-c13b-profile-c-final-standings.png"
+    ],
+    "totalElapsedSeconds": 76.91,
+    "exitCode": 0
+  }
+}

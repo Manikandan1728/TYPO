@@ -1,12 +1,13 @@
 /**
- * Generalized Independent Parent Watchdog Runner
+ * Generalized Independent Parent Watchdog Runner (Multi-Port Aware)
  *
- * Usage: node scripts/run-with-watchdog.js <scriptPath> [timeoutMs=220000] [port=3098]
+ * Usage: node scripts/run-with-watchdog.js <scriptPath> [timeoutMs=220000] [ports=3098] [...extraArgs]
  *
- * - Launches the target script as a child process
+ * - Supports comma-separated ports (e.g. "3098,3099")
+ * - Verifies all test ports are free prior to launch
  * - Enforces a hard external deadline
  * - Terminates owned Windows/Unix process trees on timeout or signal
- * - Verifies test port release
+ * - Verifies all test ports are cleanly released after exit
  * - Propagates child exit code (or 124 on timeout)
  */
 
@@ -17,13 +18,17 @@ import http from 'http'
 const rootDir = process.cwd()
 const argScript = process.argv[2]
 if (!argScript) {
-  console.error('Usage: node scripts/run-with-watchdog.js <scriptPath> [timeoutMs] [port]')
+  console.error('Usage: node scripts/run-with-watchdog.js <scriptPath> [timeoutMs] [ports] [...extraArgs]')
   process.exit(2)
 }
 
 const targetScript = path.resolve(rootDir, argScript)
 const MAX_TIMEOUT_MS = Number(process.argv[3] || 220000)
-const TEST_PORT = Number(process.argv[4] || 3098)
+const TEST_PORTS = String(process.argv[4] || '3098')
+  .split(',')
+  .map((p) => Number(p.trim()))
+  .filter((p) => Number.isFinite(p) && p > 0)
+const extraArgs = process.argv.slice(5)
 
 function log(msg) {
   console.log(`[WATCHDOG_RUNNER] [${new Date().toISOString()}] ${msg}`)
@@ -38,6 +43,14 @@ async function verifyPortFree(port) {
     })
     s.listen(port, '127.0.0.1')
   })
+}
+
+async function verifyAllPortsFree() {
+  const results = {}
+  for (const port of TEST_PORTS) {
+    results[port] = await verifyPortFree(port)
+  }
+  return results
 }
 
 function killProcessTree(pid) {
@@ -59,16 +72,14 @@ function killProcessTree(pid) {
 
 async function main() {
   const startMs = Date.now()
-  log(`Verifying port ${TEST_PORT} is available before test launch...`)
-  const isFree = await verifyPortFree(TEST_PORT)
-  if (!isFree) {
-    log(`WARNING: Port ${TEST_PORT} reported busy prior to launch.`)
-  } else {
-    log(`Port ${TEST_PORT} is free.`)
+  log(`Verifying ports [${TEST_PORTS.join(', ')}] are available before test launch...`)
+  const preCheck = await verifyAllPortsFree()
+  for (const [port, free] of Object.entries(preCheck)) {
+    log(`Port ${port} pre-launch free=${free}`)
   }
 
-  log(`Spawning child test: node ${targetScript} (hard deadline: ${MAX_TIMEOUT_MS}ms)`)
-  const child = spawn('node', [targetScript], {
+  log(`Spawning child test: node ${targetScript} ${extraArgs.join(' ')} (hard deadline: ${MAX_TIMEOUT_MS}ms)`)
+  const child = spawn('node', [targetScript, ...extraArgs], {
     cwd: rootDir,
     stdio: 'inherit',
     env: process.env,
@@ -93,8 +104,8 @@ async function main() {
       log(`FATAL: Hard deadline (${MAX_TIMEOUT_MS}ms) reached after ${elapsed}s! Terminating child PID ${child.pid} process tree...`)
       killProcessTree(child.pid)
       setTimeout(async () => {
-        const freeAfterKill = await verifyPortFree(TEST_PORT)
-        log(`Port ${TEST_PORT} released after timeout cleanup: ${freeAfterKill}`)
+        const postTimeout = await verifyAllPortsFree()
+        log(`Ports released after timeout cleanup: ${JSON.stringify(postTimeout)}`)
         process.exit(124)
       }, 1000)
     }
@@ -108,8 +119,8 @@ async function main() {
     log(`Child test completed in ${elapsed}s with exit code: ${code}, signal: ${signal}`)
 
     setTimeout(async () => {
-      const free = await verifyPortFree(TEST_PORT)
-      log(`Port ${TEST_PORT} clean verification: released=${free}`)
+      const postExit = await verifyAllPortsFree()
+      log(`Ports clean verification: ${JSON.stringify(postExit)}`)
       process.exit(code ?? 0)
     }, 1000)
   })

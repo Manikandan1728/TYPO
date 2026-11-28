@@ -132,7 +132,7 @@ export class SnapshotInterpolationBuffer {
         participants: this.mapParticipants(latest.players, (p) => ({
           factor: 1,
           base: latest,
-          visualProgress: p.isFinished ? 1.0 : p.progressNormalized,
+          visualProgress: p.isFinished ? 1.0 : Math.min(0.999, p.progressNormalized),
         })),
       }
     }
