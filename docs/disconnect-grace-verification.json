@@ -1,0 +1,39 @@
+{
+  "test": "Phase 6.7 C1.1 — Dedicated Disconnect Grace & Terminal Persistence Verification",
+  "status": "PASSED",
+  "raceId": "87ec2b9d-3049-4104-b7bf-3e3fb3067ca4",
+  "disconnectTimestamp": 1795872259497,
+  "dnfDetectedTimestamp": 1795872289511,
+  "actualGraceDurationSeconds": "30.01",
+  "canonicalPassage": {
+    "title": "The Nature of Time",
+    "characterCount": 269
+  },
+  "racerA": {
+    "id": "03f9d9ff-efc2-49e6-9344-fcfa2309d7a7",
+    "username": "g_host_dg1ov",
+    "validatedCharacters": 269,
+    "isFinished": true,
+    "isDNF": false,
+    "finalRank": 1,
+    "correctWpm": 99.6,
+    "accuracy": 100
+  },
+  "racerB": {
+    "id": "ee2baadc-0cc7-4176-a19e-0448a5daf231",
+    "username": "g_guest_js3yv",
+    "isFinished": false,
+    "isDNF": true,
+    "finalRank": 2
+  },
+  "finalRaceState": "completed",
+  "databasePersistence": {
+    "status": "SAVED",
+    "database": "Neon PostgreSQL (Isolated Test Branch)",
+    "persistedRaceId": "87ec2b9d-3049-4104-b7bf-3e3fb3067ca4",
+    "persistedParticipantsCount": 2,
+    "historyEndpointVerified": true,
+    "noDuplicateRecords": true
+  },
+  "totalElapsedSeconds": "46.44"
+}

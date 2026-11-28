@@ -4,6 +4,8 @@ import { config } from './config/env.js'
 import { initDatabase, getDatabaseHealth } from './db/databaseStore.js'
 import { createSocketServer } from './modules/multiplayer/services/socketServer.js'
 import { connectionManager } from './modules/multiplayer/services/connectionManager.js'
+import { roomManager } from './modules/multiplayer/rooms/roomManager.js'
+import { raceManager } from './modules/multiplayer/races/raceManager.js'
 
 async function bootstrap() {
   try {
@@ -23,8 +25,14 @@ async function bootstrap() {
     const gracefulShutdown = () => {
       console.log('Initiating graceful server shutdown...')
       connectionManager.shutdown()
+      roomManager.shutdown()
+      raceManager.shutdown()
       io.close(() => {
-        httpServer.close(() => {
+        httpServer.close(async () => {
+          try {
+            const { prisma } = await import('./db/prisma.js')
+            await prisma.$disconnect()
+          } catch {}
           console.log('Wordpace server terminated gracefully.')
           process.exit(0)
         })

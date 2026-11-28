@@ -8,10 +8,10 @@ export const multiplayerRouter = Router()
 multiplayerRouter.use(requireAuth)
 
 /**
- * GET /api/v1/multiplayer/history
+ * Handler for GET /api/v1/multiplayer/history (and alias /api/v1/multiplayer/races/history)
  * Returns paginated multiplayer race history for the authenticated user.
  */
-multiplayerRouter.get('/history', async (req: Request, res: Response): Promise<void> => {
+async function handleGetMultiplayerHistory(req: Request, res: Response): Promise<void> {
   const userId = req.user!.id
   const limit = Math.min(50, Math.max(1, parseInt(req.query.limit as string, 10) || 10))
   const offset = Math.max(0, parseInt(req.query.offset as string, 10) || 0)
@@ -35,7 +35,13 @@ multiplayerRouter.get('/history', async (req: Request, res: Response): Promise<v
       error: 'Failed to retrieve race history',
     })
   }
-})
+}
+
+/**
+ * GET /api/v1/multiplayer/history and GET /api/v1/multiplayer/races/history
+ */
+multiplayerRouter.get('/history', handleGetMultiplayerHistory)
+multiplayerRouter.get('/races/history', handleGetMultiplayerHistory)
 
 /**
  * GET /api/v1/multiplayer/history/:raceId

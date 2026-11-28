@@ -1,0 +1,97 @@
+{
+  "test": "Phase 6.7 C1.2 — Real-Time Reconnection & Authoritative State Recovery",
+  "status": "PASSED",
+  "testConfiguration": {
+    "port": 3098,
+    "storageEngine": "postgresql",
+    "databaseEndpoint": "ep-withered-poetry-bd5383df-pooler.c-8.us-east-2.aws.neon.tech/neondb",
+    "gracePeriodMs": 30000,
+    "ackTimeoutMs": 8000
+  },
+  "timestamps": {
+    "testStartedAt": "2026-11-28T13:31:53.110Z",
+    "officialStartAt": "2026-11-28T13:32:03.725Z",
+    "disconnectAt": "2026-11-28T13:32:03.761Z",
+    "reconnectAt": "2026-11-28T13:32:14.050Z",
+    "completedAt": "2026-11-28T13:32:41.582Z"
+  },
+  "raceId": "fa88e9cb-1d90-49a3-a182-791023ca3edf",
+  "roomId": "49fae0d7-2a22-4618-b0b7-9fcaa1ce15dc",
+  "canonicalPassage": {
+    "title": "The Aerodynamics of Speed",
+    "characterCount": 309
+  },
+  "preDisconnectState": {
+    "participantId": "c7ca370a-550c-4f4c-9389-2e896ca45560",
+    "validatedCursorIndex": 20,
+    "lastAcknowledgedSeq": 22,
+    "correctInputs": 20,
+    "incorrectInputs": 1,
+    "corrections": 1,
+    "isStrictBlocked": false,
+    "accuracy": 90.9,
+    "progressNormalized": 0.065
+  },
+  "postReconnectState": {
+    "reconnectedAt": 1795872734050,
+    "disconnectedDurationSeconds": 10.29,
+    "previousSocketId": "Gej311DGNqSzulzQAAAB",
+    "newSocketId": "E3EgUkL9Vi8j3-2xAAAC",
+    "originalParticipantId": "c7ca370a-550c-4f4c-9389-2e896ca45560",
+    "recoveredParticipantId": "c7ca370a-550c-4f4c-9389-2e896ca45560",
+    "recoveredCursor": 20,
+    "recoveredAcknowledgedSeq": 22,
+    "isConnected": true,
+    "isDNF": false,
+    "participantCount": 2,
+    "officialStartAtPreserved": true
+  },
+  "inputSequenceRecovery": {
+    "duplicateSeqTested": 22,
+    "duplicateIgnoredIdempotently": true,
+    "strictBarrierRestored": true,
+    "postReconnectCursorAdvancedTo": 35
+  },
+  "graceTimerCancellation": {
+    "monitoredPastMs": 37821,
+    "racerBConnectedAfter30s": true,
+    "racerBDnfAfter30s": false,
+    "staleTimerCancelled": true
+  },
+  "finalRaceState": "completed",
+  "officialRankings": [
+    {
+      "rank": 1,
+      "userId": "c3430627-808d-4b43-b74f-29976928fe62",
+      "username": "r_host_qfzfo",
+      "validatedCharacters": 309,
+      "isFinished": true,
+      "isDNF": false,
+      "correctWpm": 101.8,
+      "accuracy": 100
+    },
+    {
+      "rank": 2,
+      "userId": "c7ca370a-550c-4f4c-9389-2e896ca45560",
+      "username": "r_guest_rl7rb",
+      "validatedCharacters": 309,
+      "isFinished": true,
+      "isDNF": false,
+      "correctWpm": 98.2,
+      "accuracy": 98.7
+    }
+  ],
+  "persistence": {
+    "status": "SAVED",
+    "retryCount": 0,
+    "persistedRaceCount": 1,
+    "persistedParticipantCount": 2,
+    "noDuplicateRecords": true,
+    "racerAIntegrity": "SERVER_VALIDATED",
+    "racerBIntegrity": "SERVER_VALIDATED",
+    "historyDetailVerified": true,
+    "historyListTotal": 1
+  },
+  "totalElapsedSeconds": 48.47,
+  "exitCode": 0
+}

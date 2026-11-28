@@ -283,10 +283,11 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     } satisfies ConnectionReadyPayload)
 
     // Reattach to existing room channel if player is currently in a room
-    const existingRoom = roomManager.getRoomForUser(user.id)
-    if (existingRoom) {
-      socket.join(`room:${existingRoom.id}`)
-      socket.emit('room:snapshot', existingRoom)
+    const reconnectedRoom = roomManager.handleSocketReconnect(user.id, socket.id)
+    if (reconnectedRoom) {
+      socket.join(`room:${reconnectedRoom.id}`)
+      socket.emit('room:snapshot', reconnectedRoom)
+      broadcastRoomSnapshot(reconnectedRoom)
     }
 
     const racePersistenceService = new RacePersistenceService(db)
@@ -669,8 +670,8 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
     })
 
-    // race:input
-    socket.on('race:input', (rawPayload: unknown, ack?: (res: { success: boolean; data?: { acceptedSeq: number; isFinished: boolean }; error?: unknown }) => void) => {
+    // race:input and race:inputBatch alias
+    const handleRaceInput = (rawPayload: unknown, ack?: (res: { success: boolean; data?: unknown; error?: unknown }) => void) => {
       connectionManager.touch(socket.id)
       const parsed = raceInputBatchSchema.safeParse(rawPayload)
       if (!parsed.success) {
@@ -701,6 +702,18 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         validatedCursorIndex: result.data.snapshot.players.find(p => p.id === user.id)?.validatedCursorIndex ?? 0,
         isStrictBlocked: result.data.snapshot.players.find(p => p.id === user.id)?.isStrictBlocked ?? false,
       })
+
+      if (typeof ack === 'function') {
+        ack({
+          success: true,
+          data: {
+            acceptedSeq: result.data.acceptedSeq,
+            isFinished: result.data.isFinished,
+            allFinished: result.data.allFinished,
+            snapshot: result.data.snapshot,
+          },
+        })
+      }
 
       // Broadcast updated snapshot to all competitors
       broadcastRaceSnapshot(result.data.snapshot)
@@ -746,17 +759,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
           })
         }
       }
+    }
 
-      if (typeof ack === 'function') {
-        ack({
-          success: true,
-          data: {
-            acceptedSeq: result.data.acceptedSeq,
-            isFinished: result.data.isFinished,
-          },
-        })
-      }
-    })
+    socket.on('race:input', handleRaceInput)
+    socket.on('race:inputBatch', handleRaceInput)
 
     // race:requestSnapshot
     socket.on('race:requestSnapshot', (rawPayload: unknown, ack?: (res: { success: boolean; data?: RaceSnapshot }) => void) => {

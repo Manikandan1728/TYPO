@@ -117,18 +117,90 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - 193 total passing automated tests (136 frontend + 57 backend)
 - Multi-client Playwright verification capturing 5 new screenshots (32–36)
 
-## Phase 6.2 — Multiplayer Rooms & Matchmaking 🔜
+## Phase 6.2 — Private Multiplayer Rooms & Lobby ✅
 
-- Socket.IO real-time multiplayer race synchronization
-- Private race rooms with custom invite codes (`#WP-XXXX`)
-- Synchronized countdowns and real-time racer position broadcast
-- Server-authoritative keystroke verification and anti-cheat validation
-- Reconnection handling and live lobby presence
-- Real-time in-lobby chat and podium ceremonies
+- Authoritative in-memory `RoomManager` service with clean lifecycle states (`waiting`, `ready`, `closed`)
+- Collision-resistant 6-character room codes (excluding ambiguous glyphs: 0, O, 1, I, L)
+- Dynamic race configuration (passage length, bot difficulty, vehicle selection) with automatic readiness reset
+- Disconnect grace period (30s) and deterministic host migration based on join timestamp
+- Privacy blocking enforcement and direct room invitation links (`/multiplayer?join=CODE`)
+- 210 automated tests (141 frontend + 69 backend) and 11 multi-client Playwright screenshots (37–47)
 
-## Future
+## Phase 6.3 — Authoritative Multiplayer Race Engine ✅
 
-- TanStack Query integration
-- Performance analytics dashboard
-- Mobile-optimised experience
-- Accessibility audit (WCAG 2.1 AA)
+- Authoritative server-side `RaceManager` and pure `raceEngine`
+- Server-selected passages from 105 curated passages shared across all participants
+- 3-second synchronized countdown with input lock
+- Monotonic sequence input operations (`seq`), burst rate-limiting, strict error barrier and backspace unblocking
+- Server-authoritative Gross/Correct/Net WPM, accuracy, and rank calculations
+- Optimistic client prediction with server reconciliation and 10 Hz authoritative snapshot broadcasts
+- Grand Prix podium finish results, rematch lobby reset transitions
+- 222 automated tests (147 frontend + 75 backend) and 11 multi-client screenshots (48–58)
+
+## Phase 6.4 — Immersive Real-Time Multiplayer 3D Racing ✅
+
+- Real-time Three.js / React Three Fiber multiplayer racing engine
+- Bounded Hermite snapshot interpolation buffer (`SnapshotInterpolationBuffer`) with 100ms render delay and strict finish-line barrier
+- Multi-vehicle 3D roster with 6 procedural liveries and real-time nameplates
+- 4-camera rig (Chase, Cockpit/Isometric, Cinematic, Overhead)
+- Cosmetic exhaust flames, sparks, smoke, and procedural Web Audio synthesizer
+- 4 graphics quality tiers + Auto mode, with instantaneous 2D SVG fallback switch preserving race state
+- 234 automated tests (159 frontend + 75 backend) and 15 multi-client screenshots (59–73)
+
+## Phase 6.5 — Friend Invitations, Social Presence & Public Matchmaking ✅
+
+- Real-time user presence tracking with privacy and DND preferences
+- 60s direct race invitation lifecycle with in-app notification toasts and 50-item bounded notification center
+- Casual skill estimation based on median verified correct WPM
+- Progressive skill-widening matchmaking policy (±15 to ±60 WPM)
+- 15s synchronized match acceptance offer workflow and automatic room creation
+- 244 automated tests (164 frontend + 80 backend) and 15 multi-client screenshots (74–88)
+
+## Phase 6.6 — Network Resilience, Durable Race Persistence & Competitive Integrity ✅
+
+- Transactional schema with `MultiplayerRace` and `MultiplayerRaceParticipant` in Neon PostgreSQL via Prisma
+- Idempotent writes with unique constraint guarantees and bounded retry backoff (3 attempts with jitter)
+- Input acknowledgement protocol (`race:inputAck`) with sequence reconciliation
+- 30s disconnect grace period with automatic DNF handling
+- Single active-tab socket ownership lock
+- Conservative anti-cheat plausibility bounds (>350 WPM bounds rejected, `SERVER_VALIDATED` classification)
+- Authenticated paginated race history API and UI with Grand Prix telemetry detail modal
+- 254 automated tests (167 frontend + 87 backend against live Neon PostgreSQL) and 14 multi-client screenshots (89–102)
+
+## Phase 6.7 — Final Multiplayer Verification, Performance & Release Hardening 🔄
+
+- Requirement-to-evidence traceability matrix for Phases 6.1–6.6
+- Resolution and audit of previous report discrepancies
+- Portable, hardened verification harness with bounded timeouts and reliable process teardown
+- Deep verification of race authority, input reconciliation, and multi-tab ownership
+- Concurrency and transaction integrity testing on Neon PostgreSQL
+- Actual process restart, reconnect grace period (real 30s wall-clock), and controlled network impairment benchmarks
+- Graphics performance benchmarks (FPS, frame times, quality tiers) and server load testing (10, 30, 60 clients)
+- Memory leak and resource cleanup verification
+- Comprehensive regression testing: Writing Studio (AI/NLP), Solo Typing, Accounts & Social
+- Accessibility audit, bundle size analysis, operational health verification
+- Release documentation and artifact generation
+
+## Phase 7 — Garage, Vehicle Customization and Gamification 🔜
+
+- Vehicle customization (paint finishes, decals, wheels, engine sounds, neon underglow)
+- Driver cosmetics and title badges
+- Progression system, achievements, and non-monetized unlock economy
+
+## Phase 8 — Performance Lab, Analytics and Leaderboards 🔜
+
+- Competitive Elo rating engine with seasonal resets and placement matches
+- Global, regional, and friends leaderboards
+- In-depth typing telemetry analytics, typing weakness diagnostic lab
+- Advanced anti-cheat heuristics and machine-learning anomaly detection
+
+## Phase 9 — Production Readiness 🔜
+
+- High-availability clustering and Redis adapter for multi-node Socket.IO
+- Edge CDN caching, automated database backup runbooks, disaster recovery
+- Security penetration testing and final compliance audit
+
+## Phase 10 — Deployment 🔜
+
+- Production deployment to cloud infrastructure
+- Monitoring, tracing, alerting, and automated canary deployments

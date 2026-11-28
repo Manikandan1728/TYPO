@@ -165,5 +165,94 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
       'sock-guest-reconnected',
     )
     expect(inputRes.success).toBe(true)
+
+    // Stale old socket cannot modify active participant after reconnect
+    const staleRes = raceManager.processInputBatch(
+      startRes.data.raceId,
+      'user-guest',
+      [{ sequenceNumber: 1, opType: 'char', character: 'b' }],
+      Date.now(),
+      'sock-guest-1',
+    )
+    expect(staleRes.success).toBe(false)
+    if (!staleRes.success) {
+      expect(staleRes.error.code).toBe('SECONDARY_TAB_BLOCKED')
+    }
+  })
+
+  it('4. preserves strict error barrier across reconnect and blocks unauthorized second tab', () => {
+    const startRes = raceManager.startRace(mockRoom, 'user-host')
+    expect(startRes.success).toBe(true)
+    vi.advanceTimersByTime(3100)
+
+    const passage = raceManager.getPassageForRace(startRes.data.raceId)!
+    const wrongChar = passage.text[0] === 'x' ? 'y' : 'x'
+
+    // Trigger strict error barrier
+    const errRes = raceManager.processInputBatch(
+      startRes.data.raceId,
+      'user-guest',
+      [{ sequenceNumber: 1, opType: 'char', character: wrongChar }],
+      Date.now(),
+      'sock-guest-1',
+    )
+    expect(errRes.success).toBe(true)
+    if (errRes.success) {
+      const p = errRes.data.snapshot.players.find((pl) => pl.id === 'user-guest')!
+      expect(p.isStrictBlocked).toBe(true)
+      expect(p.validatedCursorIndex).toBe(0)
+    }
+
+    // Disconnect and reconnect while barrier is active
+    raceManager.handlePlayerDisconnect('user-guest')
+    vi.advanceTimersByTime(5000)
+    const reconSnap = raceManager.handlePlayerReconnect('user-guest', 'sock-guest-2')
+    expect(reconSnap?.players.find((pl) => pl.id === 'user-guest')?.isStrictBlocked).toBe(true)
+
+    // Unauthorized second tab cannot steal active race ownership
+    const thiefRes = raceManager.processInputBatch(
+      startRes.data.raceId,
+      'user-guest',
+      [{ sequenceNumber: 2, opType: 'backspace' }],
+      Date.now(),
+      'sock-guest-unauthorized-tab',
+    )
+    expect(thiefRes.success).toBe(false)
+    if (!thiefRes.success) {
+      expect(thiefRes.error.code).toBe('SECONDARY_TAB_BLOCKED')
+    }
+
+    // Correct char while still blocked does not advance
+    const blockedCharRes = raceManager.processInputBatch(
+      startRes.data.raceId,
+      'user-guest',
+      [{ sequenceNumber: 2, opType: 'char', character: passage.text[0] }],
+      Date.now(),
+      'sock-guest-2',
+    )
+    expect(blockedCharRes.success).toBe(true)
+    if (blockedCharRes.success) {
+      const p = blockedCharRes.data.snapshot.players.find((pl) => pl.id === 'user-guest')!
+      expect(p.isStrictBlocked).toBe(true)
+      expect(p.validatedCursorIndex).toBe(0)
+    }
+
+    // Backspace clears barrier, then valid char advances
+    const clearAndAdvance = raceManager.processInputBatch(
+      startRes.data.raceId,
+      'user-guest',
+      [
+        { sequenceNumber: 3, opType: 'backspace' },
+        { sequenceNumber: 4, opType: 'char', character: passage.text[0] },
+      ],
+      Date.now(),
+      'sock-guest-2',
+    )
+    expect(clearAndAdvance.success).toBe(true)
+    if (clearAndAdvance.success) {
+      const p = clearAndAdvance.data.snapshot.players.find((pl) => pl.id === 'user-guest')!
+      expect(p.isStrictBlocked).toBe(false)
+      expect(p.validatedCursorIndex).toBe(1)
+    }
   })
 })

@@ -574,6 +574,27 @@ export class RaceManager {
     }
     this.roomToRaceId.delete(roomId)
   }
+
+  /**
+   * Cleans up all active race resources, clears timers, and resets race registries.
+   */
+  shutdown(): void {
+    for (const race of this.racesById.values()) {
+      if (race.countdownTimer) clearTimeout(race.countdownTimer)
+      if (race.deadlineTimer) clearTimeout(race.deadlineTimer)
+      if (race.broadcastTimer) clearInterval(race.broadcastTimer)
+      for (const timer of race.disconnectTimers.values()) {
+        clearTimeout(timer)
+      }
+      race.disconnectTimers.clear()
+      if (race.state === 'countdown' || race.state === 'racing') {
+        race.state = 'cancelled'
+      }
+    }
+    this.racesById.clear()
+    this.roomToRaceId.clear()
+    this.userToRaceId.clear()
+  }
 }
 
 export const raceManager = new RaceManager()

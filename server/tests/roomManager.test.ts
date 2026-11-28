@@ -175,4 +175,39 @@ describe('RoomManager Domain Model & Concurrency Suite', () => {
       expect(rejoinRes.error.code).toBe('USER_BLOCKED')
     }
   })
+
+  it('9. handleSocketReconnect restores connection, updates socket, and cancels 30s eviction timer', async () => {
+    const { vi } = await import('vitest')
+    vi.useFakeTimers()
+    try {
+      const host = { id: 'usr_host', username: 'host_racer', displayName: 'Host Racer', avatar: 'apex-predator' }
+      const p2 = { id: 'usr_p2', username: 'racer_two', displayName: 'Racer Two', avatar: 'cyber-sport' }
+      const createRes = roomManager.createRoom(host, 'sock_host', { maxPlayers: 4, category: 'general', length: 'medium', difficulty: 'medium', vehicleId: 'apex-gt' })
+      const code = (createRes as any).data.code
+      roomManager.joinRoom(p2, 'sock_p2_old', code, 'phantom-r')
+
+      let graceExpired = false
+      const discSnap = roomManager.handleSocketDisconnect('sock_p2_old', 'usr_p2', () => {
+        graceExpired = true
+      })
+      expect(discSnap).not.toBeNull()
+      expect(discSnap!.members.find((m) => m.id === 'usr_p2')?.isConnected).toBe(false)
+
+      vi.advanceTimersByTime(10000)
+
+      const reconSnap = roomManager.handleSocketReconnect('usr_p2', 'sock_p2_new')
+      expect(reconSnap).not.toBeNull()
+      expect(reconSnap!.members.find((m) => m.id === 'usr_p2')?.isConnected).toBe(true)
+
+      // Advance past original 30s deadline
+      vi.advanceTimersByTime(25000)
+      expect(graceExpired).toBe(false)
+
+      const currentRoom = roomManager.getRoomForUser('usr_p2')
+      expect(currentRoom).not.toBeNull()
+      expect(currentRoom!.members.find((m) => m.id === 'usr_p2')?.isConnected).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

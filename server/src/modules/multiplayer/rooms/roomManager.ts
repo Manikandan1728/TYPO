@@ -520,6 +520,33 @@ export class RoomManager {
   }
 
   /**
+   * Reattaches a reconnected socket to its existing room and cancels any pending eviction timer.
+   */
+  handleSocketReconnect(userId: string, newSocketId: string): RoomSnapshot | null {
+    const roomId = this.userToRoomId.get(userId)
+    if (!roomId) return null
+    const room = this.roomsById.get(roomId)
+    if (!room || room.state === 'closed') return null
+
+    const member = room.members.get(userId)
+    if (!member) return null
+
+    if (room.reconnectTimers.has(userId)) {
+      clearTimeout(room.reconnectTimers.get(userId)!)
+      room.reconnectTimers.delete(userId)
+    }
+
+    member.primarySocketId = newSocketId
+    member.isConnected = true
+    member.disconnectedAt = null
+    room.version++
+    room.updatedAt = Date.now()
+    this.recalculateRoomState(room)
+
+    return this.toSnapshot(room)
+  }
+
+  /**
    * Explicitly closes a room and evicts all remaining members.
    */
   closeRoom(roomId: string): boolean {
