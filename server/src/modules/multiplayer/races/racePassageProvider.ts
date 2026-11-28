@@ -196,10 +196,15 @@ export class RacePassageProvider {
     const pool = nonRepeated.length > 0 ? nonRepeated : candidates
 
     const index = Math.floor(Math.random() * pool.length)
-    return pool[index]
+    const selected = pool[index]
+    return {
+      ...selected,
+      characterCount: selected.text.length,
+    }
   }
 
   static getPassageById(id: string): AuthoritativePassage | undefined {
-    return AUTHORITATIVE_PASSAGES.find((p) => p.id === id)
+    const p = AUTHORITATIVE_PASSAGES.find((item) => item.id === id)
+    return p ? { ...p, characterCount: p.text.length } : undefined
   }
 }

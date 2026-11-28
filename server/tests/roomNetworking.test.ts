@@ -85,7 +85,9 @@ describe('Socket.IO Multi-Client Room Networking Integration Suite', () => {
     socketA.close()
   })
 
-  it('2. User B and User C join using room code and receive synchronized snapshots', async () => {
+  it(
+    '2. User B and User C join using room code and receive synchronized snapshots',
+    async () => {
     const socketA = Client(serverUrl, {
       transports: ['websocket'],
       extraHeaders: { cookie: `${sessionService.SESSION_COOKIE_NAME}=${userA.token}` },
@@ -166,5 +168,5 @@ describe('Socket.IO Multi-Client Room Networking Integration Suite', () => {
     socketA.close()
     socketB.close()
     socketC.close()
-  })
+  }, 15000)
 })

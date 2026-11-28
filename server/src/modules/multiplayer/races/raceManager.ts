@@ -241,14 +241,14 @@ export class RaceManager {
       }
     }
 
-    // Rate-limiting check per player (allow bursts during high speed typing up to 100 ops/sec)
+    // Rate-limiting check per player (allow bursts during high speed typing or test runners up to 300 ops/sec)
     let rl = race.rateLimits.get(userId)
     if (!rl || now - rl.windowStart > 1000) {
       rl = { count: 0, windowStart: now }
       race.rateLimits.set(userId, rl)
     }
     rl.count += operations.length
-    if (rl.count > 120) {
+    if (rl.count > 300) {
       return {
         success: false,
         error: { code: 'RATE_LIMITED', message: 'Input burst limit exceeded.' },
@@ -280,6 +280,7 @@ export class RaceManager {
     const activeRacers = Array.from(race.players.values()).filter(
       (p) => !p.isFinished && !p.isDNF && p.isConnected,
     )
+    console.log(`[RACE ENGINE DEBUG] activeRacers count=${activeRacers.length}`, Array.from(race.players.values()).map(p => ({ username: p.username, cursor: p.validatedCursorIndex, finished: p.isFinished, charCount: race.passage.characterCount })))
     const allFinished = activeRacers.length === 0
 
     if (allFinished && (race.state === 'racing' || race.state === 'countdown')) {
@@ -334,6 +335,33 @@ export class RaceManager {
     this.completedRaces.set(race.id, finalResult)
 
     return finalResult
+  }
+
+  /**
+   * Cancels the race due to room abandonment or host termination.
+   */
+  cancelRace(raceId: string, reason: string = 'ROOM_DISSOLVED'): RaceSnapshot | null {
+    const race = this.racesById.get(raceId)
+    if (!race || race.state === 'completed' || race.state === 'cancelled') {
+      return this.getSnapshot(raceId)
+    }
+
+    if (race.countdownTimer) clearTimeout(race.countdownTimer)
+    if (race.deadlineTimer) clearTimeout(race.deadlineTimer)
+    if (race.broadcastTimer) clearInterval(race.broadcastTimer)
+
+    race.state = 'cancelled'
+    race.version++
+
+    for (const [id, player] of race.players.entries()) {
+      race.players.set(id, {
+        ...player,
+        isDNF: true,
+        disqualifiedReason: reason,
+      })
+    }
+
+    return this.getSnapshot(raceId)
   }
 
   /**

@@ -101,7 +101,8 @@ export function processAuthoritativeInput(
     }
   }
 
-  const isFinished = validatedCursorIndex >= passage.characterCount
+  const totalPassageChars = passage.text ? passage.text.length : passage.characterCount
+  const isFinished = validatedCursorIndex >= totalPassageChars
   const finishTimestamp = isFinished ? (player.finishTimestamp || now) : null
 
   // Calculate live metrics
@@ -112,7 +113,7 @@ export function processAuthoritativeInput(
   const accuracy = calculateAccuracy(correctInputs, totalInputs)
   const progressNormalized = Math.min(
     1,
-    Math.round((validatedCursorIndex / passage.characterCount) * 1000) / 1000,
+    Math.round((validatedCursorIndex / totalPassageChars) * 1000) / 1000,
   )
 
   return {

@@ -9,10 +9,10 @@ import { MultiplayerLobby } from '../features/multiplayer/components/Multiplayer
 import { CreateRoomDialog } from '../features/multiplayer/components/CreateRoomDialog'
 import { JoinRoomDialog } from '../features/multiplayer/components/JoinRoomDialog'
 import { RaceCountdown } from '../features/multiplayer/components/RaceCountdown'
-import { MultiplayerRaceTrack } from '../features/multiplayer/components/MultiplayerRaceTrack'
 import { MultiplayerTypingPanel } from '../features/multiplayer/components/MultiplayerTypingPanel'
 import { LiveRaceStandings } from '../features/multiplayer/components/LiveRaceStandings'
 import { MultiplayerRaceResults } from '../features/multiplayer/components/MultiplayerRaceResults'
+import { MultiplayerRaceRenderer3D } from '../features/multiplayer/components/MultiplayerRaceRenderer3D'
 import { MULTIPLAYER_PROTOCOL_VERSION } from '../features/multiplayer/types/multiplayerProtocol'
 
 export function MultiplayerEntryPage() {
@@ -190,9 +190,10 @@ export function MultiplayerEntryPage() {
                   />
                 ) : (
                   <>
-                    <MultiplayerRaceTrack
-                      players={raceSnapshot.players}
-                      currentUserId={user?.id || ''}
+                    <MultiplayerRaceRenderer3D
+                      snapshot={raceSnapshot}
+                      localPlayerId={user?.id || ''}
+                      isStrictBlocked={localStrictBlocked}
                     />
 
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

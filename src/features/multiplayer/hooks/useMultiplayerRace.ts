@@ -17,22 +17,29 @@ export function useMultiplayerRace(currentUserId: string) {
   const [isCompleted, setIsCompleted] = useState(false)
   const [raceError, setRaceError] = useState<string | null>(null)
 
-  // Local client prediction state
+  // Local client prediction state with refs to prevent stale closure and listener thrashing
   const [localInputIndex, setLocalInputIndex] = useState(0)
   const [localStrictBlocked, setLocalStrictBlocked] = useState(false)
+  const localInputIndexRef = useRef(0)
+  const localStrictBlockedRef = useRef(false)
   const nextSeqNum = useRef(0)
   const inputQueue = useRef<RaceInputOp[]>([])
+  const pendingUnackedOps = useRef<Map<number, RaceInputOp>>(new Map())
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const maxFlushIntervalTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     const unsubCountdown = socketClientService.subscribeRaceCountdown((data) => {
       setSnapshot(data.snapshot)
       setPassage(data.passage)
       setIsCompleted(false)
+      localInputIndexRef.current = 0
+      localStrictBlockedRef.current = false
       setLocalInputIndex(0)
       setLocalStrictBlocked(false)
       nextSeqNum.current = 0
       inputQueue.current = []
+      pendingUnackedOps.current.clear()
     })
 
     const unsubSnapshot = socketClientService.subscribeRaceSnapshot((newSnap) => {
@@ -40,12 +47,22 @@ export function useMultiplayerRace(currentUserId: string) {
       if (newSnap.state === 'completed') {
         setIsCompleted(true)
       }
+
       // Reconcile client prediction with authoritative cursor
       const me = newSnap.players.find((p) => p.id === currentUserId)
       if (me) {
-        // If server authoritative cursor is ahead or blocked state differs, align local state
-        setLocalInputIndex((prev) => Math.max(prev, me.validatedCursorIndex))
-        setLocalStrictBlocked(me.isStrictBlocked)
+        if (me.isStrictBlocked) {
+          // Reconcile cursor back to server validated cursor on strict error
+          localInputIndexRef.current = me.validatedCursorIndex
+          setLocalInputIndex(me.validatedCursorIndex)
+          localStrictBlockedRef.current = true
+          setLocalStrictBlocked(true)
+        } else {
+          localInputIndexRef.current = Math.max(localInputIndexRef.current, me.validatedCursorIndex)
+          setLocalInputIndex(localInputIndexRef.current)
+          localStrictBlockedRef.current = false
+          setLocalStrictBlocked(false)
+        }
       }
     })
 
@@ -57,8 +74,11 @@ export function useMultiplayerRace(currentUserId: string) {
       setSnapshot(null)
       setPassage(null)
       setIsCompleted(false)
+      localInputIndexRef.current = 0
+      localStrictBlockedRef.current = false
       setLocalInputIndex(0)
       setLocalStrictBlocked(false)
+      pendingUnackedOps.current.clear()
     })
 
     return () => {
@@ -66,11 +86,22 @@ export function useMultiplayerRace(currentUserId: string) {
       unsubSnapshot()
       unsubCompleted()
       unsubRematch()
+      if (flushTimer.current) clearTimeout(flushTimer.current)
+      if (maxFlushIntervalTimer.current) clearTimeout(maxFlushIntervalTimer.current)
     }
   }, [currentUserId])
 
-  // Periodic flush of batched inputs (50ms interval)
+  // Periodic flush of batched inputs (50ms interval or debounced 20ms)
   const flushInputs = useCallback(async () => {
+    if (flushTimer.current) {
+      clearTimeout(flushTimer.current)
+      flushTimer.current = null
+    }
+    if (maxFlushIntervalTimer.current) {
+      clearTimeout(maxFlushIntervalTimer.current)
+      maxFlushIntervalTimer.current = null
+    }
+
     if (!snapshot || inputQueue.current.length === 0) return
 
     const opsToSend = [...inputQueue.current]
@@ -95,7 +126,8 @@ export function useMultiplayerRace(currentUserId: string) {
 
       if (key === 'Backspace') {
         // Optimistic backspace
-        if (localStrictBlocked) {
+        if (localStrictBlockedRef.current) {
+          localStrictBlockedRef.current = false
           setLocalStrictBlocked(false)
         }
         inputQueue.current.push({
@@ -104,7 +136,7 @@ export function useMultiplayerRace(currentUserId: string) {
           clientTimestamp: Date.now(),
         })
       } else if (key.length === 1) {
-        if (localStrictBlocked) {
+        if (localStrictBlockedRef.current) {
           // Blocked, typing character counts as mistake
           inputQueue.current.push({
             sequenceNumber: seq,
@@ -113,12 +145,14 @@ export function useMultiplayerRace(currentUserId: string) {
             clientTimestamp: Date.now(),
           })
         } else {
-          const expectedChar = passage.text[localInputIndex]
+          const expectedChar = passage.text[localInputIndexRef.current]
           if (key === expectedChar) {
             // Correct character optimistic advance
-            setLocalInputIndex((prev) => prev + 1)
+            localInputIndexRef.current++
+            setLocalInputIndex(localInputIndexRef.current)
           } else {
             // Mistake optimistic block
+            localStrictBlockedRef.current = true
             setLocalStrictBlocked(true)
           }
 
@@ -131,16 +165,21 @@ export function useMultiplayerRace(currentUserId: string) {
         }
       }
 
-      // Schedule debounced flush immediately or within 20ms
+      // Schedule debounced flush within 20ms, with absolute maximum delay of 50ms to prevent starvation
+      if (!maxFlushIntervalTimer.current) {
+        maxFlushIntervalTimer.current = setTimeout(() => {
+          flushInputs()
+        }, 50)
+      }
+
       if (flushTimer.current) {
         clearTimeout(flushTimer.current)
       }
       flushTimer.current = setTimeout(() => {
-        flushTimer.current = null
         flushInputs()
       }, 20)
     },
-    [snapshot, passage, currentUserId, localStrictBlocked, localInputIndex, flushInputs],
+    [snapshot, passage, currentUserId, flushInputs],
   )
 
   const startRace = useCallback(async (roomId: string) => {

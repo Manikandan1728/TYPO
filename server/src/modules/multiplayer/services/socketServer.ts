@@ -538,6 +538,11 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       if (result.success && result.data.snapshot) {
         broadcastRoomSnapshot(result.data.snapshot)
       } else if (result.success && result.data.closed) {
+        const race = raceManager.getRaceByRoomId(currentRoom.id)
+        if (race) {
+          const cancelledSnap = raceManager.cancelRace(race.id, 'HOST_LEFT_ROOM')
+          if (cancelledSnap) broadcastRaceSnapshot(cancelledSnap)
+        }
         io.to(`room:${currentRoom.id}`).emit('room:closed', { message: 'Room was closed.' })
       }
 
