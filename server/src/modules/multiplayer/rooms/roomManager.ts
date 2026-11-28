@@ -116,6 +116,84 @@ export class RoomManager {
   }
 
   /**
+   * Creates an automated matchmade room with all accepted participants pre-populated.
+   */
+  createMatchmadeRoom(
+    participants: { id: string; username: string; displayName: string; avatar: string; socketId: string }[],
+    settings: RaceSettings,
+  ): RoomManagerResult<RoomSnapshot> {
+    if (participants.length < 2) {
+      return {
+        success: false,
+        error: { code: 'INSUFFICIENT_PLAYERS', message: 'At least 2 players are required for a matchmade room.' },
+      }
+    }
+
+    const host = participants[0]
+    let code = generateRoomCode()
+    while (this.roomsByCode.has(code)) {
+      code = generateRoomCode()
+    }
+    const roomId = crypto.randomUUID()
+    const now = Date.now()
+
+    const members = new Map<string, InternalRoomMember>()
+    const defaultLiveries: VehicleAvatarId[] = [
+      'apex-gt',
+      'phantom-r',
+      'vortex-turbo',
+      'spectre-s',
+      'cyber-sport',
+      'midnight-racer',
+    ]
+
+    participants.forEach((p, index) => {
+      members.set(p.id, {
+        id: p.id,
+        username: p.username,
+        displayName: p.displayName,
+        avatar: p.avatar,
+        vehicleId: defaultLiveries[index % defaultLiveries.length],
+        isReady: false,
+        isConnected: true,
+        isHost: index === 0,
+        joinedAt: now + index,
+        primarySocketId: p.socketId,
+        disconnectedAt: null,
+      })
+    })
+
+    const room: InternalRoom = {
+      id: roomId,
+      code,
+      name: `Grand Prix Match #${code}`,
+      hostId: host.id,
+      state: 'waiting',
+      version: 1,
+      settings: { ...settings, maxPlayers: Math.max(participants.length, settings.maxPlayers) },
+      members,
+      kickedUserIds: new Set(),
+      createdAt: now,
+      updatedAt: now,
+      reconnectTimers: new Map(),
+      idleTimer: null,
+    }
+
+    this.roomsById.set(roomId, room)
+    this.roomsByCode.set(code, room)
+    for (const p of participants) {
+      this.userToRoomId.set(p.id, roomId)
+    }
+
+    this.resetIdleTimer(room)
+
+    return {
+      success: true,
+      data: this.toSnapshot(room),
+    }
+  }
+
+  /**
    * Joins an existing room using normalized room code.
    */
   joinRoom(

@@ -23,10 +23,25 @@ export function useMultiplayerRoom() {
       setRoomError(`Removed from room: ${reason}`)
     })
 
+    // Listen to matchmaking:matched to transition into matchmade room
+    const rawSocket = socketClientService.getRawSocket()
+    const onMatchmade = (data: { room: RoomSnapshot }) => {
+      if (data && data.room) {
+        setSnapshot({ ...data.room })
+        setRoomError(null)
+      }
+    }
+    if (rawSocket) {
+      rawSocket.on('matchmaking:matched', onMatchmade)
+    }
+
     return () => {
       unsubSnapshot()
       unsubClosed()
       unsubRemoved()
+      if (rawSocket) {
+        rawSocket.off('matchmaking:matched', onMatchmade)
+      }
     }
   }, [])
 

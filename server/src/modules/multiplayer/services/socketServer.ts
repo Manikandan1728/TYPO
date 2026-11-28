@@ -1,11 +1,24 @@
 import type { Server as HttpServer } from 'http'
 import { Server as SocketIOServer, type Socket } from 'socket.io'
 import { parse as parseCookie } from 'cookie'
+import { z } from 'zod'
 import { db } from '../../../db/databaseStore.js'
 import { sessionService } from '../../auth/services/sessionService.js'
 import { connectionManager } from './connectionManager.js'
 import { roomManager } from '../rooms/roomManager.js'
 import { raceManager } from '../races/raceManager.js'
+import { presenceManager } from '../social/presenceManager.js'
+import { raceInvitationManager } from '../social/raceInvitationManager.js'
+import { notificationManager } from '../social/notificationManager.js'
+import { MatchmakingManager } from '../matchmaking/matchmakingManager.js'
+import { SkillEstimator } from '../matchmaking/skillEstimator.js'
+import {
+  presenceUpdateActivitySchema,
+  invitationSendSchema,
+  matchmakingJoinSchema,
+  matchmakingRespondOfferSchema,
+  notificationMarkReadSchema,
+} from '../types/multiplayerProtocol.js'
 import {
   raceStartSchema,
   raceInputBatchSchema,
@@ -74,6 +87,36 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
   const _broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
     io.to(`room:${snapshot.id}`).emit('room:snapshot', snapshot)
   }
+
+  const skillEstimator = new SkillEstimator(db)
+  const matchmakingManager = new MatchmakingManager(db)
+
+  const evaluateMatchmakingQueue = async () => {
+    try {
+      const candidateGroups = await matchmakingManager.findMatchCandidates()
+      for (const group of candidateGroups) {
+        const offer = matchmakingManager.createMatchOffer(group, (expiredOfferId, expiredOffer) => {
+          for (const p of expiredOffer.participants.values()) {
+            io.to(`user:${p.userId}`).emit('matchmaking:cancelled', { reason: 'OFFER_EXPIRED' })
+          }
+          matchmakingManager.dissolveOffer(expiredOfferId)
+        })
+
+        // Broadcast offer to each participant
+        for (const candidate of group) {
+          io.to(`user:${candidate.userId}`).emit('matchmaking:offer', offer)
+        }
+      }
+    } catch {
+      // safe no-op on transient errors
+    }
+  }
+
+  // Periodic matchmaking evaluation loop
+  const matchmakingInterval = setInterval(evaluateMatchmakingQueue, 3000)
+  io.engine.on('close', () => {
+    clearInterval(matchmakingInterval)
+  })
 
   // ── Authentication Handshake Middleware ─────────────────────────────────────
   io.use(async (socket: Socket, next) => {
@@ -216,6 +259,9 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       lastActivityAt: Date.now(),
       protocolVersion,
     })
+
+    // Join personal user room for direct invites, notifications, and matchmaking offers
+    socket.join(`user:${user.id}`)
 
     // Broadcast helpers
     const broadcastRoomSnapshot = (snapshot: RoomSnapshot) => {
@@ -732,6 +778,330 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       if (updatedRaceSnapshot) {
         broadcastRaceSnapshot(updatedRaceSnapshot)
       }
+
+      // Handle matchmaking cancel if disconnected
+      matchmakingManager.cancelQueue(user.id)
+
+      // Broadcast offline presence if no active sockets left
+      if (!connectionManager.isUserConnected(user.id)) {
+        const presence = presenceManager.getEffectivePresence(user.id, false)
+        if (presence) {
+          io.emit('presence:changed', presence)
+        }
+      }
+    })
+
+    // ── Presence Events ───────────────────────────────────────────────────────
+    socket.on('presence:updateActivity', (rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = presenceUpdateActivitySchema.safeParse(rawPayload)
+      if (parsed.success) {
+        presenceManager.setReportedActivity(user.id, parsed.data.state, parsed.data.customLabel)
+        const inRoom = roomManager.getRoomForUser(user.id)
+        const inRace = raceManager.getRaceForUser(user.id)
+        const roomState = inRace && inRace.state === 'racing' ? 'racing' : inRoom ? 'lobby' : null
+        const presence = presenceManager.getEffectivePresence(user.id, true, roomState)
+        if (presence) {
+          io.emit('presence:changed', presence)
+        }
+      }
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    socket.on('presence:requestFriends', async (_raw: unknown, ack?: (res: { success: boolean; data?: unknown[] }) => void) => {
+      connectionManager.touch(socket.id)
+      try {
+        const friends = await db.listFriends(user.id)
+        const list: unknown[] = []
+        for (const f of friends) {
+          const isBlocked = await db.isBlocked(user.id, f.userId) || await db.isBlocked(f.userId, user.id)
+          if (isBlocked) continue
+
+          const isConn = connectionManager.isUserConnected(f.userId)
+          const inRoom = roomManager.getRoomForUser(f.userId)
+          const inRace = raceManager.getRaceForUser(f.userId)
+          const roomState = inRace && inRace.state === 'racing' ? 'racing' : inRoom ? 'lobby' : null
+          const p = presenceManager.getEffectivePresence(f.userId, isConn, roomState)
+          if (p) {
+            list.push(p)
+          } else {
+            list.push({
+              userId: f.userId,
+              username: f.username,
+              displayName: f.displayName,
+              avatar: f.avatar,
+              state: 'offline',
+              lastSeenAt: Date.now(),
+            })
+          }
+        }
+        if (typeof ack === 'function') ack({ success: true, data: list })
+      } catch {
+        if (typeof ack === 'function') ack({ success: false })
+      }
+    })
+
+    // ── Race Invitation Events ──────────────────────────────────────────────
+    socket.on('invitation:send', async (rawPayload: unknown, ack?: (res: { success: boolean; data?: unknown; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = invitationSendSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'INVALID_PAYLOAD', message: 'Invalid payload' } })
+        return
+      }
+
+      const { recipientId } = parsed.data
+      const room = roomManager.getRoomForUser(user.id)
+      if (!room) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'NOT_IN_ROOM', message: 'You must be in a room to invite friends.' } })
+        return
+      }
+
+      if (room.members.length >= room.settings.maxPlayers) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'ROOM_FULL', message: 'The room is currently full.' } })
+        return
+      }
+
+      // Check blocking
+      const isBlocked = await db.isBlocked(user.id, recipientId) || await db.isBlocked(recipientId, user.id)
+      if (isBlocked) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'INVITATION_NOT_ALLOWED', message: 'Cannot invite this user.' } })
+        return
+      }
+
+      // Check privacy settings
+      const recipientPrivacy = presenceManager.getPrivacy(recipientId)
+      if (!recipientPrivacy.allowRaceInvitations || recipientPrivacy.doNotDisturb) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'RECIPIENT_UNAVAILABLE', message: 'Friend does not accept invitations or is on Do Not Disturb.' } })
+        return
+      }
+
+      const recipientProfile = await db.findProfileByUserId(recipientId)
+      if (!recipientProfile) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'USER_NOT_FOUND', message: 'User not found.' } })
+        return
+      }
+
+      const result = raceInvitationManager.createInvitation(
+        { id: user.id, username: user.username, displayName: user.displayName, avatar: user.avatar },
+        { id: recipientId, username: recipientProfile.username },
+        { id: room.id, code: room.code, name: room.name },
+        (expiredInv) => {
+          io.to(`user:${user.id}`).emit('invitation:updated', expiredInv)
+          io.to(`user:${recipientId}`).emit('invitation:updated', expiredInv)
+        },
+      )
+
+      if (!result.success) {
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      // Push notification & deliver real-time invitation to recipient
+      notificationManager.pushNotification(
+        recipientId,
+        'invitation_received',
+        'Race Invitation',
+        `${user.displayName} invited you to join a Grand Prix race!`,
+        { invitationId: result.data.id, roomCode: room.code },
+      )
+
+      io.to(`user:${recipientId}`).emit('invitation:received', result.data)
+      io.to(`user:${recipientId}`).emit('notification:received', notificationManager.getNotifications(recipientId)[0])
+
+      if (typeof ack === 'function') ack({ success: true, data: result.data })
+    })
+
+    socket.on('invitation:respond', async (rawPayload: unknown, ack?: (res: { success: boolean; data?: unknown; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = z.object({ invitationId: z.string(), action: z.enum(['accept', 'decline']) }).safeParse(rawPayload)
+      if (!parsed.success) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'INVALID_PAYLOAD', message: 'Invalid payload' } })
+        return
+      }
+
+      const { invitationId, action } = parsed.data
+      const result = raceInvitationManager.respond(invitationId, user.id, action)
+      if (!result.success) {
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      // Notify sender
+      io.to(`user:${result.data.senderId}`).emit('invitation:updated', result.data)
+      io.to(`user:${user.id}`).emit('invitation:updated', result.data)
+
+      if (action === 'accept') {
+        notificationManager.pushNotification(
+          result.data.senderId,
+          'invitation_accepted',
+          'Invitation Accepted',
+          `${user.displayName} accepted your race invitation!`,
+          { invitationId, roomId: result.data.roomId },
+        )
+      } else {
+        notificationManager.pushNotification(
+          result.data.senderId,
+          'invitation_declined',
+          'Invitation Declined',
+          `${user.displayName} declined your race invitation.`,
+          { invitationId },
+        )
+      }
+
+      if (typeof ack === 'function') ack({ success: true, data: result.data })
+    })
+
+    socket.on('invitation:listPending', (_raw: unknown, ack?: (res: { success: boolean; data: unknown[] }) => void) => {
+      connectionManager.touch(socket.id)
+      const pending = raceInvitationManager.getPendingForRecipient(user.id)
+      if (typeof ack === 'function') ack({ success: true, data: pending })
+    })
+
+    // ── Matchmaking Events ──────────────────────────────────────────────────
+    socket.on('matchmaking:join', async (rawPayload: unknown, ack?: (res: { success: boolean; data?: unknown; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = matchmakingJoinSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'INVALID_PAYLOAD', message: 'Invalid payload' } })
+        return
+      }
+
+      if (roomManager.getRoomForUser(user.id)) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'ALREADY_IN_ROOM', message: 'Leave current room before queueing.' } })
+        return
+      }
+
+      if (raceManager.getRaceForUser(user.id)) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'ALREADY_IN_RACE', message: 'Finish active race before queueing.' } })
+        return
+      }
+
+      const skillEstimate = await skillEstimator.estimateUserSkill(user.id)
+      const result = matchmakingManager.joinQueue(
+        { id: user.id, username: user.username, displayName: user.displayName, avatar: user.avatar },
+        skillEstimate.estimatedWpm,
+        skillEstimate.confidence,
+        parsed.data,
+        socket.id,
+      )
+
+      if (!result.success) {
+        if (typeof ack === 'function') ack({ success: false, error: result.error })
+        return
+      }
+
+      if (typeof ack === 'function') ack({ success: true, data: result.data })
+
+      // Trigger matchmaking evaluation loop
+      evaluateMatchmakingQueue()
+    })
+
+    socket.on('matchmaking:cancel', (_raw: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      matchmakingManager.cancelQueue(user.id)
+      io.to(`user:${user.id}`).emit('matchmaking:status', { state: 'idle' })
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    socket.on('matchmaking:respondOffer', (rawPayload: unknown, ack?: (res: { success: boolean; data?: unknown; error?: unknown }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = matchmakingRespondOfferSchema.safeParse(rawPayload)
+      if (!parsed.success) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'INVALID_PAYLOAD', message: 'Invalid payload' } })
+        return
+      }
+
+      const { offerId, accepted } = parsed.data
+      const res = matchmakingManager.respondToOffer(offerId, user.id, accepted)
+      if (!res) {
+        if (typeof ack === 'function') ack({ success: false, error: { code: 'MATCH_NOT_FOUND', message: 'Offer not found or expired.' } })
+        return
+      }
+
+      // Broadcast offer update to all participants
+      for (const p of res.offer.participants) {
+        io.to(`user:${p.userId}`).emit('matchmaking:offer', res.offer)
+      }
+
+      if (res.status === 'declined') {
+        // Dissolve offer and notify
+        for (const p of res.offer.participants) {
+          io.to(`user:${p.userId}`).emit('matchmaking:cancelled', { reason: 'PLAYER_DECLINED' })
+        }
+        matchmakingManager.dissolveOffer(offerId)
+      } else if (res.status === 'all_accepted') {
+        // Create matchmade room via RoomManager!
+        const offer = matchmakingManager.getOffer(offerId)
+        if (offer) {
+          const participantList: { id: string; username: string; displayName: string; avatar: string; socketId: string }[] = []
+          for (const [pUserId, p] of offer.participants) {
+            const userSockets = connectionManager.getSocketsForUser(pUserId)
+            const primarySock = userSockets.length > 0 ? userSockets[0].socketId : socket.id
+            participantList.push({
+              id: p.userId,
+              username: p.username,
+              displayName: p.displayName,
+              avatar: p.avatar,
+              socketId: primarySock,
+            })
+          }
+
+          const roomRes = roomManager.createMatchmadeRoom(participantList, {
+            category: 'general',
+            length: offer.settings.length,
+            difficulty: offer.settings.difficulty,
+            maxPlayers: participantList.length,
+          })
+
+          if (roomRes.success) {
+            matchmakingManager.dissolveOffer(offerId)
+            // Join all participants' sockets to room channel and broadcast match success
+            for (const p of participantList) {
+              const sockets = connectionManager.getSocketsForUser(p.id)
+              for (const s of sockets) {
+                const sockInstance = connectionManager.getSocketInstance(s.socketId)
+                if (sockInstance) sockInstance.join(`room:${roomRes.data.id}`)
+              }
+              io.to(`user:${p.id}`).emit('matchmaking:matched', { room: roomRes.data })
+            }
+          }
+        }
+      }
+
+      if (typeof ack === 'function') ack({ success: true, data: res.offer })
+    })
+
+    // ── Notifications Events ────────────────────────────────────────────────
+    socket.on('notification:list', (_raw: unknown, ack?: (res: { success: boolean; data: unknown[]; unreadCount: number }) => void) => {
+      connectionManager.touch(socket.id)
+      const list = notificationManager.getNotifications(user.id)
+      const unreadCount = notificationManager.getUnreadCount(user.id)
+      if (typeof ack === 'function') ack({ success: true, data: list, unreadCount })
+    })
+
+    socket.on('notification:markRead', (rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = notificationMarkReadSchema.safeParse(rawPayload)
+      if (parsed.success) {
+        notificationManager.markRead(user.id, parsed.data.notificationId)
+      }
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    socket.on('notification:markAllRead', (_raw: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      notificationManager.markAllRead(user.id)
+      if (typeof ack === 'function') ack({ success: true })
+    })
+
+    socket.on('notification:dismiss', (rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+      connectionManager.touch(socket.id)
+      const parsed = notificationMarkReadSchema.safeParse(rawPayload)
+      if (parsed.success) {
+        notificationManager.dismiss(user.id, parsed.data.notificationId)
+      }
+      if (typeof ack === 'function') ack({ success: true })
     })
   })
 

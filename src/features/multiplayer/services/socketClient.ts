@@ -87,6 +87,13 @@ class SocketClientService {
   }
 
   /**
+   * Returns the underlying Socket instance.
+   */
+  getRawSocket(): Socket | null {
+    return this.socket
+  }
+
+  /**
    * Computes the exponentially smoothed round-trip latency.
    */
   getSmoothedRtt(): number {
@@ -203,6 +210,15 @@ class SocketClientService {
       this.activeRoomSnapshot = snapshot
       for (const listener of this.roomSnapshotListeners) {
         listener(snapshot)
+      }
+    })
+
+    this.socket.on('matchmaking:matched', (data: { room: RoomSnapshot }) => {
+      if (data && data.room) {
+        this.activeRoomSnapshot = data.room
+        for (const listener of this.roomSnapshotListeners) {
+          listener(data.room)
+        }
       }
     })
 

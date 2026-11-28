@@ -125,6 +125,7 @@ export type RoomErrorCode =
   | 'USER_BLOCKED'
   | 'CANNOT_KICK_HOST'
   | 'RATE_LIMITED'
+  | 'INSUFFICIENT_PLAYERS'
   | 'INTERNAL_ERROR'
 
 export interface RoomErrorPayload {

@@ -103,6 +103,34 @@ class ConnectionManager {
   }
 
   /**
+   * Checks whether a user has at least one active connected socket.
+   */
+  isUserConnected(userId: string): boolean {
+    const set = this.userSockets.get(userId)
+    return Boolean(set && set.size > 0)
+  }
+
+  /**
+   * Gets all active socket contexts for a user.
+   */
+  getSocketsForUser(userId: string): AuthenticatedSocketContext[] {
+    const socketIds = this.getUserSocketIds(userId)
+    const contexts: AuthenticatedSocketContext[] = []
+    for (const sid of socketIds) {
+      const ctx = this.sockets.get(sid)
+      if (ctx) contexts.push(ctx)
+    }
+    return contexts
+  }
+
+  /**
+   * Retrieves Socket instance by socketId.
+   */
+  getSocketInstance(socketId: string): Socket | undefined {
+    return this.socketInstances.get(socketId)
+  }
+
+  /**
    * Gets all active socket IDs for a given session.
    */
   getSessionSocketIds(sessionId: string): string[] {

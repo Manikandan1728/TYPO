@@ -13,6 +13,12 @@ import { MultiplayerTypingPanel } from '../features/multiplayer/components/Multi
 import { LiveRaceStandings } from '../features/multiplayer/components/LiveRaceStandings'
 import { MultiplayerRaceResults } from '../features/multiplayer/components/MultiplayerRaceResults'
 import { MultiplayerRaceRenderer3D } from '../features/multiplayer/components/MultiplayerRaceRenderer3D'
+import { OnlineFriendsPanel } from '../features/multiplayer/components/OnlineFriendsPanel'
+import { IncomingInvitationDialog } from '../features/multiplayer/components/IncomingInvitationDialog'
+import { NotificationCenter } from '../features/multiplayer/components/NotificationCenter'
+import { QuickRaceSearching } from '../features/multiplayer/components/QuickRaceSearching'
+import { MatchFoundDialog } from '../features/multiplayer/components/MatchFoundDialog'
+import { useSocialMultiplayer } from '../features/multiplayer/hooks/useSocialMultiplayer'
 import { MULTIPLAYER_PROTOCOL_VERSION } from '../features/multiplayer/types/multiplayerProtocol'
 
 export function MultiplayerEntryPage() {
@@ -62,6 +68,24 @@ export function MultiplayerEntryPage() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [showJoinModal, setShowJoinModal] = useState(false)
   const [initialJoinCode, setInitialJoinCode] = useState('')
+  const [showNotifications, setShowNotifications] = useState(false)
+
+  const {
+    friendsPresence,
+    incomingInvitation,
+    notifications,
+    unreadNotificationCount,
+    isSearching,
+    searchStartedAt,
+    activeOffer,
+    sendInvitation,
+    respondInvitation,
+    joinQuickRace,
+    cancelQuickRace,
+    respondMatchOffer,
+    markNotificationRead,
+    markAllNotificationsRead,
+  } = useSocialMultiplayer()
 
   // Handle invitation link ?join=CODE
   useEffect(() => {
@@ -81,20 +105,49 @@ export function MultiplayerEntryPage() {
     <div className="min-h-screen bg-midnight text-white flex flex-col justify-between py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-4xl mx-auto w-full">
         {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center gap-2 text-xs font-mono text-muted mb-2">
-            <Link to="/" className="hover:text-white transition-colors">
-              Wordpace
-            </Link>
-            <span>/</span>
-            <span className="text-lime">Multiplayer Paddock</span>
+        <div className="mb-8 flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-mono text-muted mb-2">
+              <Link to="/" className="hover:text-white transition-colors">
+                Wordpace
+              </Link>
+              <span>/</span>
+              <span className="text-lime">Multiplayer Paddock</span>
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-white">
+              Real-Time Racing Network
+            </h1>
+            <p className="mt-2 text-sm sm:text-base text-muted max-w-2xl">
+              Public matchmaking, private lobbies, and live presence for Grand Prix typing races.
+            </p>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-display font-extrabold tracking-tight text-white">
-            Real-Time Racing Network
-          </h1>
-          <p className="mt-2 text-sm sm:text-base text-muted max-w-2xl">
-            Private multiplayer rooms with synchronized lobbies, customizable race parameters, and low-latency authoritative networking.
-          </p>
+
+          {/* Notification Bell */}
+          <div className="relative">
+            <button
+              data-testid="notifications-bell-btn"
+              onClick={() => setShowNotifications(!showNotifications)}
+              className="relative p-2.5 rounded-xl bg-surface border border-subtle hover:border-lime/40 text-zinc-300 hover:text-white transition"
+              title="Notifications"
+            >
+              🔔
+              {unreadNotificationCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-lime text-midnight font-bold text-[10px] flex items-center justify-center border-2 border-midnight">
+                  {unreadNotificationCount}
+                </span>
+              )}
+            </button>
+
+            {showNotifications && (
+              <NotificationCenter
+                notifications={notifications}
+                unreadCount={unreadNotificationCount}
+                onMarkRead={markNotificationRead}
+                onMarkAllRead={markAllNotificationsRead}
+                onClose={() => setShowNotifications(false)}
+              />
+            )}
+          </div>
         </div>
 
         {/* Guest Warning / CTA */}
@@ -240,75 +293,111 @@ export function MultiplayerEntryPage() {
                 }}
                 disabled={isOperating || state !== 'connected'}
               />
+            ) : isSearching ? (
+              <div className="flex justify-center py-12">
+                <QuickRaceSearching startedAt={searchStartedAt} onCancel={cancelQuickRace} />
+              </div>
             ) : (
               /* If Not In A Room: Render Room Hub / Actions */
-              <div className="p-6 rounded-2xl border border-subtle bg-surface space-y-6">
-                <div>
-                  <h2 className="text-xl font-display font-bold text-white">Private Race Paddock</h2>
-                  <p className="text-xs sm:text-sm text-muted mt-1">
-                    Create a custom lobby for your friends or join an existing race using a 6-character room code.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Create Room Card */}
-                  <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
-                    <div>
-                      <div className="text-xs font-mono text-lime font-bold uppercase tracking-wider mb-1">
-                        Host a Grand Prix
-                      </div>
-                      <h3 className="text-lg font-display font-bold text-white">Create Private Room</h3>
-                      <p className="text-xs text-muted mt-1">
-                        Configure category, passage length, difficulty, and driver limit.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      data-testid="create-room-btn"
-                      disabled={state !== 'connected' || isOperating}
-                      onClick={() => setShowCreateModal(true)}
-                      className="mt-5 w-full py-2.5 rounded-lg bg-lime text-midnight font-display font-bold text-sm hover:bg-lime/90 transition-colors disabled:opacity-50"
-                    >
-                      + Create Private Room
-                    </button>
+              <div className="space-y-6">
+                <div className="p-6 rounded-2xl border border-subtle bg-surface space-y-6">
+                  <div>
+                    <h2 className="text-xl font-display font-bold text-white">Grand Prix Paddock & Matchmaking</h2>
+                    <p className="text-xs sm:text-sm text-muted mt-1">
+                      Jump into a casual public race or organize a custom private grid with your friends.
+                    </p>
                   </div>
 
-                  {/* Join Room Card */}
-                  <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
-                    <div>
-                      <div className="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider mb-1">
-                        Enter Grid
+                  {/* 3 Entry Points: Quick Race, Create Room, Join Room */}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {/* 1. Quick Race */}
+                    <div className="p-5 rounded-xl border border-lime-500/30 bg-midnight flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs font-mono text-lime font-bold uppercase tracking-wider mb-1">
+                          Casual Queue
+                        </div>
+                        <h3 className="text-lg font-display font-bold text-white">Quick Race</h3>
+                        <p className="text-xs text-muted mt-1">
+                          Automatically match with 2 to 6 drivers based on your typing speed.
+                        </p>
                       </div>
-                      <h3 className="text-lg font-display font-bold text-white">Join with Passcode</h3>
-                      <p className="text-xs text-muted mt-1">
-                        Got an invite from a friend? Enter their 6-character room code to join.
-                      </p>
+                      <button
+                        type="button"
+                        data-testid="quick-race-btn"
+                        disabled={state !== 'connected' || isOperating}
+                        onClick={() => joinQuickRace()}
+                        className="mt-5 w-full py-2.5 rounded-lg bg-lime text-midnight font-display font-bold text-sm hover:bg-lime/90 transition-colors disabled:opacity-50"
+                      >
+                        ⚡ Find Match
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      data-testid="join-room-btn"
-                      disabled={state !== 'connected' || isOperating}
-                      onClick={() => {
-                        setInitialJoinCode('')
-                        setShowJoinModal(true)
-                      }}
-                      className="mt-5 w-full py-2.5 rounded-lg border border-subtle bg-surface-elevated text-white font-display font-bold text-sm hover:border-lime/40 transition-colors disabled:opacity-50"
-                    >
-                      Enter Room Code →
-                    </button>
+
+                    {/* 2. Create Private Room */}
+                    <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs font-mono text-purple-400 font-bold uppercase tracking-wider mb-1">
+                          Private Grid
+                        </div>
+                        <h3 className="text-lg font-display font-bold text-white">Host Custom Room</h3>
+                        <p className="text-xs text-muted mt-1">
+                          Configure track passage, difficulty, and invite friends.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="create-room-btn"
+                        disabled={state !== 'connected' || isOperating}
+                        onClick={() => setShowCreateModal(true)}
+                        className="mt-5 w-full py-2.5 rounded-lg border border-subtle bg-surface-elevated text-white font-display font-bold text-sm hover:border-lime/40 transition-colors disabled:opacity-50"
+                      >
+                        + Create Room
+                      </button>
+                    </div>
+
+                    {/* 3. Join with Code */}
+                    <div className="p-5 rounded-xl border border-subtle bg-midnight flex flex-col justify-between">
+                      <div>
+                        <div className="text-xs font-mono text-cyan-400 font-bold uppercase tracking-wider mb-1">
+                          Enter Passcode
+                        </div>
+                        <h3 className="text-lg font-display font-bold text-white">Join with Code</h3>
+                        <p className="text-xs text-muted mt-1">
+                          Got an invite from a friend? Enter their 6-character room code.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="join-room-btn"
+                        disabled={state !== 'connected' || isOperating}
+                        onClick={() => {
+                          setInitialJoinCode('')
+                          setShowJoinModal(true)
+                        }}
+                        className="mt-5 w-full py-2.5 rounded-lg border border-subtle bg-surface-elevated text-white font-display font-bold text-sm hover:border-lime/40 transition-colors disabled:opacity-50"
+                      >
+                        Enter Code →
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Live Socket Telemetry */}
+                  <div className="pt-4 border-t border-subtle">
+                    <div className="text-xs font-mono text-muted mb-2">Live Socket Telemetry</div>
+                    <ConnectionStatus
+                      state={state}
+                      smoothedRtt={smoothedRtt}
+                      clockOffsetMs={clockOffsetMs}
+                      socketId={readyPayload?.socketId}
+                    />
                   </div>
                 </div>
 
-                {/* Connection Status Interface */}
-                <div className="pt-4 border-t border-subtle">
-                  <div className="text-xs font-mono text-muted mb-2">Live Socket Telemetry</div>
-                  <ConnectionStatus
-                    state={state}
-                    smoothedRtt={smoothedRtt}
-                    clockOffsetMs={clockOffsetMs}
-                    socketId={readyPayload?.socketId}
-                  />
-                </div>
+                {/* Online Friends Section */}
+                <OnlineFriendsPanel
+                  friends={friendsPresence}
+                  onInvite={sendInvitation}
+                  currentRoomId={snapshot ? (snapshot as any).id : undefined}
+                />
               </div>
             )}
 
@@ -396,6 +485,34 @@ export function MultiplayerEntryPage() {
           await joinRoom(code)
         }}
       />
+
+      {/* Incoming Race Invitation Dialog */}
+      <IncomingInvitationDialog
+        invitation={incomingInvitation}
+        onAccept={async (invId) => {
+          const res = await respondInvitation(invId, 'accept')
+          if (res.success && incomingInvitation) {
+            await joinRoom(incomingInvitation.roomCode)
+          }
+        }}
+        onDecline={(invId) => {
+          respondInvitation(invId, 'decline')
+        }}
+      />
+
+      {/* Match Found Dialog */}
+      {activeOffer && (
+        <MatchFoundDialog
+          offer={activeOffer}
+          currentUserId={user?.id || ''}
+          onAccept={(offerId) => {
+            respondMatchOffer(offerId, true)
+          }}
+          onDecline={(offerId) => {
+            respondMatchOffer(offerId, false)
+          }}
+        />
+      )}
     </div>
   )
 }
