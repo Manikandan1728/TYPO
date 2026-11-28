@@ -51,6 +51,7 @@ model User {
   blockedUsers     BlockedUser[] @relation("BlockerUsers")
   blockedBy        BlockedUser[] @relation("BlockedUsers")
   importBatches    ImportBatch[]
+  multiplayerRaces MultiplayerRaceParticipant[]
 
   @@index([email])
   @@index([createdAt])
@@ -249,4 +250,83 @@ model ImportBatch {
 
   @@unique([userId, clientImportId])
   @@index([userId])
+}
+
+enum MultiplayerRaceType {
+  PRIVATE_ROOM
+  MATCHMADE
+}
+
+enum RacePersistenceStatus {
+  PENDING
+  SAVING
+  SAVED
+  RETRYING
+  FAILED
+}
+
+enum IntegrityStatus {
+  SERVER_VALIDATED
+  UNVERIFIED_CLIENT
+  FLAGGED
+  INVALIDATED
+}
+
+model MultiplayerRace {
+  id                 String                @id @default(uuid())
+  roomId             String?
+  raceType           MultiplayerRaceType   @default(PRIVATE_ROOM)
+  passageId          String
+  passageTitle       String
+  passageAuthor      String
+  passageLength      String
+  passageWordCount   Int
+  passageText        String                @db.Text
+  totalParticipants  Int
+  finishedCount      Int                   @default(0)
+  durationMs         Float
+  startedAt          DateTime
+  completedAt        DateTime              @default(now())
+  persistenceStatus  RacePersistenceStatus @default(SAVED)
+  persistenceError   String?
+  retryCount         Int                   @default(0)
+
+  participants       MultiplayerRaceParticipant[]
+
+  @@index([startedAt])
+  @@index([completedAt])
+  @@index([raceType])
+}
+
+model MultiplayerRaceParticipant {
+  id                 String                @id @default(uuid())
+  raceId             String
+  race               MultiplayerRace       @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  userId             String
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  username           String
+  displayName        String
+  avatar             String
+  vehicleId          String
+  rank               Int
+  finishTimeMs       Float
+  grossWpm           Float
+  correctWpm         Float
+  netWpm             Float
+  accuracy           Float
+  totalInputs        Int
+  correctInputs      Int
+  incorrectInputs    Int
+  corrections        Int
+  isDNF              Boolean               @default(false)
+  disqualifiedReason String?
+  integrityStatus    IntegrityStatus       @default(SERVER_VALIDATED)
+  cheatFlags         Json                  @default("[]")
+  createdAt          DateTime              @default(now())
+
+  @@unique([raceId, userId])
+  @@index([userId])
+  @@index([raceId])
+  @@index([integrityStatus])
+  @@index([userId, correctWpm])
 }

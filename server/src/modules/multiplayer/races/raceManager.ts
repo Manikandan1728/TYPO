@@ -29,7 +29,9 @@ export interface InternalRace {
   deadlineAt: number
   completedAt: number | null
   players: Map<string, AuthoritativePlayerState>
+  playerSockets: Map<string, string> // userId -> socketId (single active controlling tab lock)
   rateLimits: Map<string, { count: number; windowStart: number }>
+  disconnectTimers: Map<string, NodeJS.Timeout> // userId -> 30s grace timer
   finalResult: FinalRaceResult | null
   countdownTimer: NodeJS.Timeout | null
   deadlineTimer: NodeJS.Timeout | null
@@ -120,6 +122,7 @@ export class RaceManager {
 
     // 6. Build immutable participant roster
     const playersMap = new Map<string, AuthoritativePlayerState>()
+    const playerSocketsMap = new Map<string, string>()
     connectedMembers.forEach((m, idx) => {
       const playerState: AuthoritativePlayerState = {
         id: m.id,
@@ -149,6 +152,7 @@ export class RaceManager {
         currentRank: idx + 1,
       }
       playersMap.set(m.id, playerState)
+      playerSocketsMap.set(m.id, m.primarySocketId)
       this.userToRaceId.set(m.id, raceId)
     })
 
@@ -164,7 +168,9 @@ export class RaceManager {
       deadlineAt,
       completedAt: null,
       players: playersMap,
+      playerSockets: playerSocketsMap,
       rateLimits: new Map(),
+      disconnectTimers: new Map(),
       finalResult: null,
       countdownTimer: null,
       deadlineTimer: null,
@@ -208,6 +214,7 @@ export class RaceManager {
     userId: string,
     operations: RaceInputOp[],
     now: number = Date.now(),
+    socketId?: string,
   ): RaceManagerResult<{
     snapshot: RaceSnapshot
     acceptedSeq: number
@@ -217,6 +224,20 @@ export class RaceManager {
     const race = this.racesById.get(raceId)
     if (!race) {
       return { success: false, error: { code: 'RACE_NOT_FOUND', message: 'Active race not found.' } }
+    }
+
+    // Socket lock: prevent multi-tab concurrency
+    if (socketId && race.playerSockets.has(userId)) {
+      const activeSocketId = race.playerSockets.get(userId)
+      if (activeSocketId && activeSocketId !== socketId) {
+        return {
+          success: false,
+          error: {
+            code: 'SECONDARY_TAB_BLOCKED',
+            message: 'Race controls are active in another tab or device for this account.',
+          },
+        }
+      }
     }
 
     const player = race.players.get(userId)
@@ -386,8 +407,12 @@ export class RaceManager {
 
   /**
    * Marks a racer temporarily disconnected without corrupting race progress.
+   * Starts a 30-second grace timer before declaring DNF.
    */
-  handlePlayerDisconnect(userId: string): RaceSnapshot | null {
+  handlePlayerDisconnect(
+    userId: string,
+    onGraceExpired?: (raceId: string, snapshot: RaceSnapshot) => void,
+  ): RaceSnapshot | null {
     const raceId = this.userToRaceId.get(userId)
     if (!raceId) return null
 
@@ -401,6 +426,42 @@ export class RaceManager {
         isConnected: false,
       })
       race.version++
+
+      // Clear any prior timer
+      if (race.disconnectTimers.has(userId)) {
+        clearTimeout(race.disconnectTimers.get(userId)!)
+      }
+
+      // If the player isn't finished and race is active, set 30s grace timer
+      if (!player.isFinished && !player.isDNF) {
+        const timer = setTimeout(() => {
+          const currentRace = this.racesById.get(raceId)
+          if (!currentRace || currentRace.state === 'completed' || currentRace.state === 'cancelled') return
+          const currentPlayer = currentRace.players.get(userId)
+          if (currentPlayer && !currentPlayer.isConnected && !currentPlayer.isFinished) {
+            currentRace.players.set(userId, {
+              ...currentPlayer,
+              isDNF: true,
+              disqualifiedReason: 'DISCONNECTED_GRACE_EXPIRED',
+            })
+            currentRace.version++
+            const currentSnap = this.getSnapshot(raceId)
+            if (currentSnap && onGraceExpired) {
+              onGraceExpired(raceId, currentSnap)
+            }
+
+            // Check if remaining active racers are done
+            const remainingActive = Array.from(currentRace.players.values()).filter(
+              (p) => !p.isFinished && !p.isDNF && p.isConnected,
+            )
+            if (remainingActive.length === 0) {
+              this.completeRace(raceId, Date.now())
+            }
+          }
+        }, 30000)
+
+        race.disconnectTimers.set(userId, timer)
+      }
     }
 
     return this.getSnapshot(raceId)
@@ -408,13 +469,24 @@ export class RaceManager {
 
   /**
    * Reattaches an authenticated racer back to their live race.
+   * Cancels disconnect grace timer and updates active socket.
    */
-  handlePlayerReconnect(userId: string): RaceSnapshot | null {
+  handlePlayerReconnect(userId: string, newSocketId?: string): RaceSnapshot | null {
     const raceId = this.userToRaceId.get(userId)
     if (!raceId) return null
 
     const race = this.racesById.get(raceId)
     if (!race) return null
+
+    // Cancel 30s timer if running
+    if (race.disconnectTimers.has(userId)) {
+      clearTimeout(race.disconnectTimers.get(userId)!)
+      race.disconnectTimers.delete(userId)
+    }
+
+    if (newSocketId) {
+      race.playerSockets.set(userId, newSocketId)
+    }
 
     const player = race.players.get(userId)
     if (player) {
@@ -491,6 +563,10 @@ export class RaceManager {
       if (race.countdownTimer) clearTimeout(race.countdownTimer)
       if (race.deadlineTimer) clearTimeout(race.deadlineTimer)
       if (race.broadcastTimer) clearInterval(race.broadcastTimer)
+      for (const timer of race.disconnectTimers.values()) {
+        clearTimeout(timer)
+      }
+      race.disconnectTimers.clear()
       for (const playerId of race.players.keys()) {
         this.userToRaceId.delete(playerId)
       }

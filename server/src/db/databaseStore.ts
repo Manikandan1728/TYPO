@@ -123,6 +123,55 @@ export interface CharacterStatRecord {
   corrections: number
 }
 
+export type MultiplayerRaceTypeEnum = 'PRIVATE_ROOM' | 'MATCHMADE'
+export type RacePersistenceStatusEnum = 'PENDING' | 'SAVING' | 'SAVED' | 'RETRYING' | 'FAILED'
+export type IntegrityStatusEnum = 'SERVER_VALIDATED' | 'UNVERIFIED_CLIENT' | 'FLAGGED' | 'INVALIDATED'
+
+export interface MultiplayerRaceRecord {
+  id: string
+  roomId: string | null
+  raceType: MultiplayerRaceTypeEnum
+  passageId: string
+  passageTitle: string
+  passageAuthor: string
+  passageLength: string
+  passageWordCount: number
+  passageText: string
+  totalParticipants: number
+  finishedCount: number
+  durationMs: number
+  startedAt: Date
+  completedAt: Date
+  persistenceStatus: RacePersistenceStatusEnum
+  persistenceError: string | null
+  retryCount: number
+}
+
+export interface MultiplayerRaceParticipantRecord {
+  id: string
+  raceId: string
+  userId: string
+  username: string
+  displayName: string
+  avatar: string
+  vehicleId: string
+  rank: number
+  finishTimeMs: number
+  grossWpm: number
+  correctWpm: number
+  netWpm: number
+  accuracy: number
+  totalInputs: number
+  correctInputs: number
+  incorrectInputs: number
+  corrections: number
+  isDNF: boolean
+  disqualifiedReason: string | null
+  integrityStatus: IntegrityStatusEnum
+  cheatFlags: unknown[]
+  createdAt: Date
+}
+
 export interface FriendshipRecord {
   id: string
   userAId: string
@@ -287,6 +336,35 @@ export interface IDatabaseStore {
   listBlockedUsers(blockerId: string): Promise<ProfileRecord[]>
   hasBatchBeenImported(userId: string, clientImportId: string): Promise<boolean>
   recordImportBatch(userId: string, clientImportId: string, importedCount: number): Promise<ImportBatchRecord>
+  saveMultiplayerRaceResult(
+    raceData: Omit<MultiplayerRaceRecord, 'id' | 'completedAt' | 'persistenceStatus' | 'persistenceError' | 'retryCount'> & {
+      id?: string
+      persistenceStatus?: RacePersistenceStatusEnum
+      persistenceError?: string | null
+      retryCount?: number
+    },
+    participants: Omit<MultiplayerRaceParticipantRecord, 'id' | 'raceId' | 'createdAt'>[],
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] }>
+  getMultiplayerRaceHistory(
+    userId: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<{
+    items: {
+      race: MultiplayerRaceRecord
+      participant: MultiplayerRaceParticipantRecord
+      participantsCount: number
+    }[]
+    total: number
+  }>
+  getMultiplayerRaceDetail(
+    raceId: string,
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] } | null>
+  updateMultiplayerRacePersistenceStatus(
+    raceId: string,
+    status: RacePersistenceStatusEnum,
+    error?: string | null,
+    retryCount?: number,
+  ): Promise<void>
 }
 
 /**
@@ -1150,6 +1228,149 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
       }
     }
     return list
+  }
+
+  private multiplayerRaces = new Map<string, MultiplayerRaceRecord>()
+  private multiplayerParticipants = new Map<string, MultiplayerRaceParticipantRecord>()
+
+  // ── Multiplayer Race Persistence ──────────────────────────────────────────
+
+  async saveMultiplayerRaceResult(
+    raceData: Omit<MultiplayerRaceRecord, 'id' | 'completedAt' | 'persistenceStatus' | 'persistenceError' | 'retryCount'> & {
+      id?: string
+      persistenceStatus?: RacePersistenceStatusEnum
+      persistenceError?: string | null
+      retryCount?: number
+    },
+    participants: Omit<MultiplayerRaceParticipantRecord, 'id' | 'raceId' | 'createdAt'>[],
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] }> {
+    const raceId = raceData.id ?? crypto.randomUUID()
+    const existing = this.multiplayerRaces.get(raceId)
+    if (existing) {
+      // Idempotent: return existing
+      const existingParts: MultiplayerRaceParticipantRecord[] = []
+      for (const p of this.multiplayerParticipants.values()) {
+        if (p.raceId === raceId) existingParts.push({ ...p })
+      }
+      return { race: { ...existing }, participants: existingParts }
+    }
+
+    const race: MultiplayerRaceRecord = {
+      ...raceData,
+      id: raceId,
+      roomId: raceData.roomId ?? null,
+      persistenceStatus: raceData.persistenceStatus ?? 'SAVED',
+      persistenceError: raceData.persistenceError ?? null,
+      retryCount: raceData.retryCount ?? 0,
+      completedAt: new Date(),
+    }
+    this.multiplayerRaces.set(raceId, race)
+
+    const savedParticipants: MultiplayerRaceParticipantRecord[] = []
+    for (const p of participants) {
+      const partRecord: MultiplayerRaceParticipantRecord = {
+        ...p,
+        id: crypto.randomUUID(),
+        raceId,
+        createdAt: new Date(),
+      }
+      this.multiplayerParticipants.set(partRecord.id, partRecord)
+      savedParticipants.push({ ...partRecord })
+
+      // Eligible personal record update if validated and not DNF
+      if (!p.isDNF && p.integrityStatus === 'SERVER_VALIDATED' && p.correctWpm > 0) {
+        await this.updatePersonalRecord(
+          p.userId,
+          `multiplayer:${race.passageLength}`,
+          'correctWpm',
+          p.correctWpm,
+        )
+      }
+    }
+
+    return { race: { ...race }, participants: savedParticipants }
+  }
+
+  async getMultiplayerRaceHistory(
+    userId: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<{
+    items: {
+      race: MultiplayerRaceRecord
+      participant: MultiplayerRaceParticipantRecord
+      participantsCount: number
+    }[]
+    total: number
+  }> {
+    const userParts: MultiplayerRaceParticipantRecord[] = []
+    for (const p of this.multiplayerParticipants.values()) {
+      if (p.userId === userId) {
+        userParts.push(p)
+      }
+    }
+
+    // Sort by race completedAt descending
+    userParts.sort((a, b) => {
+      const raceA = this.multiplayerRaces.get(a.raceId)
+      const raceB = this.multiplayerRaces.get(b.raceId)
+      const timeA = raceA?.completedAt.getTime() ?? 0
+      const timeB = raceB?.completedAt.getTime() ?? 0
+      return timeB - timeA
+    })
+
+    const total = userParts.length
+    const offset = options?.offset ?? 0
+    const limit = options?.limit ?? 10
+    const paged = userParts.slice(offset, offset + limit)
+
+    const items = paged.map((p) => {
+      const race = this.multiplayerRaces.get(p.raceId)!
+      let count = 0
+      for (const other of this.multiplayerParticipants.values()) {
+        if (other.raceId === p.raceId) count++
+      }
+      return {
+        race: { ...race },
+        participant: { ...p },
+        participantsCount: count,
+      }
+    })
+
+    return { items, total }
+  }
+
+  async getMultiplayerRaceDetail(
+    raceId: string,
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] } | null> {
+    const race = this.multiplayerRaces.get(raceId)
+    if (!race) return null
+
+    const parts: MultiplayerRaceParticipantRecord[] = []
+    for (const p of this.multiplayerParticipants.values()) {
+      if (p.raceId === raceId) {
+        parts.push({ ...p })
+      }
+    }
+    parts.sort((a, b) => a.rank - b.rank)
+
+    return {
+      race: { ...race },
+      participants: parts,
+    }
+  }
+
+  async updateMultiplayerRacePersistenceStatus(
+    raceId: string,
+    status: RacePersistenceStatusEnum,
+    error?: string | null,
+    retryCount?: number,
+  ): Promise<void> {
+    const race = this.multiplayerRaces.get(raceId)
+    if (race) {
+      race.persistenceStatus = status
+      if (error !== undefined) race.persistenceError = error
+      if (retryCount !== undefined) race.retryCount = retryCount
+    }
   }
 
   // ── Guest Migration Idempotency ───────────────────────────────────────────

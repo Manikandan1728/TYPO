@@ -57,6 +57,7 @@ export function MultiplayerEntryPage() {
     passage: racePassage,
     isCompleted: isRaceCompleted,
     raceError,
+    persistenceState,
     myState: myRaceState,
     localInputIndex,
     localStrictBlocked,
@@ -239,6 +240,7 @@ export function MultiplayerEntryPage() {
                   <MultiplayerRaceResults
                     players={raceSnapshot.players}
                     currentUserId={user?.id || ''}
+                    persistenceState={persistenceState}
                     onReturnToLobby={returnToLobby}
                   />
                 ) : (

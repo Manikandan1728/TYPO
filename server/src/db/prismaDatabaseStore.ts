@@ -17,6 +17,9 @@ import type {
   FriendRequestRecord,
   BlockedUserRecord,
   ImportBatchRecord,
+  MultiplayerRaceRecord,
+  MultiplayerRaceParticipantRecord,
+  RacePersistenceStatusEnum,
   DatabaseHealth,
 } from './databaseStore.js'
 
@@ -1293,6 +1296,298 @@ export class PrismaDatabaseStore implements IDatabaseStore {
           updatedAt: p.updatedAt,
         }
       })
+  }
+
+  // ── Multiplayer Race Persistence ──────────────────────────────────────────
+
+  async saveMultiplayerRaceResult(
+    raceData: Omit<MultiplayerRaceRecord, 'id' | 'completedAt' | 'persistenceStatus' | 'persistenceError' | 'retryCount'> & {
+      id?: string
+      persistenceStatus?: RacePersistenceStatusEnum
+      persistenceError?: string | null
+      retryCount?: number
+    },
+    participants: Omit<MultiplayerRaceParticipantRecord, 'id' | 'raceId' | 'createdAt'>[],
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] }> {
+    const raceId = raceData.id ?? crypto.randomUUID()
+
+    return await prisma.$transaction(async (tx) => {
+      // 1. Check idempotency
+      const existing = await tx.multiplayerRace.findUnique({
+        where: { id: raceId },
+        include: { participants: true },
+      })
+      if (existing) {
+        return {
+          race: {
+            ...existing,
+            persistenceStatus: existing.persistenceStatus as RacePersistenceStatusEnum,
+            raceType: existing.raceType as any,
+          },
+          participants: existing.participants.map((p) => ({
+            ...p,
+            integrityStatus: p.integrityStatus as any,
+            cheatFlags: p.cheatFlags as any[],
+          })),
+        }
+      }
+
+      // 2. Create MultiplayerRace
+      const race = await tx.multiplayerRace.create({
+        data: {
+          id: raceId,
+          roomId: raceData.roomId ?? null,
+          raceType: raceData.raceType,
+          passageId: raceData.passageId,
+          passageTitle: raceData.passageTitle,
+          passageAuthor: raceData.passageAuthor,
+          passageLength: raceData.passageLength,
+          passageWordCount: raceData.passageWordCount,
+          passageText: raceData.passageText,
+          totalParticipants: raceData.totalParticipants,
+          finishedCount: raceData.finishedCount,
+          durationMs: raceData.durationMs,
+          startedAt: raceData.startedAt,
+          persistenceStatus: raceData.persistenceStatus ?? 'SAVED',
+          persistenceError: raceData.persistenceError ?? null,
+          retryCount: raceData.retryCount ?? 0,
+        },
+      })
+
+      // 3. Create participants
+      const savedParticipants: MultiplayerRaceParticipantRecord[] = []
+      for (const p of participants) {
+        const participant = await tx.multiplayerRaceParticipant.create({
+          data: {
+            raceId: race.id,
+            userId: p.userId,
+            username: p.username,
+            displayName: p.displayName,
+            avatar: p.avatar,
+            vehicleId: p.vehicleId,
+            rank: p.rank,
+            finishTimeMs: p.finishTimeMs,
+            grossWpm: p.grossWpm,
+            correctWpm: p.correctWpm,
+            netWpm: p.netWpm,
+            accuracy: p.accuracy,
+            totalInputs: p.totalInputs,
+            correctInputs: p.correctInputs,
+            incorrectInputs: p.incorrectInputs,
+            corrections: p.corrections,
+            isDNF: p.isDNF,
+            disqualifiedReason: p.disqualifiedReason,
+            integrityStatus: p.integrityStatus,
+            cheatFlags: (p.cheatFlags as any) ?? [],
+          },
+        })
+
+        // Eligible personal record update: only for verified, completed racers
+        if (!p.isDNF && p.integrityStatus === 'SERVER_VALIDATED' && p.correctWpm > 0) {
+          const compatKey = `multiplayer:${race.passageLength}`
+          const existingPr = await tx.personalRecord.findUnique({
+            where: {
+              userId_compatibilityKey_metricType: {
+                userId: p.userId,
+                compatibilityKey: compatKey,
+                metricType: 'correctWpm',
+              },
+            },
+          })
+          if (!existingPr || p.correctWpm > existingPr.metricValue) {
+            await tx.personalRecord.upsert({
+              where: {
+                userId_compatibilityKey_metricType: {
+                  userId: p.userId,
+                  compatibilityKey: compatKey,
+                  metricType: 'correctWpm',
+                },
+              },
+              create: {
+                userId: p.userId,
+                compatibilityKey: compatKey,
+                metricType: 'correctWpm',
+                metricValue: p.correctWpm,
+              },
+              update: {
+                metricValue: p.correctWpm,
+                achievedAt: new Date(),
+              },
+            })
+          }
+        }
+
+        savedParticipants.push({
+          ...participant,
+          integrityStatus: participant.integrityStatus as any,
+          cheatFlags: participant.cheatFlags as any[],
+        })
+      }
+
+      return {
+        race: {
+          ...race,
+          persistenceStatus: race.persistenceStatus as RacePersistenceStatusEnum,
+          raceType: race.raceType as any,
+        },
+        participants: savedParticipants,
+      }
+    })
+  }
+
+  async getMultiplayerRaceHistory(
+    userId: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<{
+    items: {
+      race: MultiplayerRaceRecord
+      participant: MultiplayerRaceParticipantRecord
+      participantsCount: number
+    }[]
+    total: number
+  }> {
+    const total = await prisma.multiplayerRaceParticipant.count({
+      where: { userId },
+    })
+
+    const participants = await prisma.multiplayerRaceParticipant.findMany({
+      where: { userId },
+      orderBy: { race: { completedAt: 'desc' } },
+      skip: options?.offset ?? 0,
+      take: options?.limit ?? 10,
+      include: {
+        race: {
+          include: {
+            _count: { select: { participants: true } },
+          },
+        },
+      },
+    })
+
+    const items = participants.map((p) => ({
+      race: {
+        id: p.race.id,
+        roomId: p.race.roomId,
+        raceType: p.race.raceType as any,
+        passageId: p.race.passageId,
+        passageTitle: p.race.passageTitle,
+        passageAuthor: p.race.passageAuthor,
+        passageLength: p.race.passageLength,
+        passageWordCount: p.race.passageWordCount,
+        passageText: p.race.passageText,
+        totalParticipants: p.race.totalParticipants,
+        finishedCount: p.race.finishedCount,
+        durationMs: p.race.durationMs,
+        startedAt: p.race.startedAt,
+        completedAt: p.race.completedAt,
+        persistenceStatus: p.race.persistenceStatus as RacePersistenceStatusEnum,
+        persistenceError: p.race.persistenceError,
+        retryCount: p.race.retryCount,
+      },
+      participant: {
+        id: p.id,
+        raceId: p.raceId,
+        userId: p.userId,
+        username: p.username,
+        displayName: p.displayName,
+        avatar: p.avatar,
+        vehicleId: p.vehicleId,
+        rank: p.rank,
+        finishTimeMs: p.finishTimeMs,
+        grossWpm: p.grossWpm,
+        correctWpm: p.correctWpm,
+        netWpm: p.netWpm,
+        accuracy: p.accuracy,
+        totalInputs: p.totalInputs,
+        correctInputs: p.correctInputs,
+        incorrectInputs: p.incorrectInputs,
+        corrections: p.corrections,
+        isDNF: p.isDNF,
+        disqualifiedReason: p.disqualifiedReason,
+        integrityStatus: p.integrityStatus as any,
+        cheatFlags: p.cheatFlags as any[],
+        createdAt: p.createdAt,
+      },
+      participantsCount: p.race._count.participants,
+    }))
+
+    return { items, total }
+  }
+
+  async getMultiplayerRaceDetail(
+    raceId: string,
+  ): Promise<{ race: MultiplayerRaceRecord; participants: MultiplayerRaceParticipantRecord[] } | null> {
+    const race = await prisma.multiplayerRace.findUnique({
+      where: { id: raceId },
+      include: {
+        participants: {
+          orderBy: { rank: 'asc' },
+        },
+      },
+    })
+    if (!race) return null
+
+    return {
+      race: {
+        id: race.id,
+        roomId: race.roomId,
+        raceType: race.raceType as any,
+        passageId: race.passageId,
+        passageTitle: race.passageTitle,
+        passageAuthor: race.passageAuthor,
+        passageLength: race.passageLength,
+        passageWordCount: race.passageWordCount,
+        passageText: race.passageText,
+        totalParticipants: race.totalParticipants,
+        finishedCount: race.finishedCount,
+        durationMs: race.durationMs,
+        startedAt: race.startedAt,
+        completedAt: race.completedAt,
+        persistenceStatus: race.persistenceStatus as RacePersistenceStatusEnum,
+        persistenceError: race.persistenceError,
+        retryCount: race.retryCount,
+      },
+      participants: race.participants.map((p) => ({
+        id: p.id,
+        raceId: p.raceId,
+        userId: p.userId,
+        username: p.username,
+        displayName: p.displayName,
+        avatar: p.avatar,
+        vehicleId: p.vehicleId,
+        rank: p.rank,
+        finishTimeMs: p.finishTimeMs,
+        grossWpm: p.grossWpm,
+        correctWpm: p.correctWpm,
+        netWpm: p.netWpm,
+        accuracy: p.accuracy,
+        totalInputs: p.totalInputs,
+        correctInputs: p.correctInputs,
+        incorrectInputs: p.incorrectInputs,
+        corrections: p.corrections,
+        isDNF: p.isDNF,
+        disqualifiedReason: p.disqualifiedReason,
+        integrityStatus: p.integrityStatus as any,
+        cheatFlags: p.cheatFlags as any[],
+        createdAt: p.createdAt,
+      })),
+    }
+  }
+
+  async updateMultiplayerRacePersistenceStatus(
+    raceId: string,
+    status: RacePersistenceStatusEnum,
+    error?: string | null,
+    retryCount?: number,
+  ): Promise<void> {
+    await prisma.multiplayerRace.update({
+      where: { id: raceId },
+      data: {
+        persistenceStatus: status,
+        ...(error !== undefined ? { persistenceError: error } : {}),
+        ...(retryCount !== undefined ? { retryCount } : {}),
+      },
+    })
   }
 
   // ── Guest Migration Idempotency ───────────────────────────────────────────

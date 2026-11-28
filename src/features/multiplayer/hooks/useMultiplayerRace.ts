@@ -16,6 +16,11 @@ export function useMultiplayerRace(currentUserId: string) {
   )
   const [isCompleted, setIsCompleted] = useState(false)
   const [raceError, setRaceError] = useState<string | null>(null)
+  const [persistenceState, setPersistenceState] = useState<{
+    status: 'IDLE' | 'SAVING' | 'SAVED' | 'RETRYING' | 'FAILED'
+    error?: string
+    retryCount?: number
+  }>({ status: 'IDLE' })
 
   // Local client prediction state with refs to prevent stale closure and listener thrashing
   const [localInputIndex, setLocalInputIndex] = useState(0)
@@ -74,6 +79,7 @@ export function useMultiplayerRace(currentUserId: string) {
       setSnapshot(null)
       setPassage(null)
       setIsCompleted(false)
+      setPersistenceState({ status: 'IDLE' })
       localInputIndexRef.current = 0
       localStrictBlockedRef.current = false
       setLocalInputIndex(0)
@@ -81,11 +87,30 @@ export function useMultiplayerRace(currentUserId: string) {
       pendingUnackedOps.current.clear()
     })
 
+    const unsubAck = socketClientService.subscribeRaceInputAck((ack) => {
+      // Clear all acknowledged operations up to acceptedSeq
+      for (const [seq] of pendingUnackedOps.current) {
+        if (seq <= ack.acceptedSeq) {
+          pendingUnackedOps.current.delete(seq)
+        }
+      }
+    })
+
+    const unsubPersistence = socketClientService.subscribeRacePersistenceStatus((data) => {
+      setPersistenceState({
+        status: data.status,
+        error: data.error,
+        retryCount: data.retryCount,
+      })
+    })
+
     return () => {
       unsubCountdown()
       unsubSnapshot()
       unsubCompleted()
       unsubRematch()
+      unsubAck()
+      unsubPersistence()
       if (flushTimer.current) clearTimeout(flushTimer.current)
       if (maxFlushIntervalTimer.current) clearTimeout(maxFlushIntervalTimer.current)
     }
@@ -107,8 +132,19 @@ export function useMultiplayerRace(currentUserId: string) {
     const opsToSend = [...inputQueue.current]
     inputQueue.current = []
 
+    for (const op of opsToSend) {
+      pendingUnackedOps.current.set(op.sequenceNumber, op)
+    }
+
     try {
-      await socketClientService.sendInputBatch(snapshot.raceId, opsToSend)
+      const res = await socketClientService.sendInputBatch(snapshot.raceId, opsToSend)
+      if (res && typeof res.acceptedSeq === 'number') {
+        for (const [seq] of pendingUnackedOps.current) {
+          if (seq <= res.acceptedSeq) {
+            pendingUnackedOps.current.delete(seq)
+          }
+        }
+      }
     } catch (err) {
       console.error('Failed to dispatch input batch:', err)
     }
@@ -208,6 +244,7 @@ export function useMultiplayerRace(currentUserId: string) {
     passage,
     isCompleted: isCompleted || snapshot?.state === 'completed',
     raceError,
+    persistenceState,
     myState,
     localInputIndex,
     localStrictBlocked,

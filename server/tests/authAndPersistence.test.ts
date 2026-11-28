@@ -402,19 +402,24 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
     let userACookie: string[]
     let userBCookie: string[]
     let userBId: string
+    let userBUsername: string
+    let userAUsername: string
 
     beforeEach(async () => {
+      const uniqueSuffix = Math.random().toString(36).substring(2, 6)
+      userAUsername = `racera_${uniqueSuffix}`
+      userBUsername = `racerb_${uniqueSuffix}`
       const resA = await request(app).post('/api/v1/auth/register').send({
-        email: 'racerA@wordpace.com',
-        username: 'racer_alpha',
+        email: `racera_${uniqueSuffix}@wordpace.com`,
+        username: userAUsername,
         displayName: 'Racer Alpha',
         password: 'RacerAlphaSecretPass2026!',
       })
       userACookie = resA.headers['set-cookie']
 
       const resB = await request(app).post('/api/v1/auth/register').send({
-        email: 'racerB@wordpace.com',
-        username: 'racer_beta',
+        email: `racerb_${uniqueSuffix}@wordpace.com`,
+        username: userBUsername,
         displayName: 'Racer Beta',
         password: 'RacerBetaSecretPass2026!',
       })
@@ -446,10 +451,10 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
 
       // Both users now see each other in their friends list
       const friendsARes = await request(app).get('/api/v1/social/friends').set('Cookie', userACookie)
-      expect(friendsARes.body.friends.some((f: any) => f.username === 'racer_beta')).toBe(true)
+      expect(friendsARes.body.friends.some((f: any) => f.username === userBUsername)).toBe(true)
 
       const friendsBRes = await request(app).get('/api/v1/social/friends').set('Cookie', userBCookie)
-      expect(friendsBRes.body.friends.some((f: any) => f.username === 'racer_alpha')).toBe(true)
+      expect(friendsBRes.body.friends.some((f: any) => f.username === userAUsername)).toBe(true)
     })
 
     it('prevents self-friend requests and duplicate requests', async () => {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../features/auth/hooks/useAuth'
 import { authApiClient } from '../features/auth/services/authApiClient'
 import { GuestMigrationModal } from '../features/auth/components/GuestMigrationModal'
+import { RaceHistoryList } from '../features/multiplayer/components/RaceHistoryList'
 
 export function DashboardPage() {
   const { user, profile } = useAuth()
@@ -117,6 +118,11 @@ export function DashboardPage() {
             </Link>
           </div>
         </div>
+      </div>
+
+      {/* Competitive Multiplayer History */}
+      <div className="mb-8">
+        <RaceHistoryList />
       </div>
 
       {/* Main Content Split: Writing & Typing Recent History */}

@@ -17,6 +17,7 @@ import { writingRouter } from './modules/persistence/routes/writingRoutes.js'
 import { typingRouter } from './modules/persistence/routes/typingRoutes.js'
 import { migrationRouter } from './modules/persistence/routes/migrationRoutes.js'
 import { socialRouter } from './modules/social/routes/socialRoutes.js'
+import { multiplayerRouter } from './modules/multiplayer/routes/multiplayerRoutes.js'
 
 export const app = express()
 
@@ -58,7 +59,7 @@ const apiLimiter = rateLimit({
 
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'test' ? 10000 : 30,
+  max: (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') ? 10000 : 30,
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -243,6 +244,7 @@ app.use('/api/v1/writing', requireDatabase, privateCacheIsolation, writingRouter
 app.use('/api/v1/typing', requireDatabase, privateCacheIsolation, typingRouter)
 app.use('/api/v1/migration', requireDatabase, privateCacheIsolation, migrationRouter)
 app.use('/api/v1/social', requireDatabase, privateCacheIsolation, socialRouter)
+app.use('/api/v1/multiplayer', requireDatabase, privateCacheIsolation, multiplayerRouter)
 
 // Backward-compatible auth routes
 app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)

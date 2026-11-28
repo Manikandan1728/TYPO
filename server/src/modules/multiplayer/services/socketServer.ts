@@ -7,6 +7,7 @@ import { sessionService } from '../../auth/services/sessionService.js'
 import { connectionManager } from './connectionManager.js'
 import { roomManager } from '../rooms/roomManager.js'
 import { raceManager } from '../races/raceManager.js'
+import { RacePersistenceService } from './racePersistenceService.js'
 import { presenceManager } from '../social/presenceManager.js'
 import { raceInvitationManager } from '../social/raceInvitationManager.js'
 import { notificationManager } from '../social/notificationManager.js'
@@ -288,8 +289,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       socket.emit('room:snapshot', existingRoom)
     }
 
+    const racePersistenceService = new RacePersistenceService(db)
+
     // Reattach to existing active race if player is currently racing
-    const reconnectedRace = raceManager.handlePlayerReconnect(user.id)
+    const reconnectedRace = raceManager.handlePlayerReconnect(user.id, socket.id)
     if (reconnectedRace) {
       broadcastRaceSnapshot(reconnectedRace)
       const racePassage = raceManager.getPassageForRace(reconnectedRace.raceId)
@@ -681,6 +684,8 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         parsed.data.raceId,
         user.id,
         parsed.data.operations,
+        Date.now(),
+        socket.id,
       )
 
       if (!result.success) {
@@ -688,6 +693,14 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         if (typeof ack === 'function') ack({ success: false, error: result.error })
         return
       }
+
+      // Explicit input acknowledgement to sender
+      socket.emit('race:inputAck', {
+        raceId: parsed.data.raceId,
+        acceptedSeq: result.data.acceptedSeq,
+        validatedCursorIndex: result.data.snapshot.players.find(p => p.id === user.id)?.validatedCursorIndex ?? 0,
+        isStrictBlocked: result.data.snapshot.players.find(p => p.id === user.id)?.isStrictBlocked ?? false,
+      })
 
       // Broadcast updated snapshot to all competitors
       broadcastRaceSnapshot(result.data.snapshot)
@@ -706,6 +719,32 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
           raceId: parsed.data.raceId,
           standings: result.data.snapshot.players,
         })
+
+        // Asynchronously persist race result to Neon PostgreSQL with state broadcasts
+        const finalResult = raceManager.getRaceById(parsed.data.raceId)?.finalResult
+        if (finalResult) {
+          io.to(`room:${result.data.snapshot.roomId}`).emit('race:persistenceStatus', {
+            raceId: parsed.data.raceId,
+            status: 'SAVING',
+          })
+
+          const room = roomManager.getInternalRoom(result.data.snapshot.roomId)
+          const raceType = room?.code.startsWith('M-') ? 'MATCHMADE' : 'PRIVATE_ROOM'
+          racePersistenceService.persistRace(finalResult, raceType).then((persisted) => {
+            io.to(`room:${result.data.snapshot.roomId}`).emit('race:persistenceStatus', {
+              raceId: parsed.data.raceId,
+              status: persisted.status,
+              error: persisted.error,
+              retryCount: persisted.retryCount,
+            })
+          }).catch((err) => {
+            io.to(`room:${result.data.snapshot.roomId}`).emit('race:persistenceStatus', {
+              raceId: parsed.data.raceId,
+              status: 'FAILED',
+              error: err instanceof Error ? err.message : String(err),
+            })
+          })
+        }
       }
 
       if (typeof ack === 'function') {
@@ -773,8 +812,10 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         broadcastRoomSnapshot(updatedSnapshot)
       }
 
-      // Handle race disconnect
-      const updatedRaceSnapshot = raceManager.handlePlayerDisconnect(user.id)
+      // Handle race disconnect with 30s grace period notification
+      const updatedRaceSnapshot = raceManager.handlePlayerDisconnect(user.id, (raceId, snap) => {
+        broadcastRaceSnapshot(snap)
+      })
       if (updatedRaceSnapshot) {
         broadcastRaceSnapshot(updatedRaceSnapshot)
       }

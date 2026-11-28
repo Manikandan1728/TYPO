@@ -3,12 +3,18 @@ import type { AuthoritativePlayerState } from '../types/race.types'
 interface MultiplayerRaceResultsProps {
   players: readonly AuthoritativePlayerState[]
   currentUserId: string
+  persistenceState?: {
+    status: 'IDLE' | 'SAVING' | 'SAVED' | 'RETRYING' | 'FAILED'
+    error?: string
+    retryCount?: number
+  }
   onReturnToLobby: () => void
 }
 
 export function MultiplayerRaceResults({
   players,
   currentUserId,
+  persistenceState,
   onReturnToLobby,
 }: MultiplayerRaceResultsProps) {
   const sorted = [...players].sort((a, b) => (a.finalRank || 99) - (b.finalRank || 99))
@@ -21,7 +27,29 @@ export function MultiplayerRaceResults({
     >
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-subtle gap-4">
         <div>
-          <div className="text-xs font-mono text-lime uppercase tracking-wider">Race Completed</div>
+          <div className="flex items-center gap-3">
+            <div className="text-xs font-mono text-lime uppercase tracking-wider">Race Completed</div>
+            {persistenceState && persistenceState.status !== 'IDLE' && (
+              <span
+                data-testid="persistence-status-badge"
+                className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-bold ${
+                  persistenceState.status === 'SAVED'
+                    ? 'border border-lime/40 bg-lime/10 text-lime'
+                    : persistenceState.status === 'SAVING'
+                    ? 'border border-cyan-400/40 bg-cyan-400/10 text-cyan-300 animate-pulse'
+                    : persistenceState.status === 'RETRYING'
+                    ? 'border border-amber-400/40 bg-amber-400/10 text-amber-300 animate-pulse'
+                    : 'border border-red-500/40 bg-red-500/10 text-red-400'
+                }`}
+              >
+                {persistenceState.status === 'SAVED' && '✓ Saved to Cloud'}
+                {persistenceState.status === 'SAVING' && '☁ Saving result...'}
+                {persistenceState.status === 'RETRYING' &&
+                  `↻ Retrying save (${persistenceState.retryCount || 1}/3)...`}
+                {persistenceState.status === 'FAILED' && '✕ Cloud save failed (local only)'}
+              </span>
+            )}
+          </div>
           <h2 className="text-2xl font-display font-extrabold text-white">
             Official Grand Prix Standings
           </h2>

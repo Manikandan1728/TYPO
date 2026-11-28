@@ -38,6 +38,18 @@ export type RaceCountdownListener = (data: { snapshot: RaceSnapshot; passage: Au
 export type RaceSnapshotListener = (snapshot: RaceSnapshot) => void
 export type RaceCompletedListener = (data: { raceId: string; standings: unknown }) => void
 export type RaceRematchReadyListener = () => void
+export type RaceInputAckListener = (data: {
+  raceId: string
+  acceptedSeq: number
+  validatedCursorIndex: number
+  isStrictBlocked: boolean
+}) => void
+export type RacePersistenceStatusListener = (data: {
+  raceId: string
+  status: 'SAVING' | 'SAVED' | 'RETRYING' | 'FAILED'
+  error?: string
+  retryCount?: number
+}) => void
 
 /**
  * Singleton client service that encapsulates the Socket.IO client instance,
@@ -60,6 +72,8 @@ class SocketClientService {
   private raceSnapshotListeners = new Set<RaceSnapshotListener>()
   private raceCompletedListeners = new Set<RaceCompletedListener>()
   private raceRematchReadyListeners = new Set<RaceRematchReadyListener>()
+  private raceInputAckListeners = new Set<RaceInputAckListener>()
+  private racePersistenceStatusListeners = new Set<RacePersistenceStatusListener>()
   private activeRoomSnapshot: RoomSnapshot | null = null
   private activeRaceSnapshot: RaceSnapshot | null = null
   private activePassage: AuthoritativePassage | null = null
@@ -275,6 +289,28 @@ class SocketClientService {
       }
     })
 
+    this.socket.on('race:inputAck', (data: {
+      raceId: string
+      acceptedSeq: number
+      validatedCursorIndex: number
+      isStrictBlocked: boolean
+    }) => {
+      for (const listener of this.raceInputAckListeners) {
+        listener(data)
+      }
+    })
+
+    this.socket.on('race:persistenceStatus', (data: {
+      raceId: string
+      status: 'SAVING' | 'SAVED' | 'RETRYING' | 'FAILED'
+      error?: string
+      retryCount?: number
+    }) => {
+      for (const listener of this.racePersistenceStatusListeners) {
+        listener(data)
+      }
+    })
+
     return this.socket
   }
 
@@ -358,6 +394,16 @@ class SocketClientService {
   subscribeRaceRematchReady(listener: RaceRematchReadyListener): () => void {
     this.raceRematchReadyListeners.add(listener)
     return () => this.raceRematchReadyListeners.delete(listener)
+  }
+
+  subscribeRaceInputAck(listener: RaceInputAckListener): () => void {
+    this.raceInputAckListeners.add(listener)
+    return () => this.raceInputAckListeners.delete(listener)
+  }
+
+  subscribeRacePersistenceStatus(listener: RacePersistenceStatusListener): () => void {
+    this.racePersistenceStatusListeners.add(listener)
+    return () => this.racePersistenceStatusListeners.delete(listener)
   }
 
   // ── Authoritative Room Operations ──────────────────────────────────────────

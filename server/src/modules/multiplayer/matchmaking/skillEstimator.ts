@@ -18,18 +18,27 @@ export class SkillEstimator {
 
   async estimateUserSkill(userId: string): Promise<SkillEstimate> {
     try {
-      const records = await this.dbStore.getTypingSessionsByUser(userId, { limit: 15 })
-      if (!records || !records.items || records.items.length === 0) {
-        return {
-          estimatedWpm: DEFAULT_NEUTRAL_SKILL,
-          confidence: 0.1,
-          sampleCount: 0,
-        }
+      // Prioritize multiplayer verified race history if available
+      const multiplayerHistory = await this.dbStore.getMultiplayerRaceHistory(userId, { limit: 15 })
+      let validWpms: number[] = []
+
+      if (multiplayerHistory && multiplayerHistory.items && multiplayerHistory.items.length > 0) {
+        validWpms = multiplayerHistory.items
+          .map((item) => item.participant)
+          .filter((p) => !p.isDNF && p.integrityStatus === 'SERVER_VALIDATED' && p.correctWpm > 10 && p.correctWpm < 350)
+          .map((p) => p.correctWpm)
       }
 
-      const validWpms = records.items
-        .map((s) => s.correctWpm)
-        .filter((wpm) => typeof wpm === 'number' && wpm > 10 && wpm < 300)
+      // Fallback/augment with solo typing sessions if multiplayer history is sparse
+      if (validWpms.length < 5) {
+        const records = await this.dbStore.getTypingSessionsByUser(userId, { limit: 15 })
+        if (records && records.items) {
+          const soloWpms = records.items
+            .map((s) => s.correctWpm)
+            .filter((wpm) => typeof wpm === 'number' && wpm > 10 && wpm < 300)
+          validWpms.push(...soloWpms)
+        }
+      }
 
       if (validWpms.length === 0) {
         return {
