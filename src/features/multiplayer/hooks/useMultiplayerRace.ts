@@ -32,9 +32,20 @@ export function useMultiplayerRace(currentUserId: string) {
   const pendingUnackedOps = useRef<Map<number, RaceInputOp>>(new Map())
   const flushTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const maxFlushIntervalTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const activeRaceIdRef = useRef<string | null>(null)
+  const metricsObsRef = useRef({
+    maxCursorDivergence: 0,
+    lastReconciliationMs: 0,
+    maxPendingQueueSize: 0,
+    lastSnapshotVersion: 0,
+    retryCount: 0,
+    lastInputSentAt: 0,
+  })
 
   useEffect(() => {
     const unsubCountdown = socketClientService.subscribeRaceCountdown((data) => {
+      activeRaceIdRef.current = data.snapshot.raceId
       setSnapshot(data.snapshot)
       setPassage(data.passage)
       setIsCompleted(false)
@@ -45,17 +56,50 @@ export function useMultiplayerRace(currentUserId: string) {
       nextSeqNum.current = 0
       inputQueue.current = []
       pendingUnackedOps.current.clear()
+      metricsObsRef.current = {
+        maxCursorDivergence: 0,
+        lastReconciliationMs: 0,
+        maxPendingQueueSize: 0,
+        lastSnapshotVersion: data.snapshot.version,
+        retryCount: 0,
+        lastInputSentAt: 0,
+      }
     })
 
     const unsubSnapshot = socketClientService.subscribeRaceSnapshot((newSnap) => {
+      activeRaceIdRef.current = newSnap.raceId
       setSnapshot({ ...newSnap })
       if (newSnap.state === 'completed') {
         setIsCompleted(true)
       }
 
-      // Reconcile client prediction with authoritative cursor
+      if (newSnap.version > metricsObsRef.current.lastSnapshotVersion) {
+        metricsObsRef.current.lastSnapshotVersion = newSnap.version
+      }
+
+      // Reconcile client prediction and pending unacked ops with authoritative state
       const me = newSnap.players.find((p) => p.id === currentUserId)
       if (me) {
+        for (const [seq] of pendingUnackedOps.current) {
+          if (seq <= me.lastAcknowledgedSeq) {
+            pendingUnackedOps.current.delete(seq)
+          }
+        }
+        if (pendingUnackedOps.current.size === 0 && retryTimer.current) {
+          clearTimeout(retryTimer.current)
+          retryTimer.current = null
+        }
+
+        const divergence = Math.abs(localInputIndexRef.current - me.validatedCursorIndex)
+        if (divergence > metricsObsRef.current.maxCursorDivergence) {
+          metricsObsRef.current.maxCursorDivergence = divergence
+        }
+        if (metricsObsRef.current.lastInputSentAt > 0 && pendingUnackedOps.current.size === 0) {
+          metricsObsRef.current.lastReconciliationMs = Math.round(
+            performance.now() - metricsObsRef.current.lastInputSentAt,
+          )
+        }
+
         if (me.isStrictBlocked) {
           // Reconcile cursor back to server validated cursor on strict error
           localInputIndexRef.current = me.validatedCursorIndex
@@ -67,6 +111,15 @@ export function useMultiplayerRace(currentUserId: string) {
           setLocalInputIndex(localInputIndexRef.current)
           localStrictBlockedRef.current = false
           setLocalStrictBlocked(false)
+        }
+      }
+
+      if (typeof window !== 'undefined') {
+        ;(window as unknown as Record<string, unknown>).__WORDPACE_RACE_OBS__ = {
+          ...metricsObsRef.current,
+          pendingQueueSize: pendingUnackedOps.current.size,
+          localInputIndex: localInputIndexRef.current,
+          authoritativeCursor: me?.validatedCursorIndex ?? 0,
         }
       }
     })
@@ -113,8 +166,39 @@ export function useMultiplayerRace(currentUserId: string) {
       unsubPersistence()
       if (flushTimer.current) clearTimeout(flushTimer.current)
       if (maxFlushIntervalTimer.current) clearTimeout(maxFlushIntervalTimer.current)
+      if (retryTimer.current) clearTimeout(retryTimer.current)
     }
   }, [currentUserId])
+
+  const schedulePendingRetry = useCallback(() => {
+    if (retryTimer.current) return
+    const runRetry = async () => {
+      retryTimer.current = null
+      const raceId = activeRaceIdRef.current
+      if (!raceId || pendingUnackedOps.current.size === 0) return
+
+      const pendingOps = Array.from(pendingUnackedOps.current.values()).sort(
+        (a, b) => a.sequenceNumber - b.sequenceNumber,
+      )
+      metricsObsRef.current.retryCount++
+      try {
+        const res = await socketClientService.sendInputBatch(raceId, pendingOps)
+        if (res && typeof res.acceptedSeq === 'number') {
+          for (const [seq] of pendingUnackedOps.current) {
+            if (seq <= res.acceptedSeq) {
+              pendingUnackedOps.current.delete(seq)
+            }
+          }
+        }
+      } catch {
+        // Retry again if still unacknowledged
+      }
+      if (pendingUnackedOps.current.size > 0 && !retryTimer.current) {
+        retryTimer.current = setTimeout(runRetry, 1500)
+      }
+    }
+    retryTimer.current = setTimeout(runRetry, 1500)
+  }, [])
 
   // Periodic flush of batched inputs (50ms interval or debounced 20ms)
   const flushInputs = useCallback(async () => {
@@ -132,8 +216,12 @@ export function useMultiplayerRace(currentUserId: string) {
     const opsToSend = [...inputQueue.current]
     inputQueue.current = []
 
+    metricsObsRef.current.lastInputSentAt = performance.now()
     for (const op of opsToSend) {
       pendingUnackedOps.current.set(op.sequenceNumber, op)
+    }
+    if (pendingUnackedOps.current.size > metricsObsRef.current.maxPendingQueueSize) {
+      metricsObsRef.current.maxPendingQueueSize = pendingUnackedOps.current.size
     }
 
     try {
@@ -147,8 +235,12 @@ export function useMultiplayerRace(currentUserId: string) {
       }
     } catch (err) {
       console.error('Failed to dispatch input batch:', err)
+    } finally {
+      if (pendingUnackedOps.current.size > 0) {
+        schedulePendingRetry()
+      }
     }
-  }, [snapshot])
+  }, [snapshot, schedulePendingRetry])
 
   // Local keystroke handler with immediate optimistic response
   const handleKeyInput = useCallback(

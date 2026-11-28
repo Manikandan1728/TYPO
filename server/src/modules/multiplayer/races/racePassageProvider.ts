@@ -167,6 +167,12 @@ export class RacePassageProvider {
     _difficulty: string,
     lastPassageId?: string,
   ): AuthoritativePassage {
+    // Test-only deterministic passage selection (cannot be overridden by clients)
+    if (process.env.NODE_ENV === 'test' && process.env.TEST_FIXED_PASSAGE_ID) {
+      const fixed = RacePassageProvider.getPassageById(process.env.TEST_FIXED_PASSAGE_ID)
+      if (fixed) return fixed
+    }
+
     // Filter by genre/category if possible
     let candidates = AUTHORITATIVE_PASSAGES.filter((p) => {
       const matchCat = category === 'general' || p.genre === category

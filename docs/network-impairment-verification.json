@@ -674,5 +674,760 @@
     ],
     "totalElapsedSeconds": 76.91,
     "exitCode": 0
+  },
+  "c13cStages": {
+    "baseline": {
+      "stage": "baseline",
+      "command": "node scripts/run-with-watchdog.js scripts/verify-c13c-suite.js 180000 3098,3099 --stage=baseline",
+      "raceId": "c728298c-b4f0-432c-a77e-bfbee723a834",
+      "passage": {
+        "id": "tech-002",
+        "title": "Distributed Consensus",
+        "characterCount": 329,
+        "sha256": "21649e3182fd66368b9edd876de78fcf9f1510ec50a87ab30c4941069c588dc6"
+      },
+      "periodicWindowStats": {
+        "observationWindowSec": 5,
+        "periodicSnapshotsReceived": 45,
+        "serverEmissionFrequencyHz": 9.34,
+        "clientReceiptFrequencyHz": 9.34,
+        "serverIntervalMs": {
+          "count": 44,
+          "min": 105,
+          "median": 110,
+          "p95": 111,
+          "max": 116
+        },
+        "clientIntervalMs": {
+          "count": 44,
+          "min": 104.63,
+          "median": 109.71,
+          "p95": 111.1,
+          "max": 116.59
+        }
+      },
+      "d2RecoveryStats": null,
+      "d3ReconnectMeta": null,
+      "measuredRttMs": {
+        "racerA": {
+          "count": 12,
+          "min": 1.97,
+          "median": 2.28,
+          "p95": 4.29,
+          "max": 4.29
+        },
+        "racerB": {
+          "count": 12,
+          "min": 1.42,
+          "median": 1.85,
+          "p95": 2.39,
+          "max": 2.39
+        }
+      },
+      "ackLatencyMs": {
+        "racerA": {
+          "count": 67,
+          "min": 1.69,
+          "median": 2.68,
+          "p95": 3.8,
+          "max": 7.39
+        },
+        "racerB": {
+          "count": 66,
+          "min": 1.79,
+          "median": 3.39,
+          "p95": 4.47,
+          "max": 5.06
+        }
+      },
+      "operationLedgers": {
+        "9be04391-3d8e-4277-8308-a80a696bc491": {
+          "participantId": "9be04391-3d8e-4277-8308-a80a696bc491",
+          "uniqueSubmittedOps": 331,
+          "acknowledgedOps": 331,
+          "acceptedOps": 331,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 1,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "6b088d19-f1e5-43ee-a27d-fd6cd9a8d981": {
+          "participantId": "6b088d19-f1e5-43ee-a27d-fd6cd9a8d981",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 5,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 476,
+        "duplicateVersionCount": 0,
+        "serverEmissionFrequencyHz": 12.68,
+        "clientReceiptFrequencyHz": 12.68,
+        "serverIntervalMs": {
+          "count": 475,
+          "min": 0,
+          "median": 108,
+          "p95": 111,
+          "max": 116
+        },
+        "clientIntervalMs": {
+          "count": 475,
+          "min": 0.01,
+          "median": 108.4,
+          "p95": 110.93,
+          "max": 116.59
+        }
+      },
+      "proxyTelemetry": null,
+      "unexpectedDisconnections": 0,
+      "officialRankings": [
+        {
+          "rank": 1,
+          "username": "c13c_a_rgx3q",
+          "finishTimestamp": 1795875275720,
+          "correctWpm": 108,
+          "accuracy": 99.4
+        },
+        {
+          "rank": 2,
+          "username": "c13c_b_wn814",
+          "finishTimestamp": 1795875276721,
+          "correctWpm": 105.1,
+          "accuracy": 100
+        }
+      ],
+      "finishDeltaMs": null,
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 48.84,
+      "exitCode": 0
+    },
+    "d1": {
+      "stage": "d1",
+      "command": "node scripts/run-with-watchdog.js scripts/verify-c13c-suite.js 180000 3098,3099 --stage=d1",
+      "raceId": "177ee9c0-a701-47b4-8a63-9e6b6a9562aa",
+      "passage": {
+        "id": "tech-002",
+        "title": "Distributed Consensus",
+        "characterCount": 329,
+        "sha256": "21649e3182fd66368b9edd876de78fcf9f1510ec50a87ab30c4941069c588dc6"
+      },
+      "periodicWindowStats": null,
+      "d2RecoveryStats": null,
+      "d3ReconnectMeta": null,
+      "measuredRttMs": {
+        "racerA": {
+          "count": 12,
+          "min": 254.68,
+          "median": 407.13,
+          "p95": 595.18,
+          "max": 595.18
+        },
+        "racerB": {
+          "count": 12,
+          "min": 265.69,
+          "median": 407.33,
+          "p95": 533.74,
+          "max": 533.74
+        }
+      },
+      "ackLatencyMs": {
+        "racerA": {
+          "count": 67,
+          "min": 283.47,
+          "median": 468.27,
+          "p95": 575.73,
+          "max": 595.82
+        },
+        "racerB": {
+          "count": 66,
+          "min": 297.38,
+          "median": 453.65,
+          "p95": 563.87,
+          "max": 592.08
+        }
+      },
+      "operationLedgers": {
+        "2b3ed44c-c654-45cb-9169-c3ef9704526d": {
+          "participantId": "2b3ed44c-c654-45cb-9169-c3ef9704526d",
+          "uniqueSubmittedOps": 331,
+          "acknowledgedOps": 331,
+          "acceptedOps": 331,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 1,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "0a629a9b-711b-493d-8600-374ab7a305c2": {
+          "participantId": "0a629a9b-711b-493d-8600-374ab7a305c2",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 418,
+        "duplicateVersionCount": 28,
+        "serverEmissionFrequencyHz": 12.22,
+        "clientReceiptFrequencyHz": 12.22,
+        "serverIntervalMs": {
+          "count": 417,
+          "min": 1,
+          "median": 108,
+          "p95": 111,
+          "max": 219
+        },
+        "clientIntervalMs": {
+          "count": 417,
+          "min": 0,
+          "median": 77.23,
+          "p95": 218.4,
+          "max": 298.15
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 1322,
+          "min": 100.33,
+          "median": 219.16,
+          "p95": 291.39,
+          "max": 299.94
+        },
+        "rawJitterMs": {
+          "count": 1322,
+          "min": -99.86,
+          "median": -2.56,
+          "p95": 87.7,
+          "max": 99.94
+        },
+        "maxProxyQueueDepth": 15
+      },
+      "unexpectedDisconnections": 0,
+      "officialRankings": [
+        {
+          "rank": 1,
+          "username": "c13c_a_kcxab",
+          "finishTimestamp": 1795875351865,
+          "correctWpm": 119.3,
+          "accuracy": 99.4
+        },
+        {
+          "rank": 2,
+          "username": "c13c_b_5yo0h",
+          "finishTimestamp": 1795875352992,
+          "correctWpm": 115.4,
+          "accuracy": 100
+        }
+      ],
+      "finishDeltaMs": null,
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 57.68,
+      "exitCode": 0
+    },
+    "d2": {
+      "stage": "d2",
+      "command": "node scripts/run-with-watchdog.js scripts/verify-c13c-suite.js 180000 3098,3099 --stage=d2",
+      "raceId": "c3ad1999-7f09-4aa2-a5ff-2630d24b3515",
+      "passage": {
+        "id": "tech-002",
+        "title": "Distributed Consensus",
+        "characterCount": 329,
+        "sha256": "21649e3182fd66368b9edd876de78fcf9f1510ec50a87ab30c4941069c588dc6"
+      },
+      "periodicWindowStats": null,
+      "d2RecoveryStats": {
+        "suppressedAckCount": 3,
+        "preServerDropCount": 5
+      },
+      "d3ReconnectMeta": null,
+      "measuredRttMs": {
+        "racerA": {
+          "count": 12,
+          "min": 253.36,
+          "median": 392.79,
+          "p95": 593.48,
+          "max": 593.48
+        },
+        "racerB": {
+          "count": 12,
+          "min": 267.37,
+          "median": 406.99,
+          "p95": 546,
+          "max": 546
+        }
+      },
+      "ackLatencyMs": {
+        "racerA": {
+          "count": 67,
+          "min": 248.39,
+          "median": 452.84,
+          "p95": 581.22,
+          "max": 597.98
+        },
+        "racerB": {
+          "count": 66,
+          "min": 327.31,
+          "median": 454.13,
+          "p95": 547.99,
+          "max": 595.7
+        }
+      },
+      "operationLedgers": {
+        "b0741f8d-0bc3-40ab-a316-b4ab1341b734": {
+          "participantId": "b0741f8d-0bc3-40ab-a316-b4ab1341b734",
+          "uniqueSubmittedOps": 331,
+          "acknowledgedOps": 331,
+          "acceptedOps": 331,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 6,
+          "retriedOps": 5,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 1,
+          "corrections": 1
+        },
+        "71eacf2f-0340-4d54-9db6-eb1045b110f3": {
+          "participantId": "71eacf2f-0340-4d54-9db6-eb1045b110f3",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 452,
+        "duplicateVersionCount": 18,
+        "serverEmissionFrequencyHz": 12.27,
+        "clientReceiptFrequencyHz": 12.32,
+        "serverIntervalMs": {
+          "count": 451,
+          "min": 1,
+          "median": 108,
+          "p95": 111,
+          "max": 218
+        },
+        "clientIntervalMs": {
+          "count": 451,
+          "min": 0,
+          "median": 76.79,
+          "p95": 205.62,
+          "max": 311.28
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 1370,
+          "min": 100.33,
+          "median": 219.16,
+          "p95": 290.75,
+          "max": 299.94
+        },
+        "rawJitterMs": {
+          "count": 1370,
+          "min": -99.86,
+          "median": -2.23,
+          "p95": 88.33,
+          "max": 99.94
+        },
+        "maxProxyQueueDepth": 14
+      },
+      "unexpectedDisconnections": 0,
+      "officialRankings": [
+        {
+          "rank": 1,
+          "username": "c13c_a_ufgs5",
+          "finishTimestamp": 1795875573426,
+          "correctWpm": 116.5,
+          "accuracy": 99.4
+        },
+        {
+          "rank": 2,
+          "username": "c13c_b_i85o5",
+          "finishTimestamp": 1795875576406,
+          "correctWpm": 107.1,
+          "accuracy": 100
+        }
+      ],
+      "finishDeltaMs": null,
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 60.94,
+      "exitCode": 0
+    },
+    "d3": {
+      "stage": "d3",
+      "command": "node scripts/run-with-watchdog.js scripts/verify-c13c-suite.js 180000 3098,3099 --stage=d3",
+      "raceId": "0b6b6e38-d0f9-4b91-a9d4-d89627a1f51d",
+      "passage": {
+        "id": "tech-002",
+        "title": "Distributed Consensus",
+        "characterCount": 329,
+        "sha256": "21649e3182fd66368b9edd876de78fcf9f1510ec50a87ab30c4941069c588dc6"
+      },
+      "periodicWindowStats": null,
+      "d2RecoveryStats": null,
+      "d3ReconnectMeta": {
+        "disconnectedDurationSec": 36.01,
+        "previousSocketId": "ATvJepTW77yArMynAAAA",
+        "newSocketId": "LUYu6djEKNCjptUnAAAC",
+        "recoveredCursor": 20,
+        "survivedPast30sGrace": true
+      },
+      "measuredRttMs": {
+        "racerA": {
+          "count": 12,
+          "min": 251.9,
+          "median": 405.93,
+          "p95": 592.78,
+          "max": 592.78
+        },
+        "racerB": {
+          "count": 12,
+          "min": 264.28,
+          "median": 405.27,
+          "p95": 534.92,
+          "max": 534.92
+        }
+      },
+      "ackLatencyMs": {
+        "racerA": {
+          "count": 59,
+          "min": 326.26,
+          "median": 453.93,
+          "p95": 589.82,
+          "max": 598.03
+        },
+        "racerB": {
+          "count": 62,
+          "min": 314.48,
+          "median": 441.87,
+          "p95": 552.55,
+          "max": 566.07
+        }
+      },
+      "operationLedgers": {
+        "47cd3fcb-15ca-4aa8-9f92-21ccccb711b0": {
+          "participantId": "47cd3fcb-15ca-4aa8-9f92-21ccccb711b0",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 20,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        },
+        "87801dec-5764-41d8-9627-476912d62655": {
+          "participantId": "87801dec-5764-41d8-9627-476912d62655",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 20,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 683,
+        "duplicateVersionCount": 24,
+        "serverEmissionFrequencyHz": 10.7,
+        "clientReceiptFrequencyHz": 10.69,
+        "serverIntervalMs": {
+          "count": 682,
+          "min": 0,
+          "median": 109,
+          "p95": 111,
+          "max": 219
+        },
+        "clientIntervalMs": {
+          "count": 682,
+          "min": 0,
+          "median": 79.83,
+          "p95": 236.87,
+          "max": 300.74
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 1722,
+          "min": 100.14,
+          "median": 212.64,
+          "p95": 291.26,
+          "max": 299.94
+        },
+        "rawJitterMs": {
+          "count": 1722,
+          "min": -99.86,
+          "median": -1.19,
+          "p95": 89.38,
+          "max": 99.94
+        },
+        "maxProxyQueueDepth": 14
+      },
+      "unexpectedDisconnections": 0,
+      "officialRankings": [
+        {
+          "rank": 1,
+          "username": "c13c_a_ls3lz",
+          "finishTimestamp": 1795876440938,
+          "correctWpm": 67.1,
+          "accuracy": 100
+        },
+        {
+          "rank": 2,
+          "username": "c13c_b_lir4f",
+          "finishTimestamp": 1795876445917,
+          "correctWpm": 61.8,
+          "accuracy": 100
+        }
+      ],
+      "finishDeltaMs": null,
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 88.29,
+      "exitCode": 0
+    },
+    "asymmetric": {
+      "stage": "asymmetric",
+      "command": "node scripts/run-with-watchdog.js scripts/verify-c13c-suite.js 180000 3098,3099 --stage=asymmetric",
+      "raceId": "c260b6c0-72ab-4bc3-8bdc-ff34de6308e7",
+      "passage": {
+        "id": "tech-002",
+        "title": "Distributed Consensus",
+        "characterCount": 329,
+        "sha256": "21649e3182fd66368b9edd876de78fcf9f1510ec50a87ab30c4941069c588dc6"
+      },
+      "periodicWindowStats": null,
+      "d2RecoveryStats": null,
+      "d3ReconnectMeta": null,
+      "measuredRttMs": {
+        "racerA": {
+          "count": 12,
+          "min": 1.79,
+          "median": 2.71,
+          "p95": 5.5,
+          "max": 5.5
+        },
+        "racerB": {
+          "count": 12,
+          "min": 251.96,
+          "median": 391.25,
+          "p95": 483.66,
+          "max": 483.66
+        }
+      },
+      "ackLatencyMs": {
+        "racerA": {
+          "count": 66,
+          "min": 1.71,
+          "median": 2.59,
+          "p95": 4.01,
+          "max": 6.69
+        },
+        "racerB": {
+          "count": 66,
+          "min": 267.91,
+          "median": 437.87,
+          "p95": 548.63,
+          "max": 577.21
+        }
+      },
+      "operationLedgers": {
+        "f276ee86-34f0-4fd8-a0f7-a5d2f6f7adb2": {
+          "participantId": "f276ee86-34f0-4fd8-a0f7-a5d2f6f7adb2",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 5,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        },
+        "9aa4a61f-ad5b-4445-8456-a8b67bfae007": {
+          "participantId": "9aa4a61f-ad5b-4445-8456-a8b67bfae007",
+          "uniqueSubmittedOps": 329,
+          "acknowledgedOps": 329,
+          "acceptedOps": 329,
+          "pendingOps": 0,
+          "unresolvedOps": 0,
+          "explicitlyRejectedOps": 0,
+          "duplicateReplays": 0,
+          "retriedOps": 0,
+          "maxPendingQueue": 10,
+          "validatedCharacters": 329,
+          "incorrectInputs": 0,
+          "corrections": 0
+        }
+      },
+      "snapshotTelemetry": {
+        "totalUniqueSnapshots": 431,
+        "duplicateVersionCount": 0,
+        "serverEmissionFrequencyHz": 13.17,
+        "clientReceiptFrequencyHz": 13.17,
+        "serverIntervalMs": {
+          "count": 430,
+          "min": 1,
+          "median": 92,
+          "p95": 111,
+          "max": 118
+        },
+        "clientIntervalMs": {
+          "count": 430,
+          "min": 0.75,
+          "median": 91.57,
+          "p95": 110.87,
+          "max": 118.47
+        }
+      },
+      "proxyTelemetry": {
+        "scheduledDelayMs": {
+          "count": 612,
+          "min": 100.23,
+          "median": 213.94,
+          "p95": 287.7,
+          "max": 299.34
+        },
+        "rawJitterMs": {
+          "count": 612,
+          "min": -99.86,
+          "median": -5.87,
+          "p95": 87.18,
+          "max": 99.34
+        },
+        "maxProxyQueueDepth": 11
+      },
+      "unexpectedDisconnections": 0,
+      "officialRankings": [
+        {
+          "rank": 1,
+          "username": "c13c_a_0mibk",
+          "finishTimestamp": 1795876544010,
+          "correctWpm": 121.4,
+          "accuracy": 100
+        },
+        {
+          "rank": 2,
+          "username": "c13c_b_6ddh7",
+          "finishTimestamp": 1795876544228,
+          "correctWpm": 120.6,
+          "accuracy": 100
+        }
+      ],
+      "finishDeltaMs": 218,
+      "persistence": {
+        "status": "SAVED",
+        "retryCount": 0,
+        "participantRecords": 2,
+        "racerAIntegrity": "SERVER_VALIDATED",
+        "racerBIntegrity": "SERVER_VALIDATED"
+      },
+      "totalElapsedSeconds": 50.34,
+      "exitCode": 0
+    }
+  },
+  "c13cBrowserProfileD": {
+    "status": "PASSED",
+    "profile": "D (200ms one-way, ±100ms jitter, seed 6714)",
+    "reactHookObservability": {
+      "maxCursorDivergence": 32,
+      "lastReconciliationMs": 484,
+      "maxPendingQueueSize": 31,
+      "lastSnapshotVersion": 407,
+      "retryCount": 6,
+      "lastInputSentAt": 50365.89999999851,
+      "pendingQueueSize": 0,
+      "localInputIndex": 329,
+      "authoritativeCursor": 329
+    },
+    "strictErrorTriggeredAndCleared": true,
+    "fallback2dPreservedTypingState": true,
+    "temporaryDisconnectAndReconnectVerified": true,
+    "bothBrowsersCompleted": true,
+    "screenshots": [
+      "screenshots/109-c13c-profile-d-active-race.png",
+      "screenshots/110-c13c-profile-d-degraded-indicator.png",
+      "screenshots/111-c13c-profile-d-strict-error.png",
+      "screenshots/112-c13c-profile-d-reconciled-typing.png",
+      "screenshots/113-c13c-profile-d-2d-fallback.png",
+      "screenshots/114-c13c-profile-d-reconnecting.png",
+      "screenshots/115-c13c-profile-d-reconnected.png",
+      "screenshots/116-c13c-profile-d-final-standings.png"
+    ],
+    "totalElapsedSeconds": 72.72,
+    "exitCode": 0
   }
 }

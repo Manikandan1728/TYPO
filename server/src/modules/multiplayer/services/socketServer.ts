@@ -641,6 +641,14 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
           if (passage) {
             io.to(`room:${room.id}`).emit('race:started', { raceId, passage })
           }
+          // Start authoritative 10Hz (100ms) periodic snapshot broadcast loop
+          raceManager.startPeriodicBroadcast(
+            raceId,
+            (periodicSnap) => {
+              broadcastRaceSnapshot(periodicSnap)
+            },
+            100,
+          )
         },
         (_raceId, snapshot) => {
           // Broadcast deadline expiration

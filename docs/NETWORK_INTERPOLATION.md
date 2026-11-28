@@ -13,7 +13,9 @@ Wordpace implements `SnapshotInterpolationBuffer` (`src/features/multiplayer/ser
   - The local presentation engine renders the past: `renderTime = now - 100ms`.
   - At any point in time, the renderer interpolates between two already-received snapshots `S_prev` and `S_next`, where `S_prev.serverTime <= renderTime <= S_next.serverTime`.
 - **Bounded Buffer Window**:
-  - Maintains a circular buffer of the last 10 snapshots. Older snapshots are discarded to bound memory usage to O(1).
+  - **Default Capacity**: `SnapshotInterpolationBuffer` defaults to a bounded circular buffer of `20` snapshots (`maxBufferSize = 20`).
+  - **Multiplayer 3D Renderer Capacity**: `MultiplayerRaceRenderer3D` instantiates `new SnapshotInterpolationBuffer(100, 25)` (`25` snapshots) to accommodate 10 Hz periodic + event-triggered bursts without premature eviction.
+  - **Capacity vs. Render Delay**: The `100ms` render delay (`interpolationDelayMs = 100`) governs how far behind real time the visual renderer interpolates (`targetRenderTime = now - 100ms`), whereas buffer capacity (`20` / `25`) bounds memory usage to O(1) while retaining ~2.0–2.5 seconds of recent snapshot history at 10 Hz.
 - **Hermite Cubic Spline Formula**:
   - Rather than linear interpolation (which has sharp velocity kinks at sample boundaries), positions are interpolated with smooth acceleration:
     $$t = \frac{\text{renderTime} - S_{\text{prev}}.\text{serverTime}}{S_{\text{next}}.\text{serverTime} - S_{\text{prev}}.\text{serverTime}}$$

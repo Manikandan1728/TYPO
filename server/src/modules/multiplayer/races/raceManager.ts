@@ -323,6 +323,42 @@ export class RaceManager {
   }
 
   /**
+   * Starts the authoritative 10Hz periodic snapshot broadcast timer for an active race.
+   * Ensures at most one active periodic timer per race.
+   */
+  startPeriodicBroadcast(
+    raceId: string,
+    onTick: (snapshot: RaceSnapshot) => void,
+    intervalMs: number = 100,
+  ): boolean {
+    const race = this.racesById.get(raceId)
+    if (!race || race.state !== 'racing') return false
+
+    if (race.broadcastTimer) {
+      clearInterval(race.broadcastTimer)
+      race.broadcastTimer = null
+    }
+
+    race.broadcastTimer = setInterval(() => {
+      const current = this.racesById.get(raceId)
+      if (!current || current.state !== 'racing') {
+        if (current?.broadcastTimer) {
+          clearInterval(current.broadcastTimer)
+          current.broadcastTimer = null
+        }
+        return
+      }
+      current.version++
+      const snap = this.getSnapshot(raceId)
+      if (snap) {
+        onTick(snap)
+      }
+    }, intervalMs)
+
+    return true
+  }
+
+  /**
    * Completes the race and generates authoritative final results.
    */
   completeRace(raceId: string, now: number = Date.now()): FinalRaceResult | null {
