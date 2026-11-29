@@ -116,7 +116,78 @@ export const NARRATIVE_RUBRIC: WritingRubric = {
   ],
 }
 
+/**
+ * Phase 9.1 AI Writing Arena 8-Dimension Holistic Rubric (Weights total exactly 100%)
+ */
+export const WRITING_ARENA_RUBRIC: WritingRubric = {
+  id: 'rubric-writing-arena-v1',
+  version: '1.0.0',
+  name: 'AI Writing Arena 8-Dimension Rubric',
+  category: 'writing_arena',
+  criteria: [
+    {
+      criterion: 'topic_relevance',
+      title: 'Topic Relevance',
+      weightPercentage: 20,
+      description: 'Adherence to prompt, semantic focus, depth of thematic coverage, and avoidance of off-topic tangents.',
+    },
+    {
+      criterion: 'grammar',
+      title: 'Grammar',
+      weightPercentage: 15,
+      description: 'Syntactic accuracy, sentence structure variety, subject-verb agreement, and tense consistency.',
+    },
+    {
+      criterion: 'coherence_organization',
+      title: 'Coherence & Organization',
+      weightPercentage: 15,
+      description: 'Logical sequencing, paragraph transitions, thematic cohesion, and rhetorical structure.',
+    },
+    {
+      criterion: 'argument_quality',
+      title: 'Argument Quality',
+      weightPercentage: 15,
+      description: 'Strength of reasoning, persuasiveness, logical defense of assertions, and balanced perspective.',
+    },
+    {
+      criterion: 'vocabulary',
+      title: 'Vocabulary',
+      weightPercentage: 10,
+      description: 'Lexical range, precision of expression, contextual fit, and avoidance of repetitive diction.',
+    },
+    {
+      criterion: 'clarity',
+      title: 'Clarity',
+      weightPercentage: 10,
+      description: 'Directness of communication, readability, elimination of ambiguous phrasing or convoluted sentences.',
+    },
+    {
+      criterion: 'idea_development',
+      title: 'Idea Development',
+      weightPercentage: 10,
+      description: 'Elaboration of supporting points, illustrative examples, depth of insight, and analytical nuance.',
+    },
+    {
+      criterion: 'spelling_punctuation',
+      title: 'Spelling & Punctuation',
+      weightPercentage: 5,
+      description: 'Orthographic accuracy, proper capitalization, quotation punctuation, and mechanical precision.',
+    },
+  ],
+}
+
 export function getRubricForCategory(category: string): WritingRubric {
+  if (
+    category === 'writing_arena' ||
+    category === 'arena' ||
+    category === 'ielts' ||
+    category === 'toefl' ||
+    category === 'gre' ||
+    category === 'science' ||
+    category === 'business'
+  ) {
+    return WRITING_ARENA_RUBRIC
+  }
   if (category === 'narrative' || category === 'descriptive') {
     return NARRATIVE_RUBRIC
   }

@@ -12,6 +12,9 @@ const envSchema = z.object({
   AI_PROVIDER: z.enum(['gemini', 'mock']).default('gemini'),
   AI_MODEL: z.string().default('gemini-2.5-flash'),
   GEMINI_API_KEY: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.string().optional(),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(60),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   MAX_ESSAY_CHARS: z.coerce.number().default(20000),
@@ -49,4 +52,12 @@ export const config = {
   ...parsed.data,
   parsedAllowedOrigins,
   isGeminiConfigured: Boolean(parsed.data.GEMINI_API_KEY && parsed.data.GEMINI_API_KEY.trim().length > 0 && parsed.data.GEMINI_API_KEY !== 'your_gemini_api_key_here'),
+  isGoogleAuthConfigured: Boolean(
+    parsed.data.GOOGLE_CLIENT_ID &&
+    parsed.data.GOOGLE_CLIENT_ID.trim().length > 0 &&
+    parsed.data.GOOGLE_CLIENT_ID !== 'your_google_client_id_here' &&
+    parsed.data.GOOGLE_CLIENT_SECRET &&
+    parsed.data.GOOGLE_CLIENT_SECRET.trim().length > 0 &&
+    parsed.data.GOOGLE_CLIENT_SECRET !== 'your_google_client_secret_here',
+  ),
 }

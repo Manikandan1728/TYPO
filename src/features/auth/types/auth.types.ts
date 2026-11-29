@@ -57,3 +57,14 @@ export interface FriendRequestItem {
   senderProfile?: PlayerSummary | null
   receiverProfile?: PlayerSummary | null
 }
+
+export interface AuthMethodsResponse {
+  hasPassword: boolean
+  providers: Array<{
+    id: string
+    provider: string
+    email: string
+    createdAt: string
+  }>
+  canUnlink: boolean
+}

@@ -12,6 +12,7 @@ export interface AuthContextValue {
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
   updateProfileState: (data: Partial<Pick<UserProfile, 'displayName' | 'avatar' | 'bio' | 'visibility'>>) => Promise<void>
+  handleGoogleAuth: (data: { code?: string; idToken?: string; state?: string }) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined)

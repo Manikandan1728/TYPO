@@ -34,7 +34,7 @@ enum FriendRequestStatus {
 model User {
   id               String         @id @default(uuid())
   email            String         @unique
-  passwordHash     String
+  passwordHash     String?
   accountStatus    AccountStatus  @default(ACTIVE)
   emailVerifiedAt  DateTime?
   createdAt        DateTime       @default(now())
@@ -43,6 +43,7 @@ model User {
   profile          Profile?
   preferences      UserPreferences?
   sessions         Session[]
+  oauthAccounts    OAuthAccount[]
   writingSessions  WritingSession[]
   typingSessions   TypingSession[]
   personalRecords  PersonalRecord[]
@@ -83,6 +84,22 @@ model Profile {
   updatedAt   DateTime          @updatedAt
 
   @@index([username])
+}
+
+model OAuthAccount {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider       String   // e.g. "google"
+  providerUserId String   // Google sub identifier
+  email          String
+  avatarUrl      String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+  @@index([email])
 }
 
 model Session {

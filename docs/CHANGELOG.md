@@ -2,6 +2,34 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.12.0] — 2026-11-29
+
+### Added — Phase 9.1: Google Authentication, Live LLM Integration and AI Writing Arena
+
+- **Google OAuth 2.0 & OpenID Connect Authentication:**
+  - Implemented server-side token and code verification using `google-auth-library` (`GoogleAuthService`).
+  - Added `OAuthAccount` model with unique constraint `[provider, providerUserId]` in Prisma and Neon PostgreSQL.
+  - Made `User.passwordHash` optional (`String?`) supporting passwordless Google accounts.
+  - Issued standard opaque cryptographic `typo_session` cookies with HttpOnly, SameSite=Lax, and Secure flags.
+  - Safe account linking: prevented blind auto-linking on plain email matches, prompting users to authenticate with password first before linking.
+  - Lockout protection: prevented unlinking the only remaining authentication method.
+  - Added Google sign-in buttons on Login, Register, and Account Settings pages matching TYPO's visual system.
+- **AI Writing Arena (`/writing/arena`):**
+  - Dedicated arena for composing original prose against an AI-generated topic under deadline pressure.
+  - Configurable categories across 11 disciplines (Technology, Education, Science, Environment, Society, Business, General, IELTS, TOEFL, GRE, Narrative).
+  - Configurable duration (1–60 min) and word targets (100–1000 words), with automatic target composition cadence calculations ($W / M$) and high-speed warning triggers (≥45 WPM).
+  - Distraction-free native editor with real-time word counter, countdown timer, focus mode, and font size scaling.
+  - Composition typing telemetry tracking words, keystrokes, backspaces, Gross WPM, and Composition WPM.
+  - Strict pasted text exclusion: pasted characters are tracked separately and excluded from composition speed calculations.
+- **8-Dimension Holistic Evaluation Rubric:**
+  - Mathematically balanced 100% scoring rubric: Topic Relevance (20%), Grammar (15%), Coherence & Organization (15%), Argument Quality (15%), Vocabulary (10%), Clarity (10%), Idea Development (10%), and Spelling & Punctuation (5%).
+  - Live Gemini evaluation API (`POST /api/v1/evaluations`) returning structured tier categorizations, strengths, actionable feedback, and verbatim grounded corrections.
+  - Pure SVG 8-axis radar chart visualizer with concentric percentage grid lines and vertex tooltips.
+- **Verification & Testing Infrastructure:**
+  - 325 passing automated tests (204 frontend + 121 backend), including 11 against live Neon PostgreSQL.
+  - 0 TypeScript errors across frontend and backend; 0 Oxlint warnings.
+  - Automated Playwright browser verification suite capturing 7 screenshots (`phase9_1-01` to `phase9_1-07`).
+
 ## [0.11.0] — 2026-11-29
 
 ### Added — Phase 9: Production Readiness, Security, Optimization and Deployment Preparation

@@ -10,6 +10,7 @@ export function Header() {
 
   const navItems = [
     { label: 'Writing Studio', path: '/writing' },
+    { label: 'Writing Arena', path: '/writing/arena' },
     { label: 'Typing Arena', path: '/arena' },
     { label: 'Multiplayer', path: '/multiplayer' },
     { label: 'Garage', path: '/garage' },

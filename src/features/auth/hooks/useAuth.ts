@@ -12,6 +12,7 @@ const defaultGuestAuth: AuthContextValue = {
   logout: async () => {},
   refreshUser: async () => {},
   updateProfileState: async () => {},
+  handleGoogleAuth: async () => {},
 }
 
 export function useAuth() {

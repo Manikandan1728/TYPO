@@ -17,6 +17,13 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'writing/arena',
+        lazy: async () => {
+          const { WritingArenaPage } = await import('./pages/WritingArenaPage')
+          return { Component: WritingArenaPage }
+        },
+      },
+      {
         path: 'arena',
         lazy: async () => {
           const { TypingArenaPage } = await import('./pages/TypingArenaPage')
@@ -69,6 +76,13 @@ export const router = createBrowserRouter([
         lazy: async () => {
           const { RegisterPage } = await import('./features/auth/pages/RegisterPage')
           return { Component: RegisterPage }
+        },
+      },
+      {
+        path: 'auth/google/callback',
+        lazy: async () => {
+          const { GoogleCallbackPage } = await import('./features/auth/pages/GoogleCallbackPage')
+          return { Component: GoogleCallbackPage }
         },
       },
       {

@@ -71,13 +71,22 @@ export function HomePage() {
               exam-oriented modes. Compose freely, then receive actionable AI
               feedback on grammar, coherence, vocabulary, and argument quality.
             </p>
-            <Link
-              to="/writing"
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-lime transition-colors hover:text-white"
-            >
-              Start writing
-              <span aria-hidden="true">&rarr;</span>
-            </Link>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <Link
+                to="/writing"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-lime transition-colors hover:text-white"
+              >
+                Start writing
+                <span aria-hidden="true">&rarr;</span>
+              </Link>
+              <Link
+                to="/writing/arena"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-lime"
+              >
+                AI Writing Arena
+                <span className="rounded bg-lime/20 px-1.5 py-0.2 font-mono text-[9px] font-bold text-lime">NEW</span>
+              </Link>
+            </div>
           </div>
 
           {/* Typing Arena */}

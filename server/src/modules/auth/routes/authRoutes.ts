@@ -1,8 +1,10 @@
 import { Router, type Request, type Response } from 'express'
-import { db } from '../../../db/databaseStore.js'
+import crypto from 'node:crypto'
+import { db, type UserRecord } from '../../../db/databaseStore.js'
 import { passwordService } from '../services/passwordService.js'
 import { sessionService } from '../services/sessionService.js'
 import { emailProvider } from '../providers/emailProvider.js'
+import { googleAuthService } from '../services/googleAuthService.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
 import { connectionManager } from '../../multiplayer/services/connectionManager.js'
 import {
@@ -17,6 +19,25 @@ export const authRouter = Router()
 
 // In-memory token storage for password resets (tokenHash -> { userId, expiresAt })
 const resetTokens = new Map<string, { userId: string; expiresAt: Date }>()
+// In-memory state storage for OAuth CSRF protection (state -> expiresAt)
+const oauthStates = new Map<string, { expiresAt: Date }>()
+
+async function generateUniqueUsername(base: string): Promise<string> {
+  const cleaned = base.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15) || 'user'
+  let candidate = cleaned.length >= 3 ? cleaned : `user_${cleaned}`
+  let exists = await db.findUserByUsername(candidate)
+  let attempts = 0
+  while (exists && attempts < 20) {
+    const suffix = Math.floor(1000 + Math.random() * 9000)
+    candidate = `${cleaned.slice(0, 10)}_${suffix}`
+    exists = await db.findUserByUsername(candidate)
+    attempts++
+  }
+  if (exists) {
+    candidate = `user_${Date.now().toString(36)}`
+  }
+  return candidate
+}
 
 // POST /api/v1/auth/register
 authRouter.post('/register', async (req: Request, res: Response) => {
@@ -100,8 +121,8 @@ authRouter.post('/login', async (req: Request, res: Response) => {
       if (match) user = match.user
     }
 
-    if (!user) {
-      // Generic error message to prevent account enumeration
+    if (!user || !user.passwordHash) {
+      // Generic error message to prevent account enumeration, or if user signed up with Google only
       res.status(401).json({ error: 'Invalid credentials. Please check your username/email and password.' })
       return
     }
@@ -191,10 +212,12 @@ authRouter.post('/change-password', requireAuth, async (req: Request, res: Respo
     const { currentPassword, newPassword } = parsed.data
     const user = req.user!
 
-    const isValid = await passwordService.verifyPassword(currentPassword, user.passwordHash)
-    if (!isValid) {
-      res.status(401).json({ error: 'Current password is incorrect.' })
-      return
+    if (user.passwordHash) {
+      const isValid = await passwordService.verifyPassword(currentPassword, user.passwordHash)
+      if (!isValid) {
+        res.status(401).json({ error: 'Current password is incorrect.' })
+        return
+      }
     }
 
     const newHash = await passwordService.hashPassword(newPassword)
@@ -341,5 +364,199 @@ authRouter.delete('/account', requireAuth, async (req: Request, res: Response) =
   } catch (error) {
     console.error('Delete account error:', error)
     res.status(500).json({ error: 'Failed to delete account.' })
+  }
+})
+
+// ── Google OAuth & Authentication Methods ────────────────────────────────────
+
+// GET /api/v1/auth/google/url
+authRouter.get('/google/url', (_req: Request, res: Response) => {
+  try {
+    if (!googleAuthService.isConfigured()) {
+      res.status(503).json({
+        error: 'Google authentication is not configured on this server.',
+        configured: false,
+      })
+      return
+    }
+
+    const state = crypto.randomBytes(32).toString('hex')
+    oauthStates.set(state, { expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
+
+    const authUrl = googleAuthService.generateAuthUrl(state)
+    res.json({ url: authUrl, state, configured: true })
+  } catch (error) {
+    console.error('Google auth url error:', error)
+    res.status(500).json({ error: 'Failed to generate Google authorization URL.' })
+  }
+})
+
+// POST /api/v1/auth/google/callback
+authRouter.post('/google/callback', async (req: Request, res: Response) => {
+  try {
+    const { code, idToken, state } = req.body
+
+    if (!code && !idToken) {
+      res.status(400).json({ error: 'Either code or idToken is required for Google authentication.' })
+      return
+    }
+
+    if (state && oauthStates.has(state)) {
+      const stored = oauthStates.get(state)!
+      oauthStates.delete(state)
+      if (stored.expiresAt < new Date()) {
+        res.status(400).json({ error: 'OAuth state has expired. Please try again.' })
+        return
+      }
+    }
+
+    const googleUser = idToken
+      ? await googleAuthService.verifyIdToken(idToken)
+      : await googleAuthService.exchangeCodeForUser(code)
+
+    if (!googleUser || !googleUser.email || !googleUser.sub) {
+      res.status(400).json({ error: 'Failed to retrieve verified user information from Google.' })
+      return
+    }
+
+    let oauthAccount = await db.findOAuthAccount('google', googleUser.sub)
+    let user: UserRecord | null = null
+
+    if (oauthAccount) {
+      user = await db.findUserById(oauthAccount.userId)
+      if (!user || user.accountStatus === 'DELETED') {
+        res.status(403).json({ error: 'Account has been deleted or deactivated.' })
+        return
+      }
+    } else {
+      const existingUser = await db.findUserByEmail(googleUser.email)
+      if (existingUser) {
+        res.status(409).json({
+          error: 'An account with this email address already exists. Please log in with your password first to link your Google account.',
+          requiresLink: true,
+          email: googleUser.email,
+        })
+        return
+      }
+
+      const username = await generateUniqueUsername(googleUser.name || googleUser.email.split('@')[0])
+      const displayName = googleUser.name || username
+
+      const created = await db.createUser({
+        email: googleUser.email,
+        passwordHash: null,
+        username,
+        displayName,
+        emailVerifiedAt: googleUser.emailVerified ? new Date() : null,
+      })
+      user = created.user
+
+      oauthAccount = await db.createOAuthAccount({
+        userId: user.id,
+        provider: 'google',
+        providerUserId: googleUser.sub,
+        email: googleUser.email,
+        avatarUrl: googleUser.picture ?? null,
+      })
+    }
+
+    const { token } = await sessionService.createSession(user.id)
+    sessionService.setSessionCookie(res, token)
+
+    const profile = await db.findProfileByUserId(user.id)
+    const preferences = await db.getPreferences(user.id)
+
+    res.json({
+      user: {
+        id: user.id,
+        email: user.email,
+        accountStatus: user.accountStatus,
+        createdAt: user.createdAt,
+      },
+      profile,
+      preferences,
+    })
+  } catch (error) {
+    console.error('Google auth callback error:', error)
+    const message = error instanceof Error ? error.message : 'Google authentication failed.'
+    res.status(400).json({ error: message })
+  }
+})
+
+// POST /api/v1/auth/google/link
+authRouter.post('/google/link', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const { code, idToken } = req.body
+    if (!code && !idToken) {
+      res.status(400).json({ error: 'Either code or idToken is required to link Google account.' })
+      return
+    }
+
+    const googleUser = idToken
+      ? await googleAuthService.verifyIdToken(idToken)
+      : await googleAuthService.exchangeCodeForUser(code)
+
+    const existingOAuth = await db.findOAuthAccount('google', googleUser.sub)
+    if (existingOAuth) {
+      if (existingOAuth.userId === req.user!.id) {
+        res.json({ message: 'Google account is already linked to your profile.', account: existingOAuth })
+        return
+      }
+      res.status(409).json({ error: 'This Google account is already linked to another user.' })
+      return
+    }
+
+    const linked = await db.createOAuthAccount({
+      userId: req.user!.id,
+      provider: 'google',
+      providerUserId: googleUser.sub,
+      email: googleUser.email,
+      avatarUrl: googleUser.picture ?? null,
+    })
+
+    res.json({ message: 'Google account successfully linked.', account: linked })
+  } catch (error) {
+    console.error('Google link error:', error)
+    const message = error instanceof Error ? error.message : 'Failed to link Google account.'
+    res.status(400).json({ error: message })
+  }
+})
+
+// POST /api/v1/auth/google/unlink
+authRouter.post('/google/unlink', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const success = await db.unlinkOAuthAccount(req.user!.id, 'google')
+    if (!success) {
+      res.status(404).json({ error: 'Google account is not linked.' })
+      return
+    }
+    res.json({ message: 'Google account unlinked successfully.' })
+  } catch (error) {
+    console.error('Google unlink error:', error)
+    const message = error instanceof Error ? error.message : 'Failed to unlink Google account.'
+    res.status(400).json({ error: message })
+  }
+})
+
+// GET /api/v1/auth/methods
+authRouter.get('/methods', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const user = req.user!
+    const oauthAccounts = await db.findOAuthAccountsByUserId(user.id)
+    const hasPassword = Boolean(user.passwordHash && user.passwordHash.length > 0)
+
+    res.json({
+      hasPassword,
+      providers: oauthAccounts.map((a) => ({
+        id: a.id,
+        provider: a.provider,
+        email: a.email,
+        createdAt: a.createdAt,
+      })),
+      canUnlink: hasPassword || oauthAccounts.length > 1,
+    })
+  } catch (error) {
+    console.error('Auth methods error:', error)
+    res.status(500).json({ error: 'Failed to retrieve authentication methods.' })
   }
 })

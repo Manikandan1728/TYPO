@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -72,6 +73,21 @@ export function LoginPage() {
               {error}
             </div>
           )}
+
+          {/* Google OAuth Quick Sign In */}
+          <div className="mb-6 flex flex-col gap-4">
+            <GoogleSignInButton
+              mode="login"
+              label="Continue with Google"
+              onError={(msg) => setError(msg)}
+            />
+            <div className="relative flex items-center justify-center">
+              <div className="w-full border-t border-subtle" />
+              <span className="absolute bg-surface px-3 font-mono text-[10px] uppercase tracking-wider text-muted">
+                Or with credentials
+              </span>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">

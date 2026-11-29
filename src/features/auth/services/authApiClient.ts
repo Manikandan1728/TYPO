@@ -5,6 +5,7 @@ import type {
   SessionInfo,
   PlayerSummary,
   FriendRequestItem,
+  AuthMethodsResponse,
 } from '../types/auth.types'
 
 const API_BASE = '/api/v1'
@@ -89,6 +90,35 @@ export const authApiClient = {
 
   async deleteAccount(): Promise<void> {
     await request('/auth/account', { method: 'DELETE' })
+  },
+
+  // Google OAuth & Linked Auth Methods
+  async getGoogleAuthUrl(): Promise<{ url: string; state: string; configured: boolean }> {
+    return request<{ url: string; state: string; configured: boolean }>('/auth/google/url')
+  },
+
+  async googleCallback(data: { code?: string; idToken?: string; state?: string }): Promise<AuthResponse> {
+    return request<AuthResponse>('/auth/google/callback', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async linkGoogle(data: { code?: string; idToken?: string }): Promise<{ message: string; account: unknown }> {
+    return request<{ message: string; account: unknown }>('/auth/google/link', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    })
+  },
+
+  async unlinkGoogle(): Promise<{ message: string }> {
+    return request<{ message: string }>('/auth/google/unlink', {
+      method: 'POST',
+    })
+  },
+
+  async getAuthMethods(): Promise<AuthMethodsResponse> {
+    return request<AuthMethodsResponse>('/auth/methods')
   },
 
   // Profile & Preferences

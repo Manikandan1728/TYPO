@@ -44,7 +44,7 @@ export class MockEvaluationProvider {
       evaluatedAt: Date.now(),
       evaluatorVersion: 'mock-v2.1.0',
       providerType: 'live_api',
-      providerLabel: 'Wordpace Deep AI (Mock Test Provider)',
+      providerLabel: 'TYPO Deep AI (Mock Test Provider)',
       modelIdentifier: 'mock-evaluator',
       rubricVersion: rubric.version,
       promptVersion: 'mock-v2.1.0',

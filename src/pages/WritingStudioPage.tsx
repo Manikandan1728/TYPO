@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { useWritingSession } from '../features/writing/hooks/useWritingSession'
 import { SessionSetup } from '../features/writing/components/SessionSetup'
 import { EssayEditor } from '../features/writing/components/EssayEditor'
@@ -125,6 +126,13 @@ export function WritingStudioPage() {
               >
                 Saved History
               </button>
+              <Link
+                to="/writing/arena"
+                className="flex items-center gap-1.5 font-display text-sm font-medium text-muted hover:text-lime transition-colors pb-1"
+              >
+                <span>AI Writing Arena</span>
+                <span className="rounded bg-lime/20 px-1.5 py-0.2 font-mono text-[9px] font-bold text-lime">NEW</span>
+              </Link>
             </div>
             <div className="text-xs font-mono text-muted">
               TYPO &bull; Intelligent Writing

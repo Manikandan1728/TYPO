@@ -1,65 +1,62 @@
-# AI Provider Setup & Local Configuration
+# AI Provider Setup & LLM Integration — TYPO
 
-Wordpace supports two distinct evaluation modes:
-1. **Quick Analysis**: Runs client-side using deterministic NLP heuristics. Completely offline, zero latency, zero external data transmission.
-2. **Deep AI Analysis**: Runs server-side connecting to Google's official Gemini API (`@google/genai`) for semantic understanding, contextual grammar corrections, grounded evidence annotations, and rubric-weighted scoring.
+This document details configuration and architecture for TYPO's live Gemini LLM integration and the AI Writing Arena.
 
 ---
 
-## 1. Local Environment Setup
+## 1. Google Gemini API Configuration
 
-To configure Deep AI Analysis locally, configure `server/.env`:
+TYPO uses the official `@google/genai` SDK with `gemini-2.5-flash` for high-speed, cost-effective essay diagnostics and topic generation.
 
-```bash
-cd server
-cp .env.example .env
+1. Obtain an API key from [Google AI Studio](https://aistudio.google.com/).
+2. Add your key to `server/.env`:
+
+```env
+AI_PROVIDER="gemini"
+AI_MODEL="gemini-2.5-flash"
+GEMINI_API_KEY="AIzaSyYourGeminiApiKeyHere"
 ```
 
-Edit `server/.env` with your preferred settings:
-
-```ini
-# Server network configuration
-PORT=3001
-HOST=127.0.0.1
-NODE_ENV=development
-FRONTEND_ORIGIN=http://localhost:5173
-
-# AI Provider Configuration
-# Supported providers: 'gemini' (live API) or 'mock' (for tests/demo)
-AI_PROVIDER=gemini
-
-# Official Google Gemini Model:
-# Options: gemini-2.5-flash (recommended), gemini-2.5-pro, gemini-1.5-pro, gemini-1.5-flash
-AI_MODEL=gemini-2.5-flash
-
-# Your Google AI Studio API Key
-# NEVER commit your key to Git or expose it to client code
-GEMINI_API_KEY=your_actual_gemini_api_key_here
-
-# Rate limits
-RATE_LIMIT_MAX_REQUESTS=60
-RATE_LIMIT_WINDOW_MS=60000
-```
+### 1.1 Development & Mock Fallback
+If `GEMINI_API_KEY` is omitted or `AI_PROVIDER="mock"`, TYPO uses deterministic mock evaluation and curated fallback topic generation. Automated test suites and offline local environments run without requiring live network access or external credentials.
 
 ---
 
-## 2. Running Frontend and Backend Together
+## 2. AI Writing Arena (`/writing/arena`)
 
-Run the complete stack with a single command from the project root:
+The **AI Writing Arena** challenges users to compose original arguments in real time against an AI-generated topic.
 
-```bash
-npm run dev:all
-```
+### 2.1 Topic Generation
+Topics are generated via `POST /api/v1/topics/generate` supporting 11 disciplines:
+- Technology
+- Education
+- Science
+- Environment
+- Society
+- Business & Economics
+- General Knowledge
+- IELTS Academic (Task 2 simulation)
+- TOEFL iBT (Independent writing)
+- GRE Issue Task (Dialectical analysis)
+- Narrative / Creative Craft
 
-Alternatively, run them in separate terminals:
-- **Backend**: `npm run server` (starts on `http://127.0.0.1:3001`)
-- **Frontend**: `npm run dev` (starts on `http://localhost:5173` with Vite proxy forwarding `/api` to the backend)
+### 2.2 8-Dimension Evaluation Rubric
+Essays submitted to the AI Writing Arena are evaluated against an 8-dimension rubric whose weights strictly sum to 100%:
 
----
+| Dimension | Weight | Description |
+|-----------|--------|-------------|
+| **Topic Relevance** | 20% | Semantic adherence to prompt, thematic depth, avoidance of digressions |
+| **Grammar** | 15% | Syntactic precision, clause variety, tense consistency, mechanical control |
+| **Coherence & Organization** | 15% | Paragraph connectivity, rhetorical progression, logical sequencing |
+| **Argument Quality** | 15% | Persuasiveness, depth of reasoning, handling of counter-perspectives |
+| **Vocabulary** | 10% | Lexical range, contextual precision, avoidance of repetitive diction |
+| **Clarity** | 10% | Readability, directness, elimination of convoluted phrasing |
+| **Idea Development** | 10% | Analytical elaboration, supporting evidence, empirical analogies |
+| **Spelling & Punctuation** | 5% | Orthographic correctness, proper punctuation, mechanical accuracy |
 
-## 3. When No API Key Is Configured
-
-If no `GEMINI_API_KEY` is provided:
-- **Quick Analysis** remains fully functional offline with zero setup required.
-- In the Writing Studio report, clicking **Deep AI Analysis** will clearly report that the backend is unconfigured and instruct you to set `GEMINI_API_KEY` in `server/.env`.
-- Wordpace **never fabricates AI results** or silently replaces missing AI evaluations with fake scores.
+### 2.3 Composition Speed vs Transcription Speed
+The editor tracks:
+- **Composition WPM:** $\frac{\text{original words typed}}{\text{elapsed minutes}}$ (excluding pasted text)
+- **Gross WPM:** $\frac{\text{keystrokes} / 5}{\text{elapsed minutes}}$
+- **Target Cadence:** $\frac{\text{target words}}{\text{sprint duration minutes}}$
+- **Pasted Character Isolation:** Pasted text is tracked separately and excluded from composition speed calculations.

@@ -79,6 +79,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(res.profile)
   }
 
+  const handleGoogleAuth = async (data: { code?: string; idToken?: string; state?: string }) => {
+    const res = await authApiClient.googleCallback(data)
+    setUser(res.user)
+    setProfile(res.profile)
+    setPreferences(res.preferences || null)
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -92,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         logout,
         refreshUser,
         updateProfileState,
+        handleGoogleAuth,
       }}
     >
       {children}

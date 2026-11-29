@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import { GoogleSignInButton } from '../components/GoogleSignInButton'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -72,6 +73,21 @@ export function RegisterPage() {
               {error}
             </div>
           )}
+
+          {/* Google OAuth Quick Sign Up */}
+          <div className="mb-6 flex flex-col gap-4">
+            <GoogleSignInButton
+              mode="register"
+              label="Sign up with Google"
+              onError={(msg) => setError(msg)}
+            />
+            <div className="relative flex items-center justify-center">
+              <div className="w-full border-t border-subtle" />
+              <span className="absolute bg-surface px-3 font-mono text-[10px] uppercase tracking-wider text-muted">
+                Or with email
+              </span>
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
             <div className="flex flex-col gap-1">

@@ -220,6 +220,16 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - **Quality Gates**: 307 passing automated tests (198 frontend + 109 backend), 0 TypeScript errors, 0 Oxlint warnings, clean production builds, and 6 consolidated Playwright browser verification screenshots.
 - Consolidated Phase 9 report in `docs/PHASE_9_COMPLETION_REPORT.md`.
 
+## Phase 9.1 — Google Authentication, Live LLM Integration and AI Writing Arena ✅
+
+- **Google OAuth 2.0 & OpenID Connect Authentication**: Backend verification via `google-auth-library`, standard opaque HttpOnly session cookies, safe account linking without blind email assumptions, and lockout protection preventing unlinking single authentication methods.
+- **AI Writing Arena (`/writing/arena`)**: Dedicated sprint mode for formulating original essays against AI prompts under time pressure, featuring real-time cadence tracking and focus mode.
+- **8-Dimension Holistic Evaluation Rubric**: Mathematically balanced 100% scoring across Topic Relevance (20%), Grammar (15%), Coherence & Organization (15%), Argument Quality (15%), Vocabulary (10%), Clarity (10%), Idea Development (10%), and Spelling & Punctuation (5%).
+- **Pure SVG 8-Axis Radar Chart**: Responsive polygon visualizer with concentric grid guides and vertex data inspection.
+- **Cadence & Typing Telemetry**: Composition WPM vs Gross WPM vs Target WPM, with strict pasted character isolation preserving metric honesty.
+- **Quality Gates**: 325 passing automated tests (204 frontend + 121 backend), 0 TypeScript errors, 0 Oxlint warnings, 7 Playwright browser verification screenshots (`phase9_1-01` to `phase9_1-07`).
+- Consolidated Phase 9.1 report in `docs/PHASE_9_1_COMPLETION_REPORT.md`.
+
 ## Phase 10 — Deployment 🔜
 
 - Production deployment to cloud infrastructure

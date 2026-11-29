@@ -8,9 +8,20 @@ import type {
 export interface UserRecord {
   id: string
   email: string
-  passwordHash: string
+  passwordHash: string | null
   accountStatus: AccountStatus
   emailVerifiedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+export interface OAuthAccountRecord {
+  id: string
+  userId: string
+  provider: string
+  providerUserId: string
+  email: string
+  avatarUrl: string | null
   createdAt: Date
   updatedAt: Date
 }
@@ -217,13 +228,24 @@ export interface IDatabaseStore {
   clear?(): void
   createUser(data: {
     email: string
-    passwordHash: string
+    passwordHash?: string | null
     username: string
     displayName: string
+    emailVerifiedAt?: Date | null
   }): Promise<{ user: UserRecord; profile: ProfileRecord }>
   findUserById(userId: string): Promise<UserRecord | null>
   findUserByEmail(email: string): Promise<UserRecord | null>
   findUserByUsername(username: string): Promise<{ user: UserRecord; profile: ProfileRecord } | null>
+  findOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null>
+  findOAuthAccountsByUserId(userId: string): Promise<OAuthAccountRecord[]>
+  createOAuthAccount(data: {
+    userId: string
+    provider: string
+    providerUserId: string
+    email: string
+    avatarUrl?: string | null
+  }): Promise<OAuthAccountRecord>
+  unlinkOAuthAccount(userId: string, provider: string): Promise<boolean>
   findProfileByUserId(userId: string): Promise<ProfileRecord | null>
   updateProfile(
     userId: string,
@@ -383,6 +405,7 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
   users = new Map<string, UserRecord>()
   profiles = new Map<string, ProfileRecord>()
   sessions = new Map<string, SessionRecord>()
+  oauthAccounts = new Map<string, OAuthAccountRecord>()
   preferences = new Map<string, UserPreferencesRecord>()
   writingSessions = new Map<string, WritingSessionRecord>()
   essayEvaluations = new Map<string, EssayEvaluationRecord>()
@@ -417,9 +440,10 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
 
   async createUser(data: {
     email: string
-    passwordHash: string
+    passwordHash?: string | null
     username: string
     displayName: string
+    emailVerifiedAt?: Date | null
   }): Promise<{ user: UserRecord; profile: ProfileRecord }> {
     const normalizedEmail = data.email.trim().toLowerCase()
     const normalizedUsername = data.username.trim().toLowerCase()
@@ -444,9 +468,9 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
     const user: UserRecord = {
       id: userId,
       email: normalizedEmail,
-      passwordHash: data.passwordHash,
+      passwordHash: data.passwordHash ?? null,
       accountStatus: 'ACTIVE',
-      emailVerifiedAt: null,
+      emailVerifiedAt: data.emailVerifiedAt ?? null,
       createdAt: now,
       updatedAt: now,
     }
@@ -480,6 +504,71 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
     this.preferences.set(prefs.id, prefs)
 
     return { user, profile }
+  }
+
+  async findOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null> {
+    const key = `${provider}:${providerUserId}`
+    for (const acc of this.oauthAccounts.values()) {
+      if (acc.provider === provider && acc.providerUserId === providerUserId) {
+        return { ...acc }
+      }
+    }
+    return null
+  }
+
+  async findOAuthAccountsByUserId(userId: string): Promise<OAuthAccountRecord[]> {
+    const results: OAuthAccountRecord[] = []
+    for (const acc of this.oauthAccounts.values()) {
+      if (acc.userId === userId) {
+        results.push({ ...acc })
+      }
+    }
+    return results
+  }
+
+  async createOAuthAccount(data: {
+    userId: string
+    provider: string
+    providerUserId: string
+    email: string
+    avatarUrl?: string | null
+  }): Promise<OAuthAccountRecord> {
+    const existing = await this.findOAuthAccount(data.provider, data.providerUserId)
+    if (existing) {
+      throw new Error(`OAuth account for ${data.provider} already linked.`)
+    }
+
+    const record: OAuthAccountRecord = {
+      id: crypto.randomUUID(),
+      userId: data.userId,
+      provider: data.provider,
+      providerUserId: data.providerUserId,
+      email: data.email.toLowerCase(),
+      avatarUrl: data.avatarUrl ?? null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+    this.oauthAccounts.set(record.id, record)
+    return { ...record }
+  }
+
+  async unlinkOAuthAccount(userId: string, provider: string): Promise<boolean> {
+    const user = await this.findUserById(userId)
+    if (!user) return false
+
+    const accounts = await this.findOAuthAccountsByUserId(userId)
+    const matching = accounts.find((a) => a.provider === provider)
+    if (!matching) return false
+
+    // Require either a passwordHash or at least one other OAuth provider to prevent lockout
+    const hasPassword = Boolean(user.passwordHash && user.passwordHash.length > 0)
+    const otherProviders = accounts.filter((a) => a.provider !== provider)
+    if (!hasPassword && otherProviders.length === 0) {
+      throw new Error('Cannot unlink the only authentication method for this account. Set a password first.')
+    }
+
+    this.oauthAccounts.delete(matching.id)
+    return true
   }
 
   async findUserById(userId: string): Promise<UserRecord | null> {

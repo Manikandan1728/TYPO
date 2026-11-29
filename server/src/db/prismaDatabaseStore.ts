@@ -20,6 +20,7 @@ import type {
   MultiplayerRaceRecord,
   MultiplayerRaceParticipantRecord,
   RacePersistenceStatusEnum,
+  OAuthAccountRecord,
   DatabaseHealth,
 } from './databaseStore.js'
 
@@ -53,9 +54,10 @@ export class PrismaDatabaseStore implements IDatabaseStore {
 
   async createUser(data: {
     email: string
-    passwordHash: string
+    passwordHash?: string | null
     username: string
     displayName: string
+    emailVerifiedAt?: Date | null
   }): Promise<{ user: UserRecord; profile: ProfileRecord }> {
     const normalizedEmail = data.email.trim().toLowerCase()
     const normalizedUsername = data.username.trim().toLowerCase()
@@ -79,8 +81,9 @@ export class PrismaDatabaseStore implements IDatabaseStore {
         const user = await tx.user.create({
           data: {
             email: normalizedEmail,
-            passwordHash: data.passwordHash,
+            passwordHash: data.passwordHash ?? null,
             accountStatus: 'ACTIVE',
+            emailVerifiedAt: data.emailVerifiedAt ?? null,
           },
         })
 
@@ -209,6 +212,100 @@ export class PrismaDatabaseStore implements IDatabaseStore {
         updatedAt: profile.updatedAt,
       },
     }
+  }
+
+  async findOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null> {
+    const acc = await prisma.oAuthAccount.findUnique({
+      where: {
+        provider_providerUserId: {
+          provider,
+          providerUserId,
+        },
+      },
+    })
+    if (!acc) return null
+    return {
+      id: acc.id,
+      userId: acc.userId,
+      provider: acc.provider,
+      providerUserId: acc.providerUserId,
+      email: acc.email,
+      avatarUrl: acc.avatarUrl,
+      createdAt: acc.createdAt,
+      updatedAt: acc.updatedAt,
+    }
+  }
+
+  async findOAuthAccountsByUserId(userId: string): Promise<OAuthAccountRecord[]> {
+    const accounts = await prisma.oAuthAccount.findMany({
+      where: { userId },
+    })
+    return accounts.map((acc) => ({
+      id: acc.id,
+      userId: acc.userId,
+      provider: acc.provider,
+      providerUserId: acc.providerUserId,
+      email: acc.email,
+      avatarUrl: acc.avatarUrl,
+      createdAt: acc.createdAt,
+      updatedAt: acc.updatedAt,
+    }))
+  }
+
+  async createOAuthAccount(data: {
+    userId: string
+    provider: string
+    providerUserId: string
+    email: string
+    avatarUrl?: string | null
+  }): Promise<OAuthAccountRecord> {
+    const existing = await this.findOAuthAccount(data.provider, data.providerUserId)
+    if (existing) {
+      throw new Error(`OAuth account for ${data.provider} already linked.`)
+    }
+
+    const created = await prisma.oAuthAccount.create({
+      data: {
+        userId: data.userId,
+        provider: data.provider,
+        providerUserId: data.providerUserId,
+        email: data.email.trim().toLowerCase(),
+        avatarUrl: data.avatarUrl ?? null,
+      },
+    })
+
+    return {
+      id: created.id,
+      userId: created.userId,
+      provider: created.provider,
+      providerUserId: created.providerUserId,
+      email: created.email,
+      avatarUrl: created.avatarUrl,
+      createdAt: created.createdAt,
+      updatedAt: created.updatedAt,
+    }
+  }
+
+  async unlinkOAuthAccount(userId: string, provider: string): Promise<boolean> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { oauthAccounts: true },
+    })
+    if (!user) return false
+
+    const matching = user.oauthAccounts.find((a) => a.provider === provider)
+    if (!matching) return false
+
+    const hasPassword = Boolean(user.passwordHash && user.passwordHash.length > 0)
+    const otherProviders = user.oauthAccounts.filter((a) => a.provider !== provider)
+    if (!hasPassword && otherProviders.length === 0) {
+      throw new Error('Cannot unlink the only authentication method for this account. Set a password first.')
+    }
+
+    await prisma.oAuthAccount.delete({
+      where: { id: matching.id },
+    })
+    return true
   }
 
   async findProfileByUserId(userId: string): Promise<ProfileRecord | null> {

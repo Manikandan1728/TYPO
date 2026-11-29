@@ -29,18 +29,67 @@ export class TopicService {
 
   async generateTopic(request: ValidatedTopicGenerateRequest): Promise<GeneratedTopicResult> {
     if (config.AI_PROVIDER === 'mock' || !this.aiClient) {
+      const curatedTopics: Record<string, { title: string; desc: string }> = {
+        technology: {
+          title: 'Autonomous Systems and Algorithmic Accountability',
+          desc: 'Evaluate how legal and ethical liability should be distributed when autonomous AI models make critical societal decisions.',
+        },
+        science: {
+          title: 'Quantum Supremacy and the Future of Cryptographic Security',
+          desc: 'Analyze the potential for quantum computing to render modern asymmetric encryption obsolete and how cyber defense must evolve.',
+        },
+        education: {
+          title: 'Generative AI and the Redefinition of Critical Thinking in Universities',
+          desc: 'Examine whether traditional academic assessments must transform from static essay writing toward interactive dialectical defenses.',
+        },
+        business: {
+          title: 'Decentralized Monetary Systems and Central Bank Digital Currencies',
+          desc: 'Assess whether blockchain-based decentralized finance poses a stabilizing hedge or systemic risk to traditional sovereign banking.',
+        },
+        society: {
+          title: 'Algorithmic Content Feeds and the Fragmentation of Civic Consensus',
+          desc: 'Explore the psychological and sociopolitical consequences of predictive curation engines on democratic discourse and polarization.',
+        },
+        environment: {
+          title: 'Atmospheric Geoengineering and the Geopolitics of Solar Radiation Management',
+          desc: 'Debate the ecological risks, ethical boundaries, and international governance challenges of planetary solar radiation deflection.',
+        },
+        ielts: {
+          title: 'IELTS Academic Task 2: Global Urbanization vs Rural Depopulation',
+          desc: 'Some assert that rapid urban migration causes irreparable societal harms, while others believe cities are essential engines of human progress. Discuss both views and give your opinion.',
+        },
+        toefl: {
+          title: 'TOEFL Independent Writing: Remote Collaboration vs Physical Proximity',
+          desc: 'Do you agree or disagree that distributed remote communication tools foster superior innovation compared to colocated workplace teams? Give reasons and examples.',
+        },
+        gre: {
+          title: 'GRE Issue Task: The Practical Utility of Pure Scientific Inquiry',
+          desc: 'Claim: Government funding for scientific research should prioritize immediate technological applications over fundamental theoretical exploration. Discuss your perspective.',
+        },
+        general: {
+          title: 'The Interplay Between Human Intuition and Machine Rationality',
+          desc: 'Investigate the boundaries where heuristic human intuition outperforms computational logic, and where synergy is most beneficial.',
+        },
+      }
+
+      const selected = curatedTopics[request.category.toLowerCase()] || {
+        title: `The Future of ${request.category.toUpperCase()} and Digital Transformation`,
+        desc: `Examine how emerging computational and cultural paradigms are altering contemporary practices in ${request.category}. Discuss ethical imperatives and long-term societal outcomes.`,
+      }
+
       return {
         id: `topic_ai_${Date.now()}`,
-        title: `The Future of ${request.category.toUpperCase()} and Digital Innovation`,
-        description: `Examine how emerging digital paradigms are transforming contemporary practice in ${request.category}. Consider ethical implications and long-term societal outcomes.`,
+        title: selected.title,
+        description: selected.desc,
         category: request.category,
         difficulty: request.difficulty,
         suggestedDuration: request.difficulty === 'beginner' ? 600 : request.difficulty === 'intermediate' ? 1200 : 1800,
         suggestedWordTarget: request.difficulty === 'beginner' ? 200 : request.difficulty === 'intermediate' ? 350 : 500,
         writingGuidance: [
-          'State a clear and defensible central thesis in your introductory section.',
-          'Support claims with concrete analytical reasoning and plausible examples.',
-          'Synthesize your conclusion by reflecting on future outlooks.',
+          'State a clear, nuanced central thesis in your opening paragraph.',
+          'Develop coherent supporting arguments backed by reasoned examples and empirical analogies.',
+          'Address plausible counter-arguments or opposing perspectives before concluding.',
+          'Maintain purposeful sentence cadence and precise, contextual vocabulary.',
         ],
         isAiGenerated: true,
       }
