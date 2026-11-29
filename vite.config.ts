@@ -4,6 +4,18 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          if (id.includes('node_modules/three') || id.includes('@react-three')) {
+            return 'three-vendor'
+          }
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

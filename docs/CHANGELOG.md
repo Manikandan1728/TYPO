@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.11.0] — 2026-11-29
+
+### Added — Phase 9: Production Readiness, Security, Optimization and Deployment Preparation
+
+- **Security & Secret Hardening:**
+  - Audited repository history and verified untracked status of all `.env*` files.
+  - Centralized, strongly-typed environment validation via Zod in [`server/src/config/env.ts`](file:///c:/Users/MANIKANDAN%20V/OneDrive/Desktop/typo/server/src/config/env.ts).
+  - Hard production barriers forbidding in-memory database storage in production environments.
+  - Strict CORS allowlists and CSRF defense middleware on all state-changing endpoints.
+  - Anti-clickjacking, DNS prefetching controls, and MIME sniffing protection via `helmet`.
+  - Cache-Control isolation (`private, no-cache, no-store, must-revalidate`) on all sensitive user endpoints.
+- **Authentication & Storage Migration:**
+  - HttpOnly session cookies with modern `typo_session` priority and transparent forward migration of legacy `wordpace_session` cookies.
+  - Simultaneous multi-cookie clearance on logout preventing session desynchronization.
+  - Rebrand storage migration suite verifying zero data loss and preventing ghost draft resurrection.
+- **Frontend Optimization & Reliability:**
+  - Code-split `three-vendor` chunk (250 kB gzip) for Three.js and React Three Fiber, keeping initial bundles lean.
+  - Application-wide `ErrorBoundary` component preserving unsubmitted drafts during unexpected runtime errors.
+- **Observability & Operational Metrics:**
+  - Machine-readable structured JSON logging with automatic secret and essay content redaction.
+  - Operational metrics endpoint (`/api/v1/metrics`) exposing memory usage, active sockets, rooms, races, and error counts.
+- **CI/CD & Deployment:**
+  - Automated GitHub Actions CI workflow (`.github/workflows/ci.yml`) with PostgreSQL 16 container service.
+  - Multi-stage unprivileged Dockerfile (`server/Dockerfile`) for containerized backend deployments.
+  - Comprehensive operations, deployment, and security guides created in `docs/`.
+
 ## [0.10.0] — 2026-11-29
 
 ### Changed — Complete Application Rebranding to TYPO

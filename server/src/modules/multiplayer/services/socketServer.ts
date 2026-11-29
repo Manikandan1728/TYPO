@@ -2,7 +2,7 @@ import type { Server as HttpServer } from 'http'
 import { Server as SocketIOServer, type Socket } from 'socket.io'
 import { parse as parseCookie } from 'cookie'
 import { z } from 'zod'
-import { db } from '../../../db/databaseStore.js'
+import { db, type SessionRecord, type UserRecord } from '../../../db/databaseStore.js'
 import { sessionService } from '../../auth/services/sessionService.js'
 import { connectionManager } from './connectionManager.js'
 import { roomManager } from '../rooms/roomManager.js'
@@ -145,26 +145,47 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
 
       const cookies = parseCookie(rawCookieHeader)
-      const token = cookies[sessionService.TYPO_SESSION_COOKIE_NAME] || cookies[sessionService.SESSION_COOKIE_NAME]
-      if (!token) {
-        const error = new Error('UNAUTHENTICATED: Session cookie empty')
+      let sessionWithUser: (SessionRecord & { user: UserRecord }) | null = null
+
+      // Check modern TYPO session cookie first
+      const typoToken = cookies[sessionService.TYPO_SESSION_COOKIE_NAME]
+      if (typoToken) {
+        try {
+          sessionWithUser = await sessionService.validateSessionToken(typoToken)
+        } catch (dbError) {
+          console.error('Socket handshake database error:', dbError)
+          const error = new Error('DB_UNAVAILABLE: Unable to verify session')
+          ;(error as unknown as { data: SocketErrorPayload }).data = {
+            code: 'DB_UNAVAILABLE',
+            message: 'Database temporarily unavailable. Unable to verify credentials.',
+            timestamp: Date.now(),
+          }
+          return next(error)
+        }
+      }
+
+      // Check legacy session cookie if not authenticated yet
+      const legacyToken = cookies[sessionService.SESSION_COOKIE_NAME]
+      if (!sessionWithUser && legacyToken) {
+        try {
+          sessionWithUser = await sessionService.validateSessionToken(legacyToken)
+        } catch (dbError) {
+          console.error('Socket handshake database error:', dbError)
+          const error = new Error('DB_UNAVAILABLE: Unable to verify session')
+          ;(error as unknown as { data: SocketErrorPayload }).data = {
+            code: 'DB_UNAVAILABLE',
+            message: 'Database temporarily unavailable. Unable to verify credentials.',
+            timestamp: Date.now(),
+          }
+          return next(error)
+        }
+      }
+
+      if (!sessionWithUser) {
+        const error = new Error('UNAUTHENTICATED: Valid session required')
         ;(error as unknown as { data: SocketErrorPayload }).data = {
           code: 'UNAUTHENTICATED',
           message: 'Valid session cookie required for multiplayer.',
-          timestamp: Date.now(),
-        }
-        return next(error)
-      }
-
-      let sessionWithUser
-      try {
-        sessionWithUser = await sessionService.validateSessionToken(token)
-      } catch (dbError) {
-        console.error('Socket handshake database error:', dbError)
-        const error = new Error('DB_UNAVAILABLE: Unable to verify session')
-        ;(error as unknown as { data: SocketErrorPayload }).data = {
-          code: 'DB_UNAVAILABLE',
-          message: 'Database temporarily unavailable. Unable to verify credentials.',
           timestamp: Date.now(),
         }
         return next(error)

@@ -5,6 +5,8 @@ import cookieParser from 'cookie-parser'
 import rateLimit from 'express-rate-limit'
 import { config } from './config/env.js'
 import { getDatabaseHealth } from './db/databaseStore.js'
+import { logger } from './utils/logger.js'
+import { metrics } from './utils/metrics.js'
 import { evaluationService } from './modules/evaluation/services/evaluationService.js'
 import { topicService } from './modules/topics/services/topicService.js'
 import {
@@ -28,15 +30,38 @@ export const app = express()
 app.use(helmet())
 
 // 2. Strict CORS policy with credentials support
-const allowedOrigins = ['http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173', 'http://127.0.0.1:4173']
+const allowedOrigins = [
+  ...new Set([
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:4173',
+    'http://127.0.0.1:4173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5174',
+    config.FRONTEND_ORIGIN,
+    ...config.parsedAllowedOrigins,
+  ]),
+]
+
+// Optional trusted proxy configuration (for Heroku, Render, AWS ALB, Cloudflare, etc.)
+if (config.TRUST_PROXY) {
+  app.set('trust proxy', config.TRUST_PROXY === 'true' ? 1 : config.TRUST_PROXY)
+}
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) {
+      if (!origin) {
+        callback(null, true)
+        return
+      }
+      const isAllowed = allowedOrigins.includes(origin) ||
+        (config.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))
+
+      if (isAllowed) {
         callback(null, true)
       } else {
-        callback(new Error('Blocked by CORS policy'))
+        callback(new Error('Blocked by CORS policy: Untrusted origin.'))
       }
     },
     credentials: true,
@@ -71,10 +96,18 @@ export const authLimiter = rateLimit({
   },
 })
 
-// Attach Request ID middleware
+// Attach Request ID & Operational Metrics middleware
 app.use((req: Request, res: Response, next: NextFunction) => {
+  metrics.incHttpRequests()
   const reqId = req.headers['x-request-id'] || `req_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`
   res.setHeader('X-Request-Id', reqId)
+
+  res.on('finish', () => {
+    if (res.statusCode >= 400) {
+      metrics.incHttpErrors()
+    }
+  })
+
   next()
 })
 
@@ -83,8 +116,9 @@ app.use((req: Request, res: Response, next: NextFunction): void => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const origin = req.headers.origin || req.headers.referer
     if (origin) {
-      const isAllowed = allowedOrigins.some((o) => origin.startsWith(o)) || origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')
-      if (!isAllowed && process.env.NODE_ENV === 'production') {
+      const isAllowed = allowedOrigins.some((o) => origin.startsWith(o)) ||
+        (config.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))
+      if (!isAllowed && config.NODE_ENV === 'production') {
         res.status(403).json({ error: 'CSRF validation failed: Untrusted origin.', code: 'CSRF_REJECTED' })
         return
       }
@@ -255,10 +289,23 @@ app.use('/api/v1/competitive', requireDatabase, competitiveRouter)
 // Backward-compatible auth routes
 app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
 
+// GET /api/v1/metrics (Lightweight Operational Metrics)
+app.get('/api/v1/metrics', (_req: Request, res: Response) => {
+  res.json(metrics.getSnapshot())
+})
+
 // 5. Centralized Error Handler
-app.use((err: unknown, _req: Request, res: Response, _next: unknown) => {
-  console.error('Unhandled server exception:', err instanceof Error ? err.message : err)
+app.use((err: unknown, req: Request, res: Response, _next: unknown) => {
+  const reqId = res.getHeader('X-Request-Id') as string | undefined
+  logger.error('HttpServer', 'Unhandled server exception', {
+    reqId,
+    method: req.method,
+    url: req.originalUrl,
+    error: err,
+  })
   res.status(500).json({
     error: 'Internal server error',
+    code: 'INTERNAL_SERVER_ERROR',
+    requestId: reqId,
   })
 })

@@ -21,32 +21,55 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   try {
     let token: string | undefined
 
-    // 1. Check HttpOnly cookie (supporting both typo_session and legacy wordpace_session)
-    if (req.cookies && (req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME])) {
-      token = req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME]
+    // 1. Check HttpOnly cookie with deterministic precedence and validation:
+    // Prefer TYPO_SESSION_COOKIE_NAME. If present and valid, use it.
+    // If not present or invalid, check legacy SESSION_COOKIE_NAME ('wordpace_session').
+    // If legacy is valid and typo cookie was absent, transparently forward-migrate by setting typo_session cookie.
+    let validated: (SessionRecord & { user: UserRecord }) | null = null
+
+    if (req.cookies && req.cookies[TYPO_SESSION_COOKIE_NAME]) {
+      const candidateToken = req.cookies[TYPO_SESSION_COOKIE_NAME]
+      const result = await sessionService.validateSessionToken(candidateToken)
+      if (result) {
+        token = candidateToken
+        validated = result
+      }
+    }
+
+    if (!validated && req.cookies && req.cookies[SESSION_COOKIE_NAME]) {
+      const legacyToken = req.cookies[SESSION_COOKIE_NAME]
+      const result = await sessionService.validateSessionToken(legacyToken)
+      if (result) {
+        token = legacyToken
+        validated = result
+        // Transparent forward-migration: establish modern typo_session cookie
+        sessionService.setSessionCookie(res, legacyToken)
+      }
     }
 
     // 2. Fallback to Authorization: Bearer <token>
-    if (!token && req.headers.authorization?.startsWith('Bearer ')) {
-      token = req.headers.authorization.split(' ')[1]
+    if (!validated && req.headers.authorization?.startsWith('Bearer ')) {
+      const bearerToken = req.headers.authorization.split(' ')[1]
+      const result = await sessionService.validateSessionToken(bearerToken)
+      if (result) {
+        token = bearerToken
+        validated = result
+      }
     }
 
-    if (!token) {
+    if (!token || !validated) {
+      if (req.cookies && (req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME])) {
+        sessionService.clearSessionCookie(res)
+        res.status(401).json({
+          error: 'Session expired or invalid. Please log in again.',
+          code: 'SESSION_INVALID',
+        })
+        return
+      }
+
       res.status(401).json({
         error: 'Authentication required. Please log in to continue.',
         code: 'UNAUTHORIZED',
-      })
-      return
-    }
-
-    const validated = await sessionService.validateSessionToken(token)
-
-    if (!validated) {
-      // Clear invalid cookie
-      sessionService.clearSessionCookie(res)
-      res.status(401).json({
-        error: 'Session expired or invalid. Please log in again.',
-        code: 'SESSION_INVALID',
       })
       return
     }
@@ -66,19 +89,36 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
  */
 export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    let token: string | undefined
-    if (req.cookies && (req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME])) {
-      token = req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME]
-    } else if (req.headers.authorization?.startsWith('Bearer ')) {
-      token = req.headers.authorization.split(' ')[1]
+    let validated: (SessionRecord & { user: UserRecord }) | null = null
+
+    if (req.cookies && req.cookies[TYPO_SESSION_COOKIE_NAME]) {
+      const candidateToken = req.cookies[TYPO_SESSION_COOKIE_NAME]
+      const result = await sessionService.validateSessionToken(candidateToken)
+      if (result) {
+        validated = result
+      }
     }
 
-    if (token) {
-      const validated = await sessionService.validateSessionToken(token)
-      if (validated) {
-        req.user = validated.user
-        req.session = validated
+    if (!validated && req.cookies && req.cookies[SESSION_COOKIE_NAME]) {
+      const legacyToken = req.cookies[SESSION_COOKIE_NAME]
+      const result = await sessionService.validateSessionToken(legacyToken)
+      if (result) {
+        validated = result
+        sessionService.setSessionCookie(res, legacyToken)
       }
+    }
+
+    if (!validated && req.headers.authorization?.startsWith('Bearer ')) {
+      const bearerToken = req.headers.authorization.split(' ')[1]
+      const result = await sessionService.validateSessionToken(bearerToken)
+      if (result) {
+        validated = result
+      }
+    }
+
+    if (validated) {
+      req.user = validated.user
+      req.session = validated
     }
     next()
   } catch {
