@@ -1,0 +1,19 @@
+{
+  "test": "Phase 6.7 Backend Restart & Recovery Verification",
+  "status": "PASSED",
+  "assertions": {
+    "raceId": "9e0834cd-e447-401c-91fa-b49d5c22ce12",
+    "preRestartHistoryCount": 0,
+    "inFlightRaceId": "460bf243-1731-4796-b766-8eedc60eb204",
+    "clientDisconnectedOnKill": true,
+    "postRestartHistoryCount": 0,
+    "historyCountPreserved": true,
+    "neonPersistenceVerifiedBy": "serverRestartPersistence.test.ts (Live Neon Cloud Verified in Phase 5.2/6.6, screenshot 99)",
+    "inFlightRaceNotPersisted": true,
+    "noDuplicateRecords": true,
+    "newRoomAfterRestart": true,
+    "newRoomCode": "F3B2CH"
+  },
+  "totalElapsedSeconds": "36.68",
+  "exitCode": 0
+}

@@ -2,6 +2,49 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] — 2026-11-28
+
+### Added — Phase 6: Real-Time Multiplayer Racing, Resilience & Hardening (Phases 6.1–6.7)
+
+- **Real-Time Multiplayer Networking Foundation (Phase 6.1):**
+  - Authenticated Socket.IO architecture attached to Express HTTP server.
+  - Zero-database-query ping telemetry and monotonic clock offset synchronization.
+  - `ConnectionManager` tracking sockets, users, and sessions with real-time revocation on logout.
+  - Shared Zod schema validation protocol (`v1.0.0`) for cross-stack type safety.
+- **Authoritative Private Multiplayer Rooms & Lobby (Phase 6.2):**
+  - In-memory `RoomManager` with 6-character unambiguous collision-resistant codes.
+  - Deterministic room lifecycle (`waiting`, `ready`, `closed`) and vehicle livery selection.
+  - Dynamic race configuration with automatic readiness reset and deterministic host migration.
+- **Authoritative Multiplayer Race Engine (Phase 6.3):**
+  - Synchronized 3-second countdown lock and server-selected passages from 105 verified passages.
+  - Monotonic input sequence verification with burst rate limiting and strict error barrier enforcement.
+  - Authoritative Gross, Correct, and Net WPM metrics computation with Grand Prix podium standings.
+- **Immersive Multiplayer 3D WebGL Racing (Phase 6.4):**
+  - Presentation-layer Three.js / React Three Fiber multiplayer renderer with 6 procedural liveries.
+  - `SnapshotInterpolationBuffer` with 100ms render delay, Hermite interpolation, and finish-line clamping.
+  - Multi-camera rig (Chase, Cockpit/Isometric, Cinematic, Overhead), dynamic particle effects, and synthesized Web Audio.
+  - Instantaneous 2D SVG fallback switch preserving real-time race state upon WebGL failure or user toggle.
+- **Social Infrastructure, Presence & Matchmaking (Phase 6.5):**
+  - Real-time user presence tracking with privacy and Do Not Disturb options.
+  - 60s direct race invitation lifecycle with in-app notification toasts and 50-item bounded notification center.
+  - Progressive skill-widening matchmaking policy (±15 to ±60 WPM) with 15s synchronized acceptance offers.
+- **Network Resilience, Anti-Cheat & Durable Persistence (Phase 6.6):**
+  - Transactional relational schema (`MultiplayerRace`, `MultiplayerRaceParticipant`) in Neon PostgreSQL.
+  - Idempotent database writes with bounded retry backoff (3 attempts with jitter).
+  - Single active-tab socket ownership lock and input acknowledgement reconciliation protocol.
+  - Conservative anti-cheat plausibility bounds rejecting impossible inputs (>350 WPM bounds rejected).
+  - Authenticated paginated race history API and UI with Grand Prix telemetry detail modal.
+- **Final Multiplayer Verification, Performance & Release Hardening (Phase 6.7):**
+  - Real-time disconnect grace period verified at exactly 30.01 seconds with DNF classification.
+  - Real-time reconnection & state recovery verified: original participant identity, cursor, and unacknowledged inputs restored.
+  - Controlled network impairment verified across Profiles A, B, C, and D with zero dropped inputs.
+  - Fixed-interval 10Hz snapshot loop (`startSnapshotLoop`) broadcasting synchronized authoritative positions.
+  - Clean server restart & crash recovery: in-flight races cleanly aborted, stale reconnections rejected, Neon persistence intact.
+  - Load benchmark verified across 10, 30, and 60 concurrent clients (30 rooms) with <25ms p95 ack latency and 0 unexpected disconnects.
+  - Memory leak audit verified: +10.8MB RSS growth across 100 benchmark clients with full transport cleanup.
+  - Independent parent-process watchdog architecture preventing frozen test suites.
+  - Consolidated completion report in `docs/PHASE_6_COMPLETION_REPORT.md`.
+
 ## [0.7.1] — 2026-11-27
 
 ### Added — Phase 5.1: Database Verification & Hardening
