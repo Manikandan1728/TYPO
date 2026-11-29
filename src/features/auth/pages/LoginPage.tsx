@@ -35,9 +35,9 @@ export function LoginPage() {
         {/* Left Side: Brand Editorial Banner */}
         <div className="relative flex flex-col justify-between border-b border-subtle bg-surfaceElevated p-8 md:border-b-0 md:border-r">
           <div className="flex flex-col gap-3">
-            <span className="font-mono text-xs uppercase tracking-widest text-lime">Wordpace Account</span>
+            <span className="font-mono text-xs uppercase tracking-widest text-lime">TYPO Account</span>
             <h1 className="font-display text-3xl font-bold tracking-tight text-white md:text-4xl">
-              Command the speed of thought.
+              Write. Type. Compete.
             </h1>
             <p className="font-body text-sm leading-relaxed text-muted">
               Sign in to sync your essays across devices, maintain verified personal records, and race against friends.

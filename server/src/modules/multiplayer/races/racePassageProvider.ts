@@ -4,7 +4,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'tech-001',
     title: 'The Architecture of Clean Code',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 28,
@@ -15,7 +15,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'tech-002',
     title: 'Distributed Consensus',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -26,7 +26,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'tech-003',
     title: 'Latency and Human Perception',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 52,
@@ -37,7 +37,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'tech-004',
     title: 'Functional Immutability',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 35,
@@ -48,7 +48,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'tech-005',
     title: 'The Unix Philosophy',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'long',
     wordCount: 88,
@@ -59,7 +59,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'sci-001',
     title: 'Gravitational Waves',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -70,7 +70,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'sci-002',
     title: 'Cellular Mitosis',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 33,
@@ -81,7 +81,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'lit-001',
     title: 'The Silent Library',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'literature',
     lengthCategory: 'short',
     wordCount: 34,
@@ -92,7 +92,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'lit-002',
     title: 'Midnight Crossing',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'literature',
     lengthCategory: 'medium',
     wordCount: 50,
@@ -103,7 +103,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'phil-001',
     title: 'The Nature of Time',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -114,7 +114,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'phil-002',
     title: 'Epistemic Humility',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 31,
@@ -125,7 +125,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'gen-001',
     title: 'The Rhythm of the Track',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 30,
@@ -136,7 +136,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'gen-002',
     title: 'The Aerodynamics of Speed',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -147,7 +147,7 @@ export const AUTHORITATIVE_PASSAGES: readonly AuthoritativePassage[] = [
   {
     id: 'gen-003',
     title: 'Endurance Racing',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'long',
     wordCount: 82,

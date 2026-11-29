@@ -1419,7 +1419,7 @@ export function validateDatabaseConfig(): void {
   if (nodeEnv === 'production') {
     if (allowInMemory || storageEngine === 'memory') {
       throw new Error(
-        'CRITICAL: In-memory database storage is strictly forbidden in production. Wordpace requires a configured PostgreSQL database via DATABASE_URL.',
+        'CRITICAL: In-memory database storage is strictly forbidden in production. TYPO requires a configured PostgreSQL database via DATABASE_URL.',
       )
     }
     if (!process.env.DATABASE_URL || !process.env.DATABASE_URL.startsWith('postgres')) {

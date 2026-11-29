@@ -17,7 +17,7 @@ async function bootstrap() {
     const io = createSocketServer(httpServer)
 
     httpServer.listen(config.PORT, config.HOST, () => {
-      console.log(`Wordpace Server (HTTP + Socket.IO) running on http://${config.HOST}:${config.PORT}`)
+      console.log(`TYPO Server (HTTP + Socket.IO) running on http://${config.HOST}:${config.PORT}`)
       console.log(`Configured AI Provider: ${config.AI_PROVIDER} (${config.AI_MODEL})`)
       console.log(`Deep AI Available: ${config.isGeminiConfigured || config.AI_PROVIDER === 'mock'}`)
     })
@@ -33,7 +33,7 @@ async function bootstrap() {
             const { prisma } = await import('./db/prisma.js')
             await prisma.$disconnect()
           } catch {}
-          console.log('Wordpace server terminated gracefully.')
+          console.log('TYPO server terminated gracefully.')
           process.exit(0)
         })
       })

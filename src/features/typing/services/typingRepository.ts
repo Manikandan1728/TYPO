@@ -1,9 +1,27 @@
 import type { CharacterWeakness, TypingSessionResult } from '../types/typing.types'
 
-const SESSIONS_KEY = 'wordpace:typing_sessions'
-const PERSONAL_BESTS_KEY = 'wordpace:typing_personal_bests'
-const WEAKNESS_KEY = 'wordpace:typing_weakness_history'
+const SESSIONS_KEY = 'typo:typing_sessions'
+const PERSONAL_BESTS_KEY = 'typo:typing_personal_bests'
+const WEAKNESS_KEY = 'typo:typing_weakness_history'
+
+const LEGACY_SESSIONS_KEY = 'wordpace:typing_sessions'
+const LEGACY_PERSONAL_BESTS_KEY = 'wordpace:typing_personal_bests'
+const LEGACY_WEAKNESS_KEY = 'wordpace:typing_weakness_history'
+
 const MAX_SAVED_SESSIONS = 100
+
+function getStoredItem(primaryKey: string, legacyKey: string): string | null {
+  const current = localStorage.getItem(primaryKey)
+  if (current !== null) return current
+  const legacy = localStorage.getItem(legacyKey)
+  if (legacy !== null) {
+    try {
+      localStorage.setItem(primaryKey, legacy)
+    } catch {}
+    return legacy
+  }
+  return null
+}
 
 export interface PersonalBestRecord {
   readonly mode: string
@@ -26,49 +44,53 @@ export class LocalTypingRepository implements TypingRepository {
     try {
       const existing = this.getSessions()
       const updated = [session, ...existing].slice(0, MAX_SAVED_SESSIONS)
-      localStorage.setItem(SESSIONS_KEY, JSON.stringify(updated))
+      const serialized = JSON.stringify(updated)
+      localStorage.setItem(SESSIONS_KEY, serialized)
+      try {
+        localStorage.setItem(LEGACY_SESSIONS_KEY, serialized)
+      } catch {}
 
       this.updatePersonalBest(session)
       this.updateWeaknessStats(session.metrics.characterWeaknesses)
       return true
     } catch (err) {
-      console.error('Wordpace: Failed to save typing session', err)
+      console.error('TYPO: Failed to save typing session', err)
       return false
     }
   }
 
   getSessions(): TypingSessionResult[] {
     try {
-      const raw = localStorage.getItem(SESSIONS_KEY)
+      const raw = getStoredItem(SESSIONS_KEY, LEGACY_SESSIONS_KEY)
       if (!raw) return []
       const parsed = JSON.parse(raw)
       return Array.isArray(parsed) ? parsed : []
     } catch (err) {
-      console.error('Wordpace: Corrupted typing sessions in storage', err)
+      console.error('TYPO: Corrupted typing sessions in storage', err)
       return []
     }
   }
 
   getPersonalBests(): Record<string, PersonalBestRecord> {
     try {
-      const raw = localStorage.getItem(PERSONAL_BESTS_KEY)
+      const raw = getStoredItem(PERSONAL_BESTS_KEY, LEGACY_PERSONAL_BESTS_KEY)
       if (!raw) return {}
       const parsed = JSON.parse(raw)
       return typeof parsed === 'object' && parsed !== null ? parsed : {}
     } catch (err) {
-      console.error('Wordpace: Corrupted personal bests in storage', err)
+      console.error('TYPO: Corrupted personal bests in storage', err)
       return {}
     }
   }
 
   getAggregateWeaknesses(): Record<string, CharacterWeakness> {
     try {
-      const raw = localStorage.getItem(WEAKNESS_KEY)
+      const raw = getStoredItem(WEAKNESS_KEY, LEGACY_WEAKNESS_KEY)
       if (!raw) return {}
       const parsed = JSON.parse(raw)
       return typeof parsed === 'object' && parsed !== null ? parsed : {}
     } catch (err) {
-      console.error('Wordpace: Corrupted weakness history in storage', err)
+      console.error('TYPO: Corrupted weakness history in storage', err)
       return {}
     }
   }
@@ -78,8 +100,11 @@ export class LocalTypingRepository implements TypingRepository {
       localStorage.removeItem(SESSIONS_KEY)
       localStorage.removeItem(PERSONAL_BESTS_KEY)
       localStorage.removeItem(WEAKNESS_KEY)
+      localStorage.removeItem(LEGACY_SESSIONS_KEY)
+      localStorage.removeItem(LEGACY_PERSONAL_BESTS_KEY)
+      localStorage.removeItem(LEGACY_WEAKNESS_KEY)
     } catch (err) {
-      console.error('Wordpace: Failed to clear typing storage', err)
+      console.error('TYPO: Failed to clear typing storage', err)
     }
   }
 
@@ -97,10 +122,14 @@ export class LocalTypingRepository implements TypingRepository {
           accuracy: session.metrics.accuracyPercentage,
           date: session.date,
         }
-        localStorage.setItem(PERSONAL_BESTS_KEY, JSON.stringify(bests))
+        const serialized = JSON.stringify(bests)
+        localStorage.setItem(PERSONAL_BESTS_KEY, serialized)
+        try {
+          localStorage.setItem(LEGACY_PERSONAL_BESTS_KEY, serialized)
+        } catch {}
       }
     } catch (err) {
-      console.error('Wordpace: Failed to update personal bests', err)
+      console.error('TYPO: Failed to update personal bests', err)
     }
   }
 
@@ -129,9 +158,13 @@ export class LocalTypingRepository implements TypingRepository {
         }
       }
 
-      localStorage.setItem(WEAKNESS_KEY, JSON.stringify(aggregate))
+      const serialized = JSON.stringify(aggregate)
+      localStorage.setItem(WEAKNESS_KEY, serialized)
+      try {
+        localStorage.setItem(LEGACY_WEAKNESS_KEY, serialized)
+      } catch {}
     } catch (err) {
-      console.error('Wordpace: Failed to update weakness statistics', err)
+      console.error('TYPO: Failed to update weakness statistics', err)
     }
   }
 }

@@ -1,4 +1,4 @@
-# Design System — Wordpace
+# Design System — TYPO
 
 ## Philosophy
 

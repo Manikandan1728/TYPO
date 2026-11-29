@@ -104,7 +104,7 @@ export function SettingsPage() {
       const url = URL.createObjectURL(dataBlob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `wordpace_export_${profile?.username || 'user'}_${Date.now()}.json`
+      a.download = `typo_export_${profile?.username || 'user'}_${Date.now()}.json`
       a.click()
       URL.revokeObjectURL(url)
     } catch (err: any) {
@@ -113,7 +113,7 @@ export function SettingsPage() {
   }
 
   const handleDeleteAccount = async () => {
-    const confirmed = prompt('Type DELETE to permanently erase your Wordpace account and all records:')
+    const confirmed = prompt('Type DELETE to permanently erase your TYPO account and all records:')
     if (confirmed === 'DELETE') {
       try {
         await authApiClient.deleteAccount()

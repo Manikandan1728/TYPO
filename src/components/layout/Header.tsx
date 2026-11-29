@@ -23,9 +23,9 @@ export function Header() {
         {/* Logo */}
         <Link
           to="/"
-          className="font-display text-lg font-bold tracking-tight text-white transition-colors hover:text-lime"
+          className="font-display text-xl font-extrabold tracking-wider text-white transition-colors hover:text-lime"
         >
-          wordpace
+          TYPO
         </Link>
 
         {/* Desktop nav */}

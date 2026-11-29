@@ -110,7 +110,7 @@ export function MultiplayerEntryPage() {
           <div>
             <div className="flex items-center gap-2 text-xs font-mono text-muted mb-2">
               <Link to="/" className="hover:text-white transition-colors">
-                Wordpace
+                TYPO
               </Link>
               <span>/</span>
               <span className="text-lime">Multiplayer Paddock</span>
@@ -459,7 +459,7 @@ export function MultiplayerEntryPage() {
         <div className="p-6 rounded-2xl border border-subtle bg-surface/60 text-xs font-mono space-y-3">
           <div className="text-lime uppercase tracking-widest font-bold">Phase 6.2 Private Multiplayer Lobby</div>
           <p className="text-muted leading-relaxed">
-            Wordpace utilizes an authoritative single-server Socket.IO architecture. Connections are secured with cryptographically verified HttpOnly session cookies. Lobbies feature collision-resistant room codes, dynamic host migration, 30s network reconnect grace periods, and synchronized player readiness.
+            TYPO utilizes an authoritative single-server Socket.IO architecture. Connections are secured with cryptographically verified HttpOnly session cookies. Lobbies feature collision-resistant room codes, dynamic host migration, 30s network reconnect grace periods, and synchronized player readiness.
           </p>
           <div className="pt-2 border-t border-subtle/40 grid grid-cols-1 sm:grid-cols-2 gap-2 text-muted/80">
             <div>✓ Collision-Resistant 6-Char Codes</div>

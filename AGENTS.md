@@ -1,11 +1,12 @@
-# AGENTS.md — Wordpace
+# AGENTS.md — TYPO
 
 This file captures decisions, conventions, and context for any AI agent working on this codebase.
 
 ## Project identity
 
-- **Name:** Wordpace
-- **Tagline:** Master the craft of writing. Command the speed of thought.
+- **Name:** TYPO
+- **Tagline:** Write. Type. Compete.
+- **Description:** AI-powered writing and competitive typing platform.
 - **Two core experiences:** Intelligent Writing Studio and Competitive Typing Arena.
 - These are **independent** features that must never be conflated.
 
@@ -66,5 +67,6 @@ This file captures decisions, conventions, and context for any AI agent working 
 - **Phase 6.7 (Final Multiplayer Verification, Performance & Release Hardening)** is complete: comprehensive verification and hardening of Wordpace's multiplayer subsystem across Phases 6.1–6.6, resolving report discrepancies, portable test harness with parent watchdog, race authority & input reconciliation, multiple-tab ownership locks, social concurrency, transactional database persistence on Neon PostgreSQL, actual server restart & reconnect grace timing (real 30.01s grace period, 46.44s test run), network impairment testing (Profiles A-D), 10Hz periodic snapshot loop, graphics & server load benchmarks (10, 30, 60 clients with <25ms p95 ack latency and zero unexpected disconnects), bounded memory audit (+10.8MB total across 100 clients), full regression testing (Writing Studio, AI evaluation, Solo Typing, Accounts & Social), and consolidated release documentation.
 - **Phase 7 (Garage, Vehicle Customization and Gamification)** is complete: interactive 3D showroom with OrbitControls and 5 camera presets, procedural GT sports car customized models, 6 vehicles (STRIKE to APEX), 8 cosmetic categories with 30+ items, server-authoritative XP and level curve ($100 + 25 \times (L-1)$), non-monetized virtual credit reward economy, 20 achievements, 3 daily practice goals, 2D SVG vector schematic fallback, transactional database persistence on Neon PostgreSQL, competitive fairness verified (0 typing mechanics advantage), 8 Playwright screenshots (103–110), 187 frontend tests + 7 backend PostgreSQL integration tests passing, 0 TypeScript errors, 0 Oxlint warnings.
 - **Phase 8 (Performance Lab, Analytics, Competitive Ratings and Leaderboards)** is complete: unified Performance Lab (`/analytics`) across 7 diagnostic tabs, pure multi-racer Elo rating engine with zero-sum mathematical conservation, provisional ($K=40$) and settled ($K=24$) rating trajectories, 7 competitive ranked divisions (Bronze to Apex), transactional Neon PostgreSQL persistence with idempotent race processing (`CompetitiveProfile` and `CompetitiveRatingHistory`), interactive QWERTY weakness heatmap based on `CharacterStatistic` error records, evidence-based practice recommendations engine, unified session history with keystroke rhythm and cadence timeline visualizer, server-paginated competitive leaderboards (`/leaderboards`) for Global Elo, Top Speed, Victories, and Friends, Dashboard division integration, 10 Playwright browser verification screenshots (111–120), 304 passing automated tests (195 frontend + 109 backend), 0 TypeScript errors, 0 Oxlint warnings.
+- **Application Rebranding to TYPO** is complete: official application name renamed to TYPO, tagline updated to "Write. Type. Compete.", full UI and metadata rebranded with signature lime accent (`#C6F432`) on midnight dark background (`#0B0B0C`), backward compatibility preserved for session cookies and local storage keys, zero schema/data changes to Neon PostgreSQL.
 - **Phase 9 (Production Readiness)** is next. Do not start Phase 9 until explicitly authorized.
 - **Phase 10 (Deployment)**.

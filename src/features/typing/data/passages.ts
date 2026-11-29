@@ -10,7 +10,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-001',
     title: 'The Architecture of Clean Code',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 28,
@@ -21,7 +21,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-002',
     title: 'Distributed Consensus',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -32,7 +32,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-003',
     title: 'Latency and Human Perception',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 52,
@@ -43,7 +43,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-004',
     title: 'Functional Immutability',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 35,
@@ -54,7 +54,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-005',
     title: 'The Unix Philosophy',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'long',
     wordCount: 88,
@@ -65,7 +65,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-006',
     title: 'Asynchronous Event Loops',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 34,
@@ -76,7 +76,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-007',
     title: 'Static Type Systems',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -87,7 +87,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-008',
     title: 'Memory Safety',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 45,
@@ -98,7 +98,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-009',
     title: 'The Silicon Frontier',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'long',
     wordCount: 92,
@@ -109,7 +109,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-010',
     title: 'Open Source Synergy',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 32,
@@ -120,7 +120,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-011',
     title: 'Database Indexing Mechanics',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 50,
@@ -131,7 +131,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-012',
     title: 'Zero Trust Security',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 44,
@@ -142,7 +142,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-013',
     title: 'The Edge Computing Paradigm',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 33,
@@ -153,7 +153,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-014',
     title: 'Deterministic State Replay',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'long',
     wordCount: 84,
@@ -164,7 +164,7 @@ const RAW_PASSAGES = [
   {
     id: 'tech-015',
     title: 'Vector Clocks and Causality',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 36,
@@ -177,7 +177,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-016',
     title: 'Thermodynamics and Entropy',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 30,
@@ -188,7 +188,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-017',
     title: 'Gravitational Wave Astronomy',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -199,7 +199,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-018',
     title: 'Quantum Superposition',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -210,7 +210,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-019',
     title: 'The Speed of Light',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 31,
@@ -221,7 +221,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-020',
     title: 'Atmospheric Aerodynamics',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'long',
     wordCount: 86,
@@ -232,7 +232,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-021',
     title: 'Stellar Nucleosynthesis',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 33,
@@ -243,7 +243,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-022',
     title: 'Electromagnetic Spectrum',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -254,7 +254,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-023',
     title: 'Cellular Respiration',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 45,
@@ -265,7 +265,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-024',
     title: 'Plate Tectonics',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 32,
@@ -276,7 +276,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-025',
     title: 'Kinetic Energy and Braking Systems',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'long',
     wordCount: 90,
@@ -287,7 +287,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-026',
     title: 'The Double Helix',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 29,
@@ -298,7 +298,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-027',
     title: 'Superconductivity',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -309,7 +309,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-028',
     title: 'Optics and Refraction',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'short',
     wordCount: 30,
@@ -320,7 +320,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-029',
     title: 'Planetary Equilibrium',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -331,7 +331,7 @@ const RAW_PASSAGES = [
   {
     id: 'sci-030',
     title: 'Fluid Dynamics in Turbomachinery',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'long',
     wordCount: 85,
@@ -344,7 +344,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-031',
     title: 'The Racing Line',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 31,
@@ -355,7 +355,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-032',
     title: 'Tire Contact Patch Dynamics',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 53,
@@ -366,7 +366,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-033',
     title: 'Trail Braking Precision',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 36,
@@ -377,7 +377,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-034',
     title: 'The Pit Stop Ballet',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -388,7 +388,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-035',
     title: 'Chassis Balance and Weight Transfer',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'long',
     wordCount: 89,
@@ -399,7 +399,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-036',
     title: 'Downforce versus Drag',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 33,
@@ -410,7 +410,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-037',
     title: 'Slipstream and Drafting',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -421,7 +421,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-038',
     title: 'The Apex at Dawn',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 27,
@@ -432,7 +432,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-039',
     title: 'Telemetry Analysis in the Paddock',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -443,7 +443,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-040',
     title: 'The Twenty-Four Hour Endurance Trial',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'long',
     wordCount: 91,
@@ -454,7 +454,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-041',
     title: 'Launch Control Execution',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 34,
@@ -465,7 +465,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-042',
     title: 'Wet Weather Driving Craft',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -476,7 +476,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-043',
     title: 'The Checkered Flag',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'short',
     wordCount: 28,
@@ -487,7 +487,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-044',
     title: 'Differential Locking Mechanisms',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -498,7 +498,7 @@ const RAW_PASSAGES = [
   {
     id: 'race-045',
     title: 'Rhythm and Muscle Memory on Track',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'long',
     wordCount: 87,
@@ -511,7 +511,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-046',
     title: 'The Flow State in Typing',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 32,
@@ -522,7 +522,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-047',
     title: 'Motor Chunking and Bigrams',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -533,7 +533,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-048',
     title: 'The Fallacy of Raw Speed',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 35,
@@ -544,7 +544,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-049',
     title: 'Home Row Discipline',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -555,7 +555,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-050',
     title: 'Proprioception and Tactile Feedback',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'long',
     wordCount: 88,
@@ -566,7 +566,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-051',
     title: 'Visual Horizon Scanning',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 33,
@@ -577,7 +577,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-052',
     title: 'Rhythm and Cadence',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -588,7 +588,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-053',
     title: 'Weak Finger Strengthening',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'short',
     wordCount: 31,
@@ -599,7 +599,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-054',
     title: 'Neuroplasticity and Practice',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 50,
@@ -610,7 +610,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-055',
     title: 'The Dual Benefit of Writing and Speed',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'long',
     wordCount: 92,
@@ -621,7 +621,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-056',
     title: 'Error Recovery Discipline',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 34,
@@ -632,7 +632,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-057',
     title: 'Ergonomics of Hand Alignment',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -643,7 +643,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-058',
     title: 'Burst Speed versus Endurance',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 30,
@@ -654,7 +654,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-059',
     title: 'Punctuation and Symbol Fluidity',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -665,7 +665,7 @@ const RAW_PASSAGES = [
   {
     id: 'cog-060',
     title: 'The Architecture of Deep Focus',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'long',
     wordCount: 88,
@@ -678,7 +678,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-061',
     title: 'The Great Migration',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 32,
@@ -689,7 +689,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-062',
     title: 'Bioluminescence in the Abyss',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 52,
@@ -700,7 +700,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-063',
     title: 'The Architecture of Honeycombs',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 33,
@@ -711,7 +711,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-064',
     title: 'Mycelial Underground Networks',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -722,7 +722,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-065',
     title: 'The Mechanics of Glacial Carving',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'long',
     wordCount: 86,
@@ -733,7 +733,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-066',
     title: 'Desert Nocturnal Life',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 31,
@@ -744,7 +744,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-067',
     title: 'Photosynthetic Oxygen Factories',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -755,7 +755,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-068',
     title: 'Avian Thermal Soaring',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 30,
@@ -766,7 +766,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-069',
     title: 'The Arctic Aurora',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -777,7 +777,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-070',
     title: 'The Wisdom of Old Growth Forests',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'long',
     wordCount: 90,
@@ -788,7 +788,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-071',
     title: 'Tidal Rhythm and Coastal Life',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 32,
@@ -799,7 +799,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-072',
     title: 'Volcanic Island Genesis',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -810,7 +810,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-073',
     title: 'Seed Dispersal Strategies',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'short',
     wordCount: 29,
@@ -821,7 +821,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-074',
     title: 'The Deep Water Hydrologic Cycle',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -832,7 +832,7 @@ const RAW_PASSAGES = [
   {
     id: 'nat-075',
     title: 'The Silence of High Alpine Peaks',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'nature',
     lengthCategory: 'long',
     wordCount: 87,
@@ -845,7 +845,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-076',
     title: 'The Virtue of Patience',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 28,
@@ -856,7 +856,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-077',
     title: 'The Dichotomy of Control',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 50,
@@ -867,7 +867,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-078',
     title: 'Craft and Humility',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 33,
@@ -878,7 +878,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-079',
     title: 'The Beauty of Purposeful Restraint',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -889,7 +889,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-080',
     title: 'Habit as Destiny',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'long',
     wordCount: 88,
@@ -900,7 +900,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-081',
     title: 'The Value of Constructive Criticism',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 31,
@@ -911,7 +911,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-082',
     title: 'Deliberate Practice over Mindless Repetition',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -922,7 +922,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-083',
     title: 'The Joy of the Blank Slate',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'literature',
     lengthCategory: 'short',
     wordCount: 29,
@@ -933,7 +933,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-084',
     title: 'Temporal Perspective',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 46,
@@ -944,7 +944,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-085',
     title: 'The Discipline of the Finish Line',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'long',
     wordCount: 86,
@@ -955,7 +955,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-086',
     title: 'Stillness in Motion',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 31,
@@ -966,7 +966,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-087',
     title: 'The Responsibility of Knowledge',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -977,7 +977,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-088',
     title: 'The Art of Listening',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'short',
     wordCount: 29,
@@ -988,7 +988,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-089',
     title: 'Courage and Fear',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -999,7 +999,7 @@ const RAW_PASSAGES = [
   {
     id: 'phi-090',
     title: 'The Legacy of Useful Work',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'philosophy',
     lengthCategory: 'long',
     wordCount: 89,
@@ -1012,7 +1012,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-091',
     title: 'Product Velocity and Focus',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'short',
     wordCount: 32,
@@ -1023,7 +1023,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-092',
     title: 'Customer Feedback Loops',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -1034,7 +1034,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-093',
     title: 'Technical Debt Compounding',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'short',
     wordCount: 33,
@@ -1045,7 +1045,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-094',
     title: 'The Architecture of Resilient Teams',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'medium',
     wordCount: 51,
@@ -1056,7 +1056,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-095',
     title: 'Economies of Scale',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'long',
     wordCount: 88,
@@ -1067,7 +1067,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-096',
     title: 'Clear Written Communication',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'short',
     wordCount: 30,
@@ -1078,7 +1078,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-097',
     title: 'Risk Asymmetry',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'medium',
     wordCount: 47,
@@ -1089,7 +1089,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-098',
     title: 'The Signal and the Noise',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'short',
     wordCount: 31,
@@ -1100,7 +1100,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-099',
     title: 'Design as Differentiation',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'business',
     lengthCategory: 'medium',
     wordCount: 49,
@@ -1111,7 +1111,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-100',
     title: 'The Horizon of Modern Craft',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'literature',
     lengthCategory: 'long',
     wordCount: 94,
@@ -1122,7 +1122,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-101',
     title: 'Iterative Prototyping',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'short',
     wordCount: 30,
@@ -1133,7 +1133,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-102',
     title: 'The Fragility of Monocultures',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'science',
     lengthCategory: 'medium',
     wordCount: 48,
@@ -1144,7 +1144,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-103',
     title: 'The Balance of Form and Function',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'academic',
     lengthCategory: 'short',
     wordCount: 32,
@@ -1155,7 +1155,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-104',
     title: 'Continuous Integration Principles',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'technology',
     lengthCategory: 'medium',
     wordCount: 50,
@@ -1166,7 +1166,7 @@ const RAW_PASSAGES = [
   {
     id: 'biz-105',
     title: 'The Speed of Mastery',
-    author: 'Wordpace Studio',
+    author: 'TYPO Studio',
     genre: 'general',
     lengthCategory: 'long',
     wordCount: 89,

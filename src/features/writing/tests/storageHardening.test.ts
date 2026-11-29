@@ -47,7 +47,7 @@ describe('Writing Storage Hardening & Integrity', () => {
     // Mock localStorage.setItem to simulate QuotaExceededError or write failure
     const originalSetItem = localStorage.setItem
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key: string, value: string) => {
-      if (key === 'wordpace_completed_sessions_v1') {
+      if (key === 'wordpace_completed_sessions_v1' || key === 'typo_completed_sessions_v1') {
         const error = new Error('QuotaExceededError')
         error.name = 'QuotaExceededError'
         throw error

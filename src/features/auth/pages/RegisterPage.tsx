@@ -54,7 +54,7 @@ export function RegisterPage() {
           <div className="mt-8 flex flex-col gap-3 rounded-2xl border border-subtle bg-midnight/50 p-4">
             <span className="font-mono text-xs font-semibold text-white">Password Security Standard</span>
             <p className="text-xs leading-relaxed text-muted/80">
-              Wordpace uses Argon2id hashing and requires a minimum 15-character passphrase. Passphrases like{' '}
+              TYPO uses Argon2id hashing and requires a minimum 15-character passphrase. Passphrases like{' '}
               <span className="font-mono text-lime/80">&quot;racing-circuit-midnight-2026&quot;</span> are easier to remember and provide superior entropy.
             </p>
           </div>

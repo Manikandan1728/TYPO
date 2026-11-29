@@ -145,7 +145,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       }
 
       const cookies = parseCookie(rawCookieHeader)
-      const token = cookies[sessionService.SESSION_COOKIE_NAME]
+      const token = cookies[sessionService.TYPO_SESSION_COOKIE_NAME] || cookies[sessionService.SESSION_COOKIE_NAME]
       if (!token) {
         const error = new Error('UNAUTHENTICATED: Session cookie empty')
         ;(error as unknown as { data: SocketErrorPayload }).data = {

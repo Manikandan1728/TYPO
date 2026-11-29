@@ -133,7 +133,7 @@ export const VEHICLE_CATALOG: readonly VehicleDefinition[] = [
     wingStyle: 'swan-neck',
     exhaustCount: 4,
     description:
-      'The APEX is the final form. Reserved for Wordpace drivers who have reached the absolute summit of their craft. Level 50. No compromises.',
+      'The APEX is the final form. Reserved for TYPO drivers who have reached the absolute summit of their craft. Level 50. No compromises.',
   },
 ] as const
 

@@ -3,10 +3,12 @@ import type { Response } from 'express'
 import { db, type SessionRecord, type UserRecord } from '../../../db/databaseStore.js'
 
 export const SESSION_COOKIE_NAME = 'wordpace_session'
+export const TYPO_SESSION_COOKIE_NAME = 'typo_session'
 export const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
 
 export const sessionService = {
   SESSION_COOKIE_NAME,
+  TYPO_SESSION_COOKIE_NAME,
   SESSION_TTL_MS,
   /**
    * Hashes an opaque token using SHA-256 for secure database storage.
@@ -36,27 +38,32 @@ export const sessionService = {
 
   /**
    * Sets the HttpOnly session cookie on the Express response.
+   * Sets wordpace_session for backward compatibility and typo_session for rebranding.
    */
   setSessionCookie(res: Response, token: string): void {
     const isProduction = process.env.NODE_ENV === 'production'
-    res.cookie(SESSION_COOKIE_NAME, token, {
+    const cookieOptions = {
       httpOnly: true,
       secure: isProduction || process.env.COOKIE_SECURE === 'true',
-      sameSite: 'lax',
+      sameSite: 'lax' as const,
       path: '/',
       maxAge: SESSION_TTL_MS,
-    })
+    }
+    res.cookie(SESSION_COOKIE_NAME, token, cookieOptions)
+    res.cookie(TYPO_SESSION_COOKIE_NAME, token, cookieOptions)
   },
 
   /**
    * Clears the session cookie.
    */
   clearSessionCookie(res: Response): void {
-    res.clearCookie(SESSION_COOKIE_NAME, {
+    const clearOptions = {
       httpOnly: true,
-      sameSite: 'lax',
+      sameSite: 'lax' as const,
       path: '/',
-    })
+    }
+    res.clearCookie(SESSION_COOKIE_NAME, clearOptions)
+    res.clearCookie(TYPO_SESSION_COOKIE_NAME, clearOptions)
   },
 
   /**

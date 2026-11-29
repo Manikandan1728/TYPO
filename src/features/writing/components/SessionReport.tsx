@@ -40,7 +40,7 @@ export function SessionReport({
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `wordpace-essay-${topic.id}-${new Date(submittedAt).toISOString().split('T')[0]}.txt`
+    link.download = `typo-essay-${topic.id}-${new Date(submittedAt).toISOString().split('T')[0]}.txt`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)

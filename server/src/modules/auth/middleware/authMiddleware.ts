@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express'
-import { sessionService, SESSION_COOKIE_NAME } from '../services/sessionService.js'
+import { sessionService, SESSION_COOKIE_NAME, TYPO_SESSION_COOKIE_NAME } from '../services/sessionService.js'
 import type { UserRecord, SessionRecord } from '../../../db/databaseStore.js'
 
 // Extend Express Request interface with authenticated context
@@ -21,9 +21,9 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
   try {
     let token: string | undefined
 
-    // 1. Check HttpOnly cookie
-    if (req.cookies && req.cookies[SESSION_COOKIE_NAME]) {
-      token = req.cookies[SESSION_COOKIE_NAME]
+    // 1. Check HttpOnly cookie (supporting both typo_session and legacy wordpace_session)
+    if (req.cookies && (req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME])) {
+      token = req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME]
     }
 
     // 2. Fallback to Authorization: Bearer <token>
@@ -67,8 +67,8 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
 export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     let token: string | undefined
-    if (req.cookies && req.cookies[SESSION_COOKIE_NAME]) {
-      token = req.cookies[SESSION_COOKIE_NAME]
+    if (req.cookies && (req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME])) {
+      token = req.cookies[TYPO_SESSION_COOKIE_NAME] || req.cookies[SESSION_COOKIE_NAME]
     } else if (req.headers.authorization?.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1]
     }

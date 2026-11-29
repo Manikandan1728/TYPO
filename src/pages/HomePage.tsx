@@ -8,18 +8,16 @@ export function HomePage() {
       <section className="flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-6 text-center">
         <div className="animate-fade-in">
           <p className="mb-4 font-serif text-lg italic text-muted sm:text-xl">
-            Write with precision. Race with purpose.
+            Write. Type. Compete.
           </p>
 
-          <h1 className="font-display text-hero font-bold tracking-tighter text-white sm:text-[6.5rem] md:text-[8rem]">
-            WORD
-            <span className="text-lime">PACE</span>
+          <h1 className="font-display text-hero font-extrabold tracking-tighter text-white sm:text-[7rem] md:text-[9rem]">
+            TY<span className="text-lime">PO</span>
           </h1>
 
           <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            An intelligent platform for essay writing practice, typing
-            performance analytics, and competitive 3D racing — built for those
-            who want to master both the craft and speed of language.
+            AI-powered writing and competitive typing platform — built for those
+            who want to master both the craft and speed of thought.
           </p>
         </div>
 

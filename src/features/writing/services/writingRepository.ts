@@ -23,18 +23,41 @@ export interface IWritingRepository {
 }
 
 const STORAGE_KEYS = {
+  ACTIVE_DRAFT: 'typo_active_draft_v1',
+  COMPLETED_SESSIONS: 'typo_completed_sessions_v1',
+  SETTINGS: 'typo_editor_settings_v1',
+} as const
+
+const LEGACY_STORAGE_KEYS = {
   ACTIVE_DRAFT: 'wordpace_active_draft_v1',
   COMPLETED_SESSIONS: 'wordpace_completed_sessions_v1',
   SETTINGS: 'wordpace_editor_settings_v1',
 } as const
+
+function getStoredItem(primaryKey: string, legacyKey: string): string | null {
+  const current = localStorage.getItem(primaryKey)
+  if (current !== null) return current
+  const legacy = localStorage.getItem(legacyKey)
+  if (legacy !== null) {
+    try {
+      localStorage.setItem(primaryKey, legacy)
+    } catch {}
+    return legacy
+  }
+  return null
+}
 
 export class LocalWritingRepository implements IWritingRepository {
   async saveDraft(draft: WritingDraft): Promise<void> {
     try {
       const serialized = JSON.stringify(draft)
       localStorage.setItem(STORAGE_KEYS.ACTIVE_DRAFT, serialized)
+      // Mirror to legacy key for backward compatibility
+      try {
+        localStorage.setItem(LEGACY_STORAGE_KEYS.ACTIVE_DRAFT, serialized)
+      } catch {}
     } catch (err) {
-      console.warn('Wordpace: Failed to save draft to localStorage', err)
+      console.warn('TYPO: Failed to save draft to localStorage', err)
       const isQuota =
         err instanceof Error &&
         (err.name === 'QuotaExceededError' || err.name === 'NS_ERROR_DOM_QUOTA_REACHED')
@@ -48,7 +71,7 @@ export class LocalWritingRepository implements IWritingRepository {
 
   async getActiveDraft(): Promise<WritingDraft | null> {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.ACTIVE_DRAFT)
+      const data = getStoredItem(STORAGE_KEYS.ACTIVE_DRAFT, LEGACY_STORAGE_KEYS.ACTIVE_DRAFT)
       if (!data) return null
       const parsed = JSON.parse(data) as WritingDraft
       // Basic schema check
@@ -57,7 +80,7 @@ export class LocalWritingRepository implements IWritingRepository {
       }
       return parsed
     } catch (err) {
-      console.warn('Wordpace: Corrupted active draft in storage', err)
+      console.warn('TYPO: Corrupted active draft in storage', err)
       return null
     }
   }
@@ -65,6 +88,7 @@ export class LocalWritingRepository implements IWritingRepository {
   async clearActiveDraft(): Promise<void> {
     try {
       localStorage.removeItem(STORAGE_KEYS.ACTIVE_DRAFT)
+      localStorage.removeItem(LEGACY_STORAGE_KEYS.ACTIVE_DRAFT)
     } catch {
       // Ignore removal failure
     }
@@ -74,7 +98,11 @@ export class LocalWritingRepository implements IWritingRepository {
     try {
       const existing = await this.getCompletedSessions()
       const updated = [session, ...existing.filter((s) => s.id !== session.id)]
-      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(updated))
+      const serialized = JSON.stringify(updated)
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      try {
+        localStorage.setItem(LEGACY_STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      } catch {}
       // Verify persistence succeeded before clearing draft
       const verify = localStorage.getItem(STORAGE_KEYS.COMPLETED_SESSIONS)
       if (!verify || !verify.includes(session.id)) {
@@ -83,20 +111,20 @@ export class LocalWritingRepository implements IWritingRepository {
       // Clear draft only after completed session is successfully verified
       await this.clearActiveDraft()
     } catch (err) {
-      console.warn('Wordpace: Failed to save completed session', err)
+      console.warn('TYPO: Failed to save completed session', err)
       throw new Error('Could not persist completed session to storage. Active draft is preserved.')
     }
   }
 
   async getCompletedSessions(): Promise<CompletedSession[]> {
     try {
-      const data = localStorage.getItem(STORAGE_KEYS.COMPLETED_SESSIONS)
+      const data = getStoredItem(STORAGE_KEYS.COMPLETED_SESSIONS, LEGACY_STORAGE_KEYS.COMPLETED_SESSIONS)
       if (!data) return []
       const parsed = JSON.parse(data) as CompletedSession[]
       if (!Array.isArray(parsed)) return []
       return parsed.sort((a, b) => b.submittedAt - a.submittedAt)
     } catch (err) {
-      console.warn('Wordpace: Corrupted session history in storage', err)
+      console.warn('TYPO: Corrupted session history in storage', err)
       return []
     }
   }
@@ -115,9 +143,13 @@ export class LocalWritingRepository implements IWritingRepository {
       const index = existing.findIndex((s) => s.id === id)
       if (index === -1) return
       existing[index] = { ...existing[index], evaluation }
-      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(existing))
+      const serialized = JSON.stringify(existing)
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      try {
+        localStorage.setItem(LEGACY_STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      } catch {}
     } catch (err) {
-      console.warn('Wordpace: Failed to update session evaluation', err)
+      console.warn('TYPO: Failed to update session evaluation', err)
     }
   }
 
@@ -125,15 +157,20 @@ export class LocalWritingRepository implements IWritingRepository {
     try {
       const existing = await this.getCompletedSessions()
       const updated = existing.filter((s) => s.id !== id)
-      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, JSON.stringify(updated))
+      const serialized = JSON.stringify(updated)
+      localStorage.setItem(STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      try {
+        localStorage.setItem(LEGACY_STORAGE_KEYS.COMPLETED_SESSIONS, serialized)
+      } catch {}
     } catch (err) {
-      console.warn('Wordpace: Failed to delete session', err)
+      console.warn('TYPO: Failed to delete session', err)
     }
   }
 
   async clearAllHistory(): Promise<void> {
     try {
       localStorage.removeItem(STORAGE_KEYS.COMPLETED_SESSIONS)
+      localStorage.removeItem(LEGACY_STORAGE_KEYS.COMPLETED_SESSIONS)
     } catch {
       // Ignore
     }

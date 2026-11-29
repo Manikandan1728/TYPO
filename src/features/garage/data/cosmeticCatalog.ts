@@ -101,7 +101,7 @@ const BODY_PAINTS: readonly CosmeticDefinition[] = [
     rarity: 'common',
     unlock: { method: 'purchase', creditCost: 60 },
     render: { color: '#C6F432', metalness: 0.55, roughness: 0.3 },
-    description: "Wordpace's signature tone. Unmistakable.",
+    description: "TYPO's signature tone. Unmistakable.",
     previewTag: '60 ⚡',
   },
   {
@@ -326,7 +326,7 @@ const WHEEL_COLORS: readonly CosmeticDefinition[] = [
     rarity: 'rare',
     unlock: { method: 'purchase', creditCost: 110 },
     render: { color: '#C6F432', metalness: 0.7, roughness: 0.25 },
-    description: 'Signature Wordpace lime.',
+    description: 'Signature TYPO lime.',
     previewTag: '110 ⚡',
   },
   {
@@ -426,7 +426,7 @@ const EXHAUST_EFFECTS: readonly CosmeticDefinition[] = [
     rarity: 'epic',
     unlock: { method: 'purchase', creditCost: 320 },
     render: { particleColor: '#C6F432' },
-    description: 'Toxic lime exhaust flame. Signature Wordpace energy.',
+    description: 'Toxic lime exhaust flame. Signature TYPO energy.',
     previewTag: '320 ⚡',
   },
   {

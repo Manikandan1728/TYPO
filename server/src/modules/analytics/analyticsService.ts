@@ -567,7 +567,7 @@ export async function getPracticeRecommendations(userId: string): Promise<Practi
       id: 'provisional-ranked-race',
       category: 'ranked',
       title: 'Placement Calibration in Ranked Arena',
-      description: 'Complete your provisional placement races to establish your official Wordpace Competitive Division standing.',
+      description: 'Complete your provisional placement races to establish your official TYPO Competitive Division standing.',
       actionText: 'Queue for Ranked Match',
       actionRoute: '/multiplayer',
       priority: 'high',

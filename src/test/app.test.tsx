@@ -28,8 +28,7 @@ function renderRoute(path: string) {
 describe('Routing', () => {
   it('renders the home page at /', () => {
     renderRoute('/')
-    expect(screen.getByText(/WORD/)).toBeInTheDocument()
-    expect(screen.getByText(/PACE/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/TY\s*PO/)
   })
 
   it('renders the Writing Studio page at /writing', () => {
@@ -52,7 +51,7 @@ describe('Navigation', () => {
   it('shows the header with nav links', () => {
     renderRoute('/')
     const header = screen.getByRole('banner')
-    expect(within(header).getByText('wordpace')).toBeInTheDocument()
+    expect(within(header).getByText('TYPO')).toBeInTheDocument()
   })
 
   it('shows the footer with copyright', () => {

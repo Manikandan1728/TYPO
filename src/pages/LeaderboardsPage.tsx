@@ -93,7 +93,7 @@ export function LeaderboardsPage() {
             Competitive Leaderboards
           </h1>
           <p className="text-sm text-muted mt-1 max-w-2xl">
-            Live rankings calibrated by the Wordpace Authoritative Elo Rating Engine and verified telemetry.
+            Live rankings calibrated by the TYPO Authoritative Elo Rating Engine and verified telemetry.
           </p>
         </div>
 

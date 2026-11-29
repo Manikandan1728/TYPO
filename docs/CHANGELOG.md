@@ -1,6 +1,30 @@
-# Changelog — Wordpace
+# Changelog — TYPO
 
 All notable changes to this project will be documented in this file.
+
+## [0.10.0] — 2026-11-29
+
+### Changed — Complete Application Rebranding to TYPO
+
+- **Brand Identity & Philosophy:**
+  - Official application renamed from Wordpace to **TYPO**.
+  - Brand tagline established: **"Write. Type. Compete."**
+  - Brand description: **AI-powered writing and competitive typing platform.**
+  - Visual identity refined: signature lime accent (`#C6F432`) on midnight dark background (`#0B0B0C`), minimalist uppercase `TYPO` wordmark with vibrant accent styling.
+  - New custom `favicon.svg` featuring high-contrast geometric 'T' mark in `#C6F432`.
+- **Frontend Experience Rebranding:**
+  - Landing page (`HomePage.tsx`): Updated hero wordmark, headline, tagline, and call-to-actions.
+  - Global navigation (`Header.tsx` & `Footer.tsx`): Rebranded header typography and footer copyright metadata.
+  - Authentication flows (`LoginPage.tsx`, `RegisterPage.tsx`, `ForgotPasswordPage.tsx`, `ResetPasswordPage.tsx`): Rebranded editorial badges and account prompts.
+  - Writing Studio (`WritingStudioPage.tsx` & `SessionReport.tsx`): Updated studio headers, report export filenames (`typo-essay-...`), and local NLP engine labeling (`TYPO Quick Analysis`).
+  - Typing Arena & Racing: Updated passage attribution across all 105 curated texts to `TYPO Studio`.
+  - Multiplayer Paddock (`MultiplayerEntryPage.tsx`): Updated paddock breadcrumbs, room join metadata, and architectural disclosures.
+  - Garage & Performance Lab: Cosmetic items, catalog lore, and recommendation engines updated to TYPO branding.
+- **Backward Compatibility & Storage Safeguards:**
+  - **Zero Data Loss Guarantee:** Retained 100% backward compatibility for all existing user sessions and preferences.
+  - Session cookies: Server supports both `typo_session` and legacy `wordpace_session` cookies simultaneously, clearing both on sign-out.
+  - Local storage: Dual-key fallback and transparent forward migration implemented across writing drafts (`typo_active_draft_v1`), completed sessions (`typo_completed_sessions_v1`), typing telemetry (`typo:typing_sessions`), personal bests (`typo:typing_personal_bests`), graphics settings (`typo:graphics_settings`), and audio configurations (`typo:audio_settings`).
+  - Database integrity: Neon PostgreSQL databases, Prisma models, migrations, and database schema remain untouched and fully stable.
 
 ## [0.9.0] — 2026-11-29
 

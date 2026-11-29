@@ -7,7 +7,8 @@ import { LocalTypingRepository } from '../../typing/services/typingRepository'
 const writingRepo = new LocalWritingRepository()
 const typingRepo = new LocalTypingRepository()
 
-const MIGRATION_DISMISSED_KEY = 'wordpace_migration_dismissed'
+const TYPO_MIGRATION_DISMISSED_KEY = 'typo_migration_dismissed'
+const LEGACY_MIGRATION_DISMISSED_KEY = 'wordpace_migration_dismissed'
 
 export function GuestMigrationModal() {
   const { isAuthenticated } = useAuth()
@@ -20,7 +21,7 @@ export function GuestMigrationModal() {
   useEffect(() => {
     if (!isAuthenticated) return
 
-    const dismissed = localStorage.getItem(MIGRATION_DISMISSED_KEY)
+    const dismissed = localStorage.getItem(TYPO_MIGRATION_DISMISSED_KEY) || localStorage.getItem(LEGACY_MIGRATION_DISMISSED_KEY)
     if (dismissed === 'true') return
 
     let active = true
@@ -42,7 +43,8 @@ export function GuestMigrationModal() {
   if (!isOpen || !isAuthenticated) return null
 
   const handleDismiss = () => {
-    localStorage.setItem(MIGRATION_DISMISSED_KEY, 'true')
+    localStorage.setItem(TYPO_MIGRATION_DISMISSED_KEY, 'true')
+    localStorage.setItem(LEGACY_MIGRATION_DISMISSED_KEY, 'true')
     setIsOpen(false)
   }
 
@@ -105,7 +107,8 @@ export function GuestMigrationModal() {
         typing: res.importedTypingCount,
       })
 
-      localStorage.setItem(MIGRATION_DISMISSED_KEY, 'true')
+      localStorage.setItem(TYPO_MIGRATION_DISMISSED_KEY, 'true')
+      localStorage.setItem(LEGACY_MIGRATION_DISMISSED_KEY, 'true')
     } catch (err) {
       console.error('Migration error:', err)
     } finally {

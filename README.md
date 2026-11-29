@@ -1,8 +1,8 @@
-# Wordpace
+# TYPO
 
-**Master the craft of writing. Command the speed of thought.**
+**Write. Type. Compete.**
 
-Wordpace is an intelligent platform combining essay writing practice, typing performance analytics, and competitive 3D racing.
+TYPO is an AI-powered writing and competitive typing platform combining intelligent essay analysis, typing performance analytics, and competitive 3D racing.
 
 ## Getting started
 

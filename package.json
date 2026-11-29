@@ -1,7 +1,8 @@
 {
-  "name": "wordpace",
+  "name": "typo",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.10.0",
+  "description": "AI-powered writing and competitive typing platform.",
   "type": "module",
   "scripts": {
     "dev": "vite",

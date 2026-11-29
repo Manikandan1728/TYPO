@@ -1,4 +1,4 @@
-# Roadmap — Wordpace
+# Roadmap — TYPO
 
 ## Phase 0 — Foundation ✅
 

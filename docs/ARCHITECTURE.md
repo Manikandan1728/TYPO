@@ -1,8 +1,8 @@
-# Architecture — Wordpace
+# Architecture — TYPO
 
 ## Overview
 
-Wordpace is a TypeScript-first web application with a modular frontend architecture designed to scale from a client-only prototype into a full-stack product with backend services and 3D graphics.
+TYPO is a TypeScript-first web application with a modular full-stack architecture designed for AI-powered essay writing, authoritative typing performance analytics, and real-time multiplayer 3D racing.
 
 ## Current architecture (Phase 0)
 

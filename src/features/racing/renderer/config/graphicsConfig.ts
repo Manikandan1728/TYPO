@@ -19,8 +19,11 @@ export interface AudioSettings {
   readonly muted: boolean
 }
 
-const GRAPHICS_STORAGE_KEY = 'wordpace:graphics_settings'
-const AUDIO_STORAGE_KEY = 'wordpace:audio_settings'
+const TYPO_GRAPHICS_STORAGE_KEY = 'typo:graphics_settings'
+const LEGACY_GRAPHICS_STORAGE_KEY = 'wordpace:graphics_settings'
+
+const TYPO_AUDIO_STORAGE_KEY = 'typo:audio_settings'
+const LEGACY_AUDIO_STORAGE_KEY = 'wordpace:audio_settings'
 
 export const DEFAULT_GRAPHICS_SETTINGS: GraphicsSettings = {
   preset: 'high',
@@ -80,7 +83,7 @@ export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
 
 export function loadGraphicsSettings(): GraphicsSettings {
   try {
-    const raw = localStorage.getItem(GRAPHICS_STORAGE_KEY)
+    const raw = localStorage.getItem(TYPO_GRAPHICS_STORAGE_KEY) || localStorage.getItem(LEGACY_GRAPHICS_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
       return { ...DEFAULT_GRAPHICS_SETTINGS, ...parsed }
@@ -93,7 +96,8 @@ export function loadGraphicsSettings(): GraphicsSettings {
 
 export function saveGraphicsSettings(settings: GraphicsSettings): void {
   try {
-    localStorage.setItem(GRAPHICS_STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(TYPO_GRAPHICS_STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(LEGACY_GRAPHICS_STORAGE_KEY, JSON.stringify(settings))
   } catch (err) {
     console.warn('Failed to persist graphics settings', err)
   }
@@ -101,7 +105,7 @@ export function saveGraphicsSettings(settings: GraphicsSettings): void {
 
 export function loadAudioSettings(): AudioSettings {
   try {
-    const raw = localStorage.getItem(AUDIO_STORAGE_KEY)
+    const raw = localStorage.getItem(TYPO_AUDIO_STORAGE_KEY) || localStorage.getItem(LEGACY_AUDIO_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
       return { ...DEFAULT_AUDIO_SETTINGS, ...parsed }
@@ -114,7 +118,8 @@ export function loadAudioSettings(): AudioSettings {
 
 export function saveAudioSettings(settings: AudioSettings): void {
   try {
-    localStorage.setItem(AUDIO_STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(TYPO_AUDIO_STORAGE_KEY, JSON.stringify(settings))
+    localStorage.setItem(LEGACY_AUDIO_STORAGE_KEY, JSON.stringify(settings))
   } catch (err) {
     console.warn('Failed to persist audio settings', err)
   }

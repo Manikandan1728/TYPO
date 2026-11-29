@@ -127,7 +127,7 @@ export function WritingStudioPage() {
               </button>
             </div>
             <div className="text-xs font-mono text-muted">
-              Wordpace &bull; Intelligent Writing
+              TYPO &bull; Intelligent Writing
             </div>
           </div>
 

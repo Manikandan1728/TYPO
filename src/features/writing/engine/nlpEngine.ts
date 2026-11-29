@@ -521,7 +521,7 @@ export function evaluateEssayLocally(request: EvaluationRequest): EvaluationResu
     evaluatedAt: Date.now(),
     evaluatorVersion: 'nlp-v2.1.0',
     providerType: 'local_nlp',
-    providerLabel: 'Wordpace Quick Analysis (Local NLP Engine)',
+    providerLabel: 'TYPO Quick Analysis (Local NLP Engine)',
     overallScoreOutOfTen,
     overallBandScore: category === 'exam' ? getPracticeDescriptor(overallScoreOutOfTen) : undefined,
     overallSummary,
