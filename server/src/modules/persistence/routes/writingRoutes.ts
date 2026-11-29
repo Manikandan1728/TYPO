@@ -2,6 +2,13 @@ import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { db } from '../../../db/databaseStore.js'
 import { requireAuth } from '../../auth/middleware/authMiddleware.js'
+import {
+  ensurePlayerProgression,
+  grantReward,
+  recordPracticeDay,
+  recordDailyGoalCompletion,
+  checkWritingAchievements,
+} from '../../garage/progressionService.js'
 
 export const writingRouter = Router()
 
@@ -41,7 +48,23 @@ writingRouter.post('/sessions', requireAuth, async (req: Request, res: Response)
       completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
     })
 
-    res.status(201).json({ session })
+    // Phase 7: Award XP & credits for eligible essay submission
+    let reward = null
+    try {
+      const userId = req.user!.id
+      await ensurePlayerProgression(userId)
+      reward = await grantReward(userId, 'ESSAY_SUBMISSION', session.id)
+      await recordPracticeDay(userId)
+      await recordDailyGoalCompletion(userId, 'daily-essay')
+
+      // Check writing count achievements
+      const sessions = await db.getWritingSessionsByUser(userId, { limit: 100, offset: 0 })
+      await checkWritingAchievements(userId, sessions.total, 1)
+    } catch (progErr) {
+      console.warn('[Writing] Error awarding progression reward:', progErr)
+    }
+
+    res.status(201).json({ session, reward })
   } catch (error) {
     console.error('Save writing session error:', error)
     res.status(500).json({ error: 'Failed to persist writing session.' })

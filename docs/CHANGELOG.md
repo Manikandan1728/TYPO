@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] — 2026-11-29
+
+### Added — Phase 7: Garage, Vehicle Customization and Gamification
+
+- **Interactive 3D Showroom & Showroom Experience (`src/pages/GaragePage.tsx`):**
+  - Dedicated `/garage` route with Three.js WebGL showroom floor, showroom key/rim lighting, and floor spotlights.
+  - OrbitControls supporting drag to rotate, scroll to zoom, and 5 instant camera angles (Isometric, Front, Side, Rear, Cinematic).
+  - Instantaneous 2D SVG vector schematic fallback (`GarageFallback2D.tsx`) for low-end hardware or WebGL unavailability.
+- **Procedural Vehicle & Cosmetic Catalog (`src/features/garage/data/`):**
+  - 6 distinct procedural vehicle models: STRIKE (Lvl 1), VORTEX (Lvl 5), INFERNO (Lvl 10), PHANTOM (Lvl 20), NEXUS (Lvl 35), APEX (Lvl 50).
+  - 8 cosmetic categories with 30+ items: Body Paint, Racing Liveries, Rims, Rim Finishes, Underglow, Exhaust Effects, Boost Trails, Tire Smoke.
+  - Rarity tiers: Common, Rare, Epic, Legendary with zero pay-to-win mechanics.
+- **Server-Authoritative Progression & Reward Economy (`server/src/modules/garage/`):**
+  - Deterministic XP and level advancement curve: XP required = $100 + 25 \times (L-1)$.
+  - Idempotent reward grants across Solo typing, Multiplayer completion & victory, Essays, and Daily Goals.
+  - Atomic cosmetic purchases with database transaction safeguards preventing duplicate ownership and negative balances.
+- **Achievements & Practice Goals:**
+  - 20 achievements across Writing, Typing, Multiplayer, Progression, and Consistency.
+  - 3 daily practice goals with UTC date boundary tracking.
+- **Race Renderer Integration:**
+  - Equipped cosmetic loadouts render in both Solo Grand Prix (`RaceScene`) and Multiplayer 3D races (`MultiplayerRaceScene`).
+  - Zero competitive advantage mathematically verified: typing progress and error blocking are completely independent of cosmetics.
+- **Verification Evidence:**
+  - 8 multi-view Playwright screenshots (103–110).
+  - 187 frontend tests + 7 backend PostgreSQL integration tests passing.
+  - Detailed release report in `docs/PHASE_7_COMPLETION_REPORT.md`.
+
 ## [0.8.0] — 2026-11-28
 
 ### Added — Phase 6: Real-Time Multiplayer Racing, Resilience & Hardening (Phases 6.1–6.7)

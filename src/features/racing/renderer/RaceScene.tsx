@@ -6,6 +6,8 @@ import { TrackCircuit } from './environment/TrackCircuit'
 import { TrackLighting } from './lighting/TrackLighting'
 import { RaceCameraRig } from './cameras/RaceCameraRig'
 import { SportsCarModel } from './vehicles/SportsCarModel'
+import { CustomizedVehicleModel } from '../../garage/components/CustomizedVehicleModel'
+import { useGarageStore } from '../../garage/store/useGarageStore'
 import { ExhaustFlames } from './effects/ExhaustFlames'
 import { SparkParticles } from './effects/SparkParticles'
 import { TireSmoke } from './effects/TireSmoke'
@@ -26,6 +28,7 @@ export function RaceScene({
   isTypingError = false,
 }: RaceSceneProps) {
   const { participants, status } = snapshot
+  const equippedLoadout = useGarageStore((s) => s.equippedLoadout)
 
   // Identify player participant
   const player = useMemo(
@@ -78,14 +81,30 @@ export function RaceScene({
 
         return (
           <group key={p.id} position={[laneX, 0, currentZ]}>
-            <SportsCarModel
-              color={p.carColor}
-              carNumber={p.carNumber}
-              isPlayer={p.isPlayer}
-              isBraking={isBraking}
-              distanceTraveled={distanceMeters}
-              pitchAngle={isBraking ? 0.03 : p.status === 'racing' ? -0.015 : 0}
-            />
+            {p.isPlayer ? (
+              <CustomizedVehicleModel
+                vehicleId={equippedLoadout.equippedVehicle}
+                bodyPaintId={equippedLoadout.bodyPaintId}
+                wheelStyleId={equippedLoadout.wheelStyleId}
+                wheelColorId={equippedLoadout.wheelColorId}
+                liveryId={equippedLoadout.liveryId}
+                underglow={equippedLoadout.underglow}
+                exhaustEffectId={equippedLoadout.exhaustEffectId}
+                isPlayer={true}
+                isBraking={isBraking}
+                distanceTraveled={distanceMeters}
+                pitchAngle={isBraking ? 0.03 : p.status === 'racing' ? -0.015 : 0}
+              />
+            ) : (
+              <SportsCarModel
+                color={p.carColor}
+                carNumber={p.carNumber}
+                isPlayer={false}
+                isBraking={isBraking}
+                distanceTraveled={distanceMeters}
+                pitchAngle={p.status === 'racing' ? -0.015 : 0}
+              />
+            )}
 
             {/* Cosmetic Effects for Player Vehicle */}
             {p.isPlayer && (

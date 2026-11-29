@@ -3,6 +3,13 @@ import {
   type FinalRaceResult,
   type PlayerFinishResult,
 } from '../races/race.types.js'
+import {
+  ensurePlayerProgression,
+  grantReward,
+  recordPracticeDay,
+  recordDailyGoalCompletion,
+  checkMultiplayerAchievements,
+} from '../../garage/progressionService.js'
 
 export type IntegrityClassification = 'SERVER_VALIDATED' | 'UNVERIFIED_CLIENT' | 'FLAGGED' | 'INVALIDATED'
 
@@ -143,6 +150,34 @@ export class RacePersistenceService {
           null,
           attempts - 1,
         )
+
+        // Phase 7: Award multiplayer rewards and check achievements for all participants
+        for (const standing of finalResult.standings) {
+          try {
+            const uid = standing.userId
+            await ensurePlayerProgression(uid)
+            if (!standing.isDNF) {
+              // Base race completion reward
+              await grantReward(uid, 'MULTIPLAYER_RACE_COMPLETE', `${finalResult.raceId}-${uid}`)
+              await recordPracticeDay(uid)
+              await recordDailyGoalCompletion(uid, 'daily-race')
+
+              // Victory bonus
+              if (standing.rank === 1) {
+                await grantReward(uid, 'MULTIPLAYER_RACE_VICTORY', `${finalResult.raceId}-${uid}-victory`)
+              }
+
+              // Check multiplayer achievements
+              const userRaces = await this.db.getMultiplayerRaceHistory(uid, { limit: 50, offset: 0 })
+              const totalCompleted = userRaces.items.filter((item) => !item.participant.isDNF).length
+              const totalVictories = userRaces.items.filter((item) => item.participant.rank === 1 && !item.participant.isDNF).length
+              await checkMultiplayerAchievements(uid, standing.rank === 1, totalCompleted, totalVictories)
+            }
+          } catch (rewardErr) {
+            console.warn(`[RacePersistence] Error granting rewards to participant ${standing.userId}:`, rewardErr)
+          }
+        }
+
         return {
           success: true,
           persistedRaceId: result.race.id,

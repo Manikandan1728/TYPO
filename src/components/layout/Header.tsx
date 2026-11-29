@@ -12,6 +12,7 @@ export function Header() {
     { label: 'Writing Studio', path: '/writing' },
     { label: 'Typing Arena', path: '/arena' },
     { label: 'Multiplayer', path: '/multiplayer' },
+    { label: 'Garage', path: '/garage' },
     ...(isAuthenticated ? [{ label: 'Dashboard', path: '/dashboard' }] : []),
   ]
 

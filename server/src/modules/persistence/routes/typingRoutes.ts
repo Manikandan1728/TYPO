@@ -2,6 +2,13 @@ import { Router, type Request, type Response } from 'express'
 import { z } from 'zod'
 import { db } from '../../../db/databaseStore.js'
 import { requireAuth } from '../../auth/middleware/authMiddleware.js'
+import {
+  ensurePlayerProgression,
+  grantReward,
+  recordPracticeDay,
+  recordDailyGoalCompletion,
+  checkTypingAchievements,
+} from '../../garage/progressionService.js'
 
 export const typingRouter = Router()
 
@@ -43,7 +50,26 @@ typingRouter.post('/sessions', requireAuth, async (req: Request, res: Response) 
       completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
     })
 
-    res.status(201).json(result)
+    // Phase 7: Award XP & credits for eligible solo typing session
+    let reward = null
+    try {
+      const userId = req.user!.id
+      await ensurePlayerProgression(userId)
+      // Only award if duration is non-trivial (> 5 seconds)
+      if (data.duration >= 5) {
+        reward = await grantReward(userId, 'SOLO_TYPING_SESSION', result.session.id)
+        await recordPracticeDay(userId)
+        await recordDailyGoalCompletion(userId, 'daily-typing')
+      }
+
+      // Check typing milestones
+      const sessions = await db.getTypingSessionsByUser(userId, { limit: 100, offset: 0 })
+      await checkTypingAchievements(userId, data.correctWpm, data.accuracy, sessions.total)
+    } catch (progErr) {
+      console.warn('[Typing] Error awarding progression reward:', progErr)
+    }
+
+    res.status(201).json({ ...result, reward })
   } catch (error) {
     console.error('Save typing session error:', error)
     res.status(500).json({ error: 'Failed to persist typing session.' })

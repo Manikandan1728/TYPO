@@ -31,6 +31,13 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'garage',
+        lazy: async () => {
+          const { GaragePage } = await import('./pages/GaragePage')
+          return { Component: GaragePage }
+        },
+      },
+      {
         path: 'login',
         lazy: async () => {
           const { LoginPage } = await import('./features/auth/pages/LoginPage')

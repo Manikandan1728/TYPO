@@ -5,6 +5,8 @@ import { TrackCircuit } from '../../racing/renderer/environment/TrackCircuit'
 import { TrackLighting } from '../../racing/renderer/lighting/TrackLighting'
 import { RaceCameraRig } from '../../racing/renderer/cameras/RaceCameraRig'
 import { SportsCarModel } from '../../racing/renderer/vehicles/SportsCarModel'
+import { CustomizedVehicleModel } from '../../garage/components/CustomizedVehicleModel'
+import { useGarageStore } from '../../garage/store/useGarageStore'
 import { ExhaustFlames } from '../../racing/renderer/effects/ExhaustFlames'
 import { SparkParticles } from '../../racing/renderer/effects/SparkParticles'
 import { TireSmoke } from '../../racing/renderer/effects/TireSmoke'
@@ -39,6 +41,7 @@ export function MultiplayerRaceScene({
   correctStreak = 0,
 }: MultiplayerRaceSceneProps) {
   const participants = useMemo(() => currentFrame?.participants ?? [], [currentFrame])
+  const equippedLoadout = useGarageStore((s) => s.equippedLoadout)
 
   // Identify local participant
   const localPlayer = useMemo(
@@ -90,14 +93,30 @@ export function MultiplayerRaceScene({
 
         return (
           <group key={p.id} position={[laneX, 0, currentZ]}>
-            <SportsCarModel
-              color={carColor}
-              carNumber={p.laneIndex + 1}
-              isPlayer={isLocal}
-              isBraking={isBraking}
-              distanceTraveled={distanceMeters}
-              pitchAngle={isBraking ? 0.03 : isRacing ? -0.015 : 0}
-            />
+            {isLocal ? (
+              <CustomizedVehicleModel
+                vehicleId={equippedLoadout.equippedVehicle}
+                bodyPaintId={equippedLoadout.bodyPaintId}
+                wheelStyleId={equippedLoadout.wheelStyleId}
+                wheelColorId={equippedLoadout.wheelColorId}
+                liveryId={equippedLoadout.liveryId}
+                underglow={equippedLoadout.underglow}
+                exhaustEffectId={equippedLoadout.exhaustEffectId}
+                isPlayer={true}
+                isBraking={isBraking}
+                distanceTraveled={distanceMeters}
+                pitchAngle={isBraking ? 0.03 : isRacing ? -0.015 : 0}
+              />
+            ) : (
+              <SportsCarModel
+                color={carColor}
+                carNumber={p.laneIndex + 1}
+                isPlayer={false}
+                isBraking={isBraking}
+                distanceTraveled={distanceMeters}
+                pitchAngle={isBraking ? 0.03 : isRacing ? -0.015 : 0}
+              />
+            )}
 
             {/* In-World Nameplate */}
             <mesh position={[0, 1.8, 0]}>

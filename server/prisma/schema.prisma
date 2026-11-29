@@ -1,5 +1,6 @@
 // Wordpace Prisma Database Schema
 // Phase 5 — Authentication, Database & Social Infrastructure
+// Phase 7 — Garage, Vehicle Customization & Player Progression
 
 generator client {
   provider = "prisma-client-js"
@@ -52,6 +53,14 @@ model User {
   blockedBy        BlockedUser[] @relation("BlockedUsers")
   importBatches    ImportBatch[]
   multiplayerRaces MultiplayerRaceParticipant[]
+
+  // Phase 7 — Progression & Garage
+  progression        PlayerProgression?
+  cosmetics          PlayerCosmeticOwnership[]
+  loadout            PlayerLoadout?
+  rewardGrants       RewardGrant[]
+  achievementUnlocks PlayerAchievementUnlock[]
+  practiceGoalLogs   PracticeGoalLog[]
 
   @@index([email])
   @@index([createdAt])
@@ -329,4 +338,119 @@ model MultiplayerRaceParticipant {
   @@index([raceId])
   @@index([integrityStatus])
   @@index([userId, correctWpm])
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// Phase 7 — Garage, Vehicle Customization & Player Progression
+// ══════════════════════════════════════════════════════════════════════
+
+// ── 1. Player Progression ────────────────────────────────────────────
+
+model PlayerProgression {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  level            Int      @default(1)
+  totalXp          Int      @default(0)
+  credits          Int      @default(0)
+  practiceStreak   Int      @default(0)
+  lastPracticeDate String?  // ISO date string "YYYY-MM-DD" in UTC
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ── 2. Reward Grants (idempotent XP & credit awards) ─────────────────
+
+enum RewardActivityType {
+  SOLO_TYPING_SESSION
+  MULTIPLAYER_RACE_COMPLETE
+  MULTIPLAYER_RACE_VICTORY
+  ESSAY_SUBMISSION
+  DAILY_PRACTICE_GOAL
+  SEVEN_DAY_STREAK
+  ACHIEVEMENT_UNLOCK
+  ADMIN_GRANT
+}
+
+model RewardGrant {
+  id              String            @id @default(uuid())
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityType    RewardActivityType
+  activityId      String            // The source entity id (session id, race id, etc.)
+  xpGranted       Int
+  creditsGranted  Int
+  grantedAt       DateTime          @default(now())
+  metadata        Json              @default("{}")
+
+  // Prevents duplicate rewards for same activity
+  @@unique([userId, activityType, activityId])
+  @@index([userId])
+  @@index([activityType])
+}
+
+// ── 3. Cosmetic Ownership ────────────────────────────────────────────
+
+model PlayerCosmeticOwnership {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cosmeticId  String   // Stable catalog identifier
+  acquiredAt  DateTime @default(now())
+  source      String   @default("purchase") // "starter" | "purchase" | "achievement" | "reward"
+
+  @@unique([userId, cosmeticId])
+  @@index([userId])
+}
+
+// ── 4. Player Loadout (equipped cosmetics per vehicle) ────────────────
+
+model PlayerLoadout {
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  equippedVehicle String   @default("strike")
+  bodyPaintId     String   @default("paint-midnight-black")
+  wheelStyleId    String   @default("wheel-five-spoke")
+  wheelColorId    String   @default("wheel-color-chrome")
+  liveryId        String   @default("livery-none")
+  underglow       String?  // null = disabled
+  exhaustEffectId String?  // null = default
+  boostTrailId    String?  // null = default
+  smokeColorId    String?  // null = default
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ── 5. Achievements ───────────────────────────────────────────────────
+
+model PlayerAchievementUnlock {
+  id            String   @id @default(uuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String   // Stable catalog key
+  unlockedAt    DateTime @default(now())
+  progress      Int      @default(0) // snapshot of progress at time of unlock
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
+
+// ── 6. Practice Goal Daily Log ────────────────────────────────────────
+
+model PracticeGoalLog {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  goalId       String   // e.g. "daily-essay", "daily-typing", "daily-race"
+  date         String   // ISO date "YYYY-MM-DD" UTC
+  completedAt  DateTime @default(now())
+
+  // One completion per goal per day per user
+  @@unique([userId, goalId, date])
+  @@index([userId])
+  @@index([date])
 }

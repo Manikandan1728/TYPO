@@ -4,6 +4,7 @@ import { useAuth } from '../features/auth/hooks/useAuth'
 import { authApiClient } from '../features/auth/services/authApiClient'
 import { GuestMigrationModal } from '../features/auth/components/GuestMigrationModal'
 import { RaceHistoryList } from '../features/multiplayer/components/RaceHistoryList'
+import { useGarageStore } from '../features/garage/store/useGarageStore'
 
 export function DashboardPage() {
   const { user, profile } = useAuth()
@@ -13,6 +14,15 @@ export function DashboardPage() {
   const [friendsCount, setFriendsCount] = useState(0)
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
+
+  const {
+    progression,
+    fetchGarageData,
+  } = useGarageStore()
+
+  useEffect(() => {
+    fetchGarageData()
+  }, [fetchGarageData])
 
   useEffect(() => {
     const loadDashboardData = async () => {
@@ -62,6 +72,12 @@ export function DashboardPage() {
 
         <div className="flex items-center gap-3">
           <Link
+            to="/garage"
+            className="rounded-xl border border-lime/30 bg-lime/10 px-4 py-2 font-display text-xs font-semibold uppercase text-lime hover:bg-lime/20 transition-colors"
+          >
+            Garage 🏎️
+          </Link>
+          <Link
             to="/writing"
             className="rounded-xl border border-subtle bg-surface px-4 py-2 font-display text-xs font-semibold uppercase text-muted hover:text-white transition-colors"
           >
@@ -78,6 +94,23 @@ export function DashboardPage() {
 
       {/* Primary Metrics Grid */}
       <div className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {/* Phase 7: Progression Card */}
+        <div className="rounded-2xl border border-lime/30 bg-surface p-5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs uppercase text-lime">Level {progression.level}</span>
+            <span className="font-mono text-xs text-muted">⚡ {progression.credits}</span>
+          </div>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="font-mono text-3xl font-bold text-lime">{progression.totalXp}</span>
+            <span className="font-mono text-xs text-muted">Total XP</span>
+          </div>
+          <div className="mt-2 w-full h-1 bg-surfaceElevated rounded-full overflow-hidden">
+            <div
+              className="h-full bg-lime transition-all duration-300"
+              style={{ width: `${progression.progressPercent}%` }}
+            />
+          </div>
+        </div>
         <div className="rounded-2xl border border-subtle bg-surface p-5">
           <span className="font-mono text-xs uppercase text-muted">Personal Best</span>
           <div className="mt-2 flex items-baseline gap-2">

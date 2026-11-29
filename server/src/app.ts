@@ -18,6 +18,7 @@ import { typingRouter } from './modules/persistence/routes/typingRoutes.js'
 import { migrationRouter } from './modules/persistence/routes/migrationRoutes.js'
 import { socialRouter } from './modules/social/routes/socialRoutes.js'
 import { multiplayerRouter } from './modules/multiplayer/routes/multiplayerRoutes.js'
+import { garageRouter } from './modules/garage/garageRoutes.js'
 
 export const app = express()
 
@@ -245,6 +246,7 @@ app.use('/api/v1/typing', requireDatabase, privateCacheIsolation, typingRouter)
 app.use('/api/v1/migration', requireDatabase, privateCacheIsolation, migrationRouter)
 app.use('/api/v1/social', requireDatabase, privateCacheIsolation, socialRouter)
 app.use('/api/v1/multiplayer', requireDatabase, privateCacheIsolation, multiplayerRouter)
+app.use('/api/v1/garage', requireDatabase, privateCacheIsolation, garageRouter)
 
 // Backward-compatible auth routes
 app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
