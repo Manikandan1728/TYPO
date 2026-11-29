@@ -53,6 +53,9 @@ export interface RewardResult {
  * Idempotent — safe to call on every login.
  */
 export async function ensurePlayerProgression(userId: string): Promise<void> {
+  const userExists = await db().user.findUnique({ where: { id: userId }, select: { id: true } })
+  if (!userExists) return
+
   // 1. Ensure progression record
   await db().playerProgression.upsert({
     where: { userId },

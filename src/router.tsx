@@ -38,6 +38,26 @@ export const router = createBrowserRouter([
         },
       },
       {
+        path: 'analytics',
+        lazy: async () => {
+          const { PerformanceLabPage } = await import('./pages/PerformanceLabPage')
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <PerformanceLabPage />
+              </ProtectedRoute>
+            ),
+          }
+        },
+      },
+      {
+        path: 'leaderboards',
+        lazy: async () => {
+          const { LeaderboardsPage } = await import('./pages/LeaderboardsPage')
+          return { Component: LeaderboardsPage }
+        },
+      },
+      {
         path: 'login',
         lazy: async () => {
           const { LoginPage } = await import('./features/auth/pages/LoginPage')

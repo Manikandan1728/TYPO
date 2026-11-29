@@ -10,6 +10,7 @@ import {
   recordDailyGoalCompletion,
   checkMultiplayerAchievements,
 } from '../../garage/progressionService.js'
+import { updateRatingsForRace } from '../../competitive/competitiveService.js'
 
 export type IntegrityClassification = 'SERVER_VALIDATED' | 'UNVERIFIED_CLIENT' | 'FLAGGED' | 'INVALIDATED'
 
@@ -176,6 +177,20 @@ export class RacePersistenceService {
           } catch (rewardErr) {
             console.warn(`[RacePersistence] Error granting rewards to participant ${standing.userId}:`, rewardErr)
           }
+        }
+
+        // Phase 8: Authoritative competitive rating update
+        try {
+          const ratingParticipants = finalResult.standings.map((s) => ({
+            userId: s.userId,
+            rank: s.rank,
+            isDNF: s.isDNF,
+            netWpm: s.netWpm,
+            accuracy: s.accuracy,
+          }))
+          await updateRatingsForRace(finalResult.raceId, ratingParticipants)
+        } catch (ratingErr) {
+          console.warn(`[RacePersistence] Error updating ratings for race ${finalResult.raceId}:`, ratingErr)
         }
 
         return {

@@ -62,6 +62,10 @@ model User {
   achievementUnlocks PlayerAchievementUnlock[]
   practiceGoalLogs   PracticeGoalLog[]
 
+  // Phase 8 — Competitive Ratings & Leaderboards
+  competitiveProfile CompetitiveProfile?
+  ratingHistory      CompetitiveRatingHistory[]
+
   @@index([email])
   @@index([createdAt])
 }
@@ -264,6 +268,7 @@ model ImportBatch {
 enum MultiplayerRaceType {
   PRIVATE_ROOM
   MATCHMADE
+  RANKED
 }
 
 enum RacePersistenceStatus {
@@ -453,4 +458,48 @@ model PracticeGoalLog {
   @@unique([userId, goalId, date])
   @@index([userId])
   @@index([date])
+}
+
+// ══════════════════════════════════════════════════════════════════════
+// Phase 8 — Performance Lab, Analytics, Ratings & Leaderboards
+// ══════════════════════════════════════════════════════════════════════
+
+model CompetitiveProfile {
+  id                          String   @id @default(uuid())
+  userId                      String   @unique
+  user                        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating                      Float    @default(1000.0)
+  provisionalMatchesRemaining Int      @default(10)
+  rankedRacesCount            Int      @default(0)
+  rankedVictories             Int      @default(0)
+  rankedPodiums               Int      @default(0)
+  peakRating                  Float    @default(1000.0)
+  division                    String   @default("GOLD")
+  winStreak                   Int      @default(0)
+  bestWinStreak               Int      @default(0)
+  updatedAt                   DateTime @updatedAt
+  createdAt                   DateTime @default(now())
+
+  @@index([userId])
+  @@index([rating])
+  @@index([division])
+}
+
+model CompetitiveRatingHistory {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  raceId           String
+  preRating        Float
+  postRating       Float
+  ratingDelta      Float
+  placementRank    Int
+  opponentsCount   Int
+  performanceScore Float    @default(0.0)
+  createdAt        DateTime @default(now())
+
+  @@unique([userId, raceId])
+  @@index([userId])
+  @@index([raceId])
+  @@index([createdAt])
 }

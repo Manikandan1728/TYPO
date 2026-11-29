@@ -13,7 +13,8 @@ export function Header() {
     { label: 'Typing Arena', path: '/arena' },
     { label: 'Multiplayer', path: '/multiplayer' },
     { label: 'Garage', path: '/garage' },
-    ...(isAuthenticated ? [{ label: 'Dashboard', path: '/dashboard' }] : []),
+    { label: 'Leaderboards', path: '/leaderboards' },
+    ...(isAuthenticated ? [{ label: 'Performance Lab', path: '/analytics' }] : []),
   ]
 
   return (
@@ -72,6 +73,20 @@ export function Header() {
                     className="block rounded-lg px-3 py-2 text-xs font-medium text-white hover:bg-surfaceElevated"
                   >
                     Dashboard
+                  </Link>
+                  <Link
+                    to="/analytics"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-xs font-medium text-lime hover:bg-surfaceElevated"
+                  >
+                    Performance Lab
+                  </Link>
+                  <Link
+                    to="/leaderboards"
+                    onClick={() => setUserDropdownOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-xs font-medium text-white hover:bg-surfaceElevated"
+                  >
+                    Leaderboards
                   </Link>
                   <Link
                     to="/friends"

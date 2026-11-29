@@ -5,6 +5,9 @@ import { authApiClient } from '../features/auth/services/authApiClient'
 import { GuestMigrationModal } from '../features/auth/components/GuestMigrationModal'
 import { RaceHistoryList } from '../features/multiplayer/components/RaceHistoryList'
 import { useGarageStore } from '../features/garage/store/useGarageStore'
+import { analyticsApi } from '../features/analytics/services/analyticsApi'
+import type { CompetitiveProfile } from '../features/analytics/types/analytics'
+import { DIVISION_THRESHOLDS } from '../features/analytics/types/analytics'
 
 export function DashboardPage() {
   const { user, profile } = useAuth()
@@ -13,6 +16,7 @@ export function DashboardPage() {
   const [personalRecords, setPersonalRecords] = useState<any[]>([])
   const [friendsCount, setFriendsCount] = useState(0)
   const [pendingRequestsCount, setPendingRequestsCount] = useState(0)
+  const [compProfile, setCompProfile] = useState<CompetitiveProfile | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   const {
@@ -27,12 +31,13 @@ export function DashboardPage() {
   useEffect(() => {
     const loadDashboardData = async () => {
       try {
-        const [writingRes, typingRes, recordsRes, friendsRes, incomingRes] = await Promise.all([
+        const [writingRes, typingRes, recordsRes, friendsRes, incomingRes, compRes] = await Promise.all([
           authApiClient.getWritingSessions(5, 0).catch(() => ({ sessions: [], total: 0 })),
           authApiClient.getTypingSessions(5, 0).catch(() => ({ sessions: [], total: 0 })),
           authApiClient.getPersonalRecords().catch(() => ({ records: [] })),
           authApiClient.getFriends().catch(() => ({ friends: [] })),
           authApiClient.getIncomingFriendRequests().catch(() => ({ requests: [] })),
+          analyticsApi.getCompetitiveProfile().catch(() => null),
         ])
 
         setWritingSessions(writingRes.sessions)
@@ -40,6 +45,9 @@ export function DashboardPage() {
         setPersonalRecords(recordsRes.records)
         setFriendsCount(friendsRes.friends.length)
         setPendingRequestsCount(incomingRes.requests.length)
+        if (compRes?.profile) {
+          setCompProfile(compRes.profile)
+        }
       } catch (err) {
         console.error('Failed to load dashboard data:', err)
       } finally {
@@ -70,18 +78,24 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
-            to="/garage"
-            className="rounded-xl border border-lime/30 bg-lime/10 px-4 py-2 font-display text-xs font-semibold uppercase text-lime hover:bg-lime/20 transition-colors"
+            to="/analytics"
+            className="rounded-xl border border-lime/40 bg-lime/10 px-3.5 py-2 font-display text-xs font-semibold uppercase text-lime hover:bg-lime/20 transition-colors"
           >
-            Garage 🏎️
+            Performance Lab 📊
           </Link>
           <Link
-            to="/writing"
-            className="rounded-xl border border-subtle bg-surface px-4 py-2 font-display text-xs font-semibold uppercase text-muted hover:text-white transition-colors"
+            to="/leaderboards"
+            className="rounded-xl border border-subtle bg-surface px-3.5 py-2 font-display text-xs font-semibold uppercase text-muted hover:text-white transition-colors"
           >
-            Studio
+            Leaderboards 🏆
+          </Link>
+          <Link
+            to="/garage"
+            className="rounded-xl border border-subtle bg-surface px-3.5 py-2 font-display text-xs font-semibold uppercase text-muted hover:text-white transition-colors"
+          >
+            Garage 🏎️
           </Link>
           <Link
             to="/arena"
@@ -148,6 +162,27 @@ export function DashboardPage() {
             <span className="font-mono text-3xl font-bold text-white">{friendsCount}</span>
             <Link to="/friends" className="text-xs text-lime hover:underline">
               Manage &rarr;
+            </Link>
+          </div>
+        </div>
+
+        {/* Phase 8: Competitive Division Card */}
+        <div className="rounded-2xl border border-subtle bg-surface p-5">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs uppercase text-muted">Division</span>
+            <span className={`font-mono text-xs font-bold uppercase ${DIVISION_THRESHOLDS[compProfile?.division || 'GOLD']?.color || 'text-yellow-400'}`}>
+              {compProfile?.division || 'GOLD'}
+            </span>
+          </div>
+          <div className="mt-2 flex items-baseline justify-between">
+            <div className="flex items-baseline gap-2">
+              <span className="font-mono text-3xl font-bold text-white">
+                {Math.round(compProfile?.rating || 1000)}
+              </span>
+              <span className="font-mono text-xs text-muted">Elo</span>
+            </div>
+            <Link to="/analytics" className="text-xs text-lime hover:underline">
+              Lab &rarr;
             </Link>
           </div>
         </div>

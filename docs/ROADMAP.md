@@ -197,12 +197,18 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - 8 Playwright browser screenshots (103–110)
 - Consolidated Phase 7 report in `docs/PHASE_7_COMPLETION_REPORT.md`
 
-## Phase 8 — Performance Lab, Analytics and Leaderboards 🔜
+## Phase 8 — Performance Lab, Analytics and Leaderboards ✅
 
-- Competitive Elo rating engine with seasonal resets and placement matches
-- Global, regional, and friends leaderboards
-- In-depth typing telemetry analytics, typing weakness diagnostic lab
-- Advanced anti-cheat heuristics and machine-learning anomaly detection
+- **Performance Lab (`/analytics`)**: Unified analytics across writing intelligence, typing precision, QWERTY error distributions, and competitive matchmaking.
+- **Authoritative Competitive Elo Rating Engine**: Multi-car pairwise Elo algorithm with zero-sum mathematical conservation, provisional ($K=40$, 10 races) and settled ($K=24$) rating trajectories.
+- **Ranked Divisions**: 7 competitive divisions (Bronze, Silver, Gold, Platinum, Diamond, Master, Apex) with color-coded badges and rating boundary mappings.
+- **Interactive Keyboard Heatmap**: QWERTY layout with color-coded error gradients based on `CharacterStatistic` attempts and errors, plus key inspection detail card.
+- **Evidence-Based Practice Recommendations**: Actionable drill recommendations linking directly to game modes based on accuracy, error keys, consistency, and rank.
+- **Session Replay & Cadence Timeline**: Visualizer showing keystroke intervals, steady flow, pauses, and error events.
+- **Competitive Leaderboards (`/leaderboards`)**: Server-paginated rankings for Global Elo, Top Speed (verified Net WPM), Victories, and Friends.
+- **Database & Integrity**: Prisma schema models `CompetitiveProfile` and `CompetitiveRatingHistory` on Neon PostgreSQL with idempotent race processing (`@@unique([userId, raceId])`).
+- **Quality Gates**: 304 passing automated tests (195 frontend + 109 backend), 0 TypeScript errors, 0 Oxlint warnings, 10 Playwright browser verification screenshots (111–120).
+- Consolidated Phase 8 report in `docs/PHASE_8_COMPLETION_REPORT.md`
 
 ## Phase 9 — Production Readiness 🔜
 

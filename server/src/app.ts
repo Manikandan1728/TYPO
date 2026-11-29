@@ -19,6 +19,8 @@ import { migrationRouter } from './modules/persistence/routes/migrationRoutes.js
 import { socialRouter } from './modules/social/routes/socialRoutes.js'
 import { multiplayerRouter } from './modules/multiplayer/routes/multiplayerRoutes.js'
 import { garageRouter } from './modules/garage/garageRoutes.js'
+import { analyticsRouter } from './modules/analytics/analyticsRoutes.js'
+import { competitiveRouter } from './modules/competitive/competitiveRoutes.js'
 
 export const app = express()
 
@@ -247,6 +249,8 @@ app.use('/api/v1/migration', requireDatabase, privateCacheIsolation, migrationRo
 app.use('/api/v1/social', requireDatabase, privateCacheIsolation, socialRouter)
 app.use('/api/v1/multiplayer', requireDatabase, privateCacheIsolation, multiplayerRouter)
 app.use('/api/v1/garage', requireDatabase, privateCacheIsolation, garageRouter)
+app.use('/api/v1/analytics', requireDatabase, privateCacheIsolation, analyticsRouter)
+app.use('/api/v1/competitive', requireDatabase, competitiveRouter)
 
 // Backward-compatible auth routes
 app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
