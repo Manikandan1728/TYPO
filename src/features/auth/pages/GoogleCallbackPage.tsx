@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { authApiClient } from '../services/authApiClient'
@@ -15,8 +15,6 @@ export function GoogleCallbackPage() {
   const oauthError = searchParams.get('error')
   const state = searchParams.get('state')
 
-  // Read mode from storage once at mount time for navigation and error handling
-  const oauthModeRef = useRef<string>(sessionStorage.getItem('typo_oauth_mode') || 'login')
 
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>(() => {
     if (oauthError || !code) return 'error'
@@ -31,16 +29,19 @@ export function GoogleCallbackPage() {
 
   const [errorTitle, setErrorTitle] = useState<string>('Authentication Failed')
   const [requiresLink, setRequiresLink] = useState(false)
+  const [oauthMode] = useState<'signin' | 'link'>(() => {
+    return (sessionStorage.getItem('typo_oauth_mode') as 'signin' | 'link') || 'signin'
+  })
   const isProcessedRef = useRef(false)
   const hasNavigatedRef = useRef(false)
   const isTimedOutRef = useRef(false)
 
   // Navigation helper that guards against duplicate navigations
-  const safeNavigate = (destination: string) => {
+  const safeNavigate = useCallback((destination: string) => {
     if (hasNavigatedRef.current) return
     hasNavigatedRef.current = true
     navigate(destination, { replace: true })
-  }
+  }, [navigate])
 
   // Safety Timeout: Bounded at 10 seconds to prevent infinite spinners
   useEffect(() => {
@@ -70,7 +71,7 @@ export function GoogleCallbackPage() {
     }
 
     const doExchange = async (): Promise<{ success: boolean; mode: string }> => {
-      const mode = oauthModeRef.current
+      const mode = oauthMode
       sessionStorage.removeItem('typo_oauth_mode')
 
       if (mode === 'link') {
@@ -130,7 +131,7 @@ export function GoogleCallbackPage() {
           setErrorTitle('Security Check Failed')
           setErrorMessage('OAuth state verification failed. Please try signing in again from TYPO.')
         } else {
-          setErrorTitle(oauthModeRef.current === 'link' ? 'Account Linking Failed' : 'Authentication Failed')
+          setErrorTitle(oauthMode === 'link' ? 'Account Linking Failed' : 'Authentication Failed')
           setErrorMessage(rawMessage)
         }
       } finally {
@@ -139,7 +140,7 @@ export function GoogleCallbackPage() {
     }
 
     processAuth()
-  }, [code, oauthError, state, handleGoogleAuth])
+  }, [code, oauthError, state, handleGoogleAuth, oauthMode, safeNavigate])
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
@@ -203,7 +204,7 @@ export function GoogleCallbackPage() {
                 >
                   Log In With Password to Link
                 </Link>
-              ) : oauthModeRef.current === 'link' ? (
+              ) : oauthMode === 'link' ? (
                 <Link
                   to="/settings"
                   className="w-full rounded-xl bg-surfaceElevated border border-subtle py-3 font-display text-xs font-bold uppercase tracking-wider text-white hover:border-lime/50"

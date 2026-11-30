@@ -11,6 +11,7 @@ const mockRoom: RoomSnapshot = {
   code: 'WP9X7K',
   name: 'Apex Grand Prix',
   hostId: 'user-host',
+  type: 'private',
   state: 'waiting',
   version: 1,
   settings: {
@@ -76,7 +77,7 @@ describe('Multiplayer Lobby Components Suite', () => {
     expect(screen.getByTestId('player-slot-empty-4')).toBeInTheDocument()
   })
 
-  it('2. allows host to kick guest member and leave room', async () => {
+  it('2. allows host to kick guest member and prompts confirmation modal before leaving room', async () => {
     const handleKick = vi.fn().mockResolvedValue(undefined)
     const handleLeave = vi.fn().mockResolvedValue(undefined)
 
@@ -101,6 +102,36 @@ describe('Multiplayer Lobby Components Suite', () => {
 
     const leaveBtn = screen.getByTestId('leave-room-btn')
     fireEvent.click(leaveBtn)
+    // Host should see confirmation modal explaining room closure
+    expect(screen.getByTestId('host-close-room-modal')).toBeInTheDocument()
+    expect(handleLeave).not.toHaveBeenCalled()
+
+    // Confirm close
+    const confirmBtn = screen.getByTestId('confirm-close-room-btn')
+    fireEvent.click(confirmBtn)
+    expect(handleLeave).toHaveBeenCalled()
+  })
+
+  it('2b. allows non-host member to leave room directly without close modal', async () => {
+    const handleLeave = vi.fn().mockResolvedValue(undefined)
+
+    render(
+      <MemoryRouter>
+        <MultiplayerLobby
+          room={mockRoom}
+          currentUserId="user-guest"
+          onToggleReady={vi.fn()}
+          onSelectVehicle={vi.fn()}
+          onUpdateSettings={vi.fn()}
+          onKickMember={vi.fn()}
+          onLeaveRoom={handleLeave}
+        />
+      </MemoryRouter>,
+    )
+
+    const leaveBtn = screen.getByTestId('leave-room-btn')
+    fireEvent.click(leaveBtn)
+    expect(screen.queryByTestId('host-close-room-modal')).not.toBeInTheDocument()
     expect(handleLeave).toHaveBeenCalled()
   })
 

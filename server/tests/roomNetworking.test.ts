@@ -153,17 +153,31 @@ describe('Socket.IO Multi-Client Room Networking Integration Suite', () => {
     expect(finalReadySnap.state).toBe('ready')
     expect(finalReadySnap.members.every((m) => m.isReady)).toBe(true)
 
-    // Host A leaves -> Host migrates to B
-    const hostMigratedPromise = new Promise<RoomSnapshot>((res) => {
-      socketB.on('room:snapshot', (snap: RoomSnapshot) => {
-        if (snap.hostId === userB.id) res(snap)
-      })
+    // Host A leaves private room -> entire room closes for all participants
+    const hostClosurePromise = new Promise<{ reason: string; message: string }>((res) => {
+      socketA.on('room:closed', (payload: any) => res(payload))
+    })
+    const guestBClosurePromise = new Promise<{ reason: string; message: string }>((res) => {
+      socketB.on('room:closed', (payload: any) => res(payload))
+    })
+    const guestCClosurePromise = new Promise<{ reason: string; message: string }>((res) => {
+      socketC.on('room:closed', (payload: any) => res(payload))
     })
 
     socketA.emit('room:leave', {})
-    const migratedSnap = await hostMigratedPromise
-    expect(migratedSnap.hostId).toBe(userB.id)
-    expect(migratedSnap.members.length).toBe(2)
+
+    const [hostClosed, guestBClosed, guestCClosed] = await Promise.all([
+      hostClosurePromise,
+      guestBClosurePromise,
+      guestCClosurePromise,
+    ])
+
+    expect(hostClosed.reason).toBe('HOST_CLOSED')
+    expect(hostClosed.message).toBe('Your room has been closed.')
+    expect(guestBClosed.reason).toBe('HOST_CLOSED')
+    expect(guestBClosed.message).toContain('host has closed the room')
+    expect(guestCClosed.reason).toBe('HOST_CLOSED')
+    expect(guestCClosed.message).toContain('host has closed the room')
 
     socketA.close()
     socketB.close()

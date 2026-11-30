@@ -9,6 +9,7 @@ import {
   type RoomLifecycleState,
   type RoomMemberPublic,
   type RoomSnapshot,
+  type RoomType,
   type RoomUpdateSettingsInput,
   type VehicleAvatarId,
 } from './room.types.js'
@@ -23,6 +24,7 @@ export interface InternalRoom {
   code: string
   name: string
   hostId: string
+  type: RoomType
   state: RoomLifecycleState
   version: number
   settings: RaceSettings
@@ -96,6 +98,7 @@ export class RoomManager {
       code,
       name: input.name || `${user.displayName}'s Room`,
       hostId: user.id,
+      type: 'private',
       state: 'waiting',
       version: 1,
       settings,
@@ -168,6 +171,7 @@ export class RoomManager {
       code,
       name: `Grand Prix Match #${code}`,
       hostId: host.id,
+      type: 'matchmade',
       state: 'waiting',
       version: 1,
       settings: { ...settings, maxPlayers: Math.max(participants.length, settings.maxPlayers) },
@@ -431,9 +435,11 @@ export class RoomManager {
   }
 
   /**
-   * Handles explicit member departure or host migration.
+   * Handles explicit member departure or host departure.
+   * In private rooms, host departure atomically closes the entire room for all participants.
+   * In matchmade rooms, host departure migrates host authority to the earliest joined member.
    */
-  leaveRoom(userId: string): RoomManagerResult<{ snapshot: RoomSnapshot | null; closed: boolean }> {
+  leaveRoom(userId: string): RoomManagerResult<{ snapshot: RoomSnapshot | null; closed: boolean; reason?: string }> {
     const roomId = this.userToRoomId.get(userId)
     if (!roomId) {
       return { success: false, error: { code: 'NOT_IN_ROOM', message: 'User not in any room.' } }
@@ -441,7 +447,24 @@ export class RoomManager {
     const room = this.roomsById.get(roomId)
     if (!room) {
       this.userToRoomId.delete(userId)
-      return { success: true, data: { snapshot: null, closed: true } }
+      return { success: true, data: { snapshot: null, closed: true, reason: 'ROOM_NOT_FOUND' } }
+    }
+
+    const isHost = room.hostId === userId
+
+    // If host leaves a private room before the race, close the entire room!
+    if (isHost && room.type === 'private') {
+      if (room.reconnectTimers.has(userId)) {
+        clearTimeout(room.reconnectTimers.get(userId)!)
+        room.reconnectTimers.delete(userId)
+      }
+      room.members.delete(userId)
+      this.userToRoomId.delete(userId)
+      this.closeRoom(room.id)
+      return {
+        success: true,
+        data: { snapshot: null, closed: true, reason: 'HOST_CLOSED' },
+      }
     }
 
     // Clean up timers
@@ -456,11 +479,11 @@ export class RoomManager {
     // If no members remain, close room immediately
     if (room.members.size === 0) {
       this.closeRoom(room.id)
-      return { success: true, data: { snapshot: null, closed: true } }
+      return { success: true, data: { snapshot: null, closed: true, reason: 'EMPTY_ROOM' } }
     }
 
-    // If host left, migrate to earliest connected member
-    if (room.hostId === userId) {
+    // If host left in a matchmade room, migrate to earliest connected member
+    if (isHost) {
       this.migrateHost(room)
     }
 
@@ -502,10 +525,11 @@ export class RoomManager {
         const mem = r.members.get(userId)
         if (mem && !mem.isConnected) {
           // Grace period expired, permanently evict
-          this.leaveRoom(userId)
+          const leaveResult = this.leaveRoom(userId)
+          const isClosed = leaveResult.success ? leaveResult.data.closed : true
           const updated = this.roomsById.get(roomId)
           if (onGracePeriodExpired) {
-            onGracePeriodExpired(roomId, updated ? this.toSnapshot(updated) : null)
+            onGracePeriodExpired(roomId, updated && !isClosed ? this.toSnapshot(updated) : null)
           }
         }
       }
@@ -651,6 +675,7 @@ export class RoomManager {
       code: room.code,
       name: room.name,
       hostId: room.hostId,
+      type: room.type,
       state: room.state,
       version: room.version,
       settings: { ...room.settings },

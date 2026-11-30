@@ -207,17 +207,24 @@ export function MultiplayerEntryPage() {
               </div>
             </div>
 
-            {/* Error Banners */}
+            {/* Error / Notice Banners */}
             {(roomError || raceError) && (
               <div
                 data-testid="room-error-banner"
-                className="p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-xs font-mono flex items-center justify-between"
+                className={`p-4 rounded-xl border text-xs font-mono flex items-center justify-between ${
+                  (roomError || '').includes('closed')
+                    ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                    : 'border-red-500/30 bg-red-500/10 text-red-300'
+                }`}
               >
-                <span>{roomError || raceError}</span>
+                <div className="flex items-center gap-2">
+                  <span>{(roomError || '').includes('closed') ? 'ℹ️' : '⚠️'}</span>
+                  <span>{roomError || raceError}</span>
+                </div>
                 <button
                   type="button"
                   onClick={clearError}
-                  className="text-red-300 hover:text-white font-bold ml-4"
+                  className="hover:text-white font-bold ml-4"
                 >
                   ✕
                 </button>

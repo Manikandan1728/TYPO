@@ -1,6 +1,8 @@
 export const ROOM_LIFECYCLE_STATES = ['waiting', 'ready', 'closed'] as const
 export type RoomLifecycleState = (typeof ROOM_LIFECYCLE_STATES)[number]
 
+export type RoomType = 'private' | 'matchmade'
+
 export const PASSAGE_CATEGORIES = [
   'technology',
   'literature',
@@ -55,6 +57,7 @@ export interface RoomSnapshot {
   code: string
   name: string
   hostId: string
+  type: RoomType
   state: RoomLifecycleState
   version: number
   settings: RaceSettings

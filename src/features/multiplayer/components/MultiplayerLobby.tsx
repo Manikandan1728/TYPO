@@ -30,6 +30,7 @@ export function MultiplayerLobby({
 }: MultiplayerLobbyProps) {
   const [copiedCode, setCopiedCode] = useState(false)
   const [copiedLink, setCopiedLink] = useState(false)
+  const [showCloseModal, setShowCloseModal] = useState(false)
 
   const currentMember = room.members.find((m) => m.id === currentUserId)
   const isHost = room.hostId === currentUserId
@@ -109,13 +110,84 @@ export function MultiplayerLobby({
             type="button"
             data-testid="leave-room-btn"
             disabled={disabled}
-            onClick={onLeaveRoom}
+            onClick={() => {
+              if (isHost) {
+                setShowCloseModal(true)
+              } else {
+                void onLeaveRoom()
+              }
+            }}
             className="px-3.5 py-2 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 text-xs font-mono transition-colors disabled:opacity-50"
           >
             Leave Paddock
           </button>
         </div>
       </div>
+
+      {/* Host Room Closure Confirmation Modal */}
+      {showCloseModal && (
+        <div
+          data-testid="host-close-room-modal-backdrop"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+        >
+          <div
+            data-testid="host-close-room-modal"
+            className="w-full max-w-md rounded-2xl bg-surface border border-subtle p-6 shadow-2xl relative"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-subtle">
+              <div>
+                <span className="text-[10px] font-mono uppercase tracking-widest text-red-400 font-bold">
+                  Host Authority Notice
+                </span>
+                <h3 className="text-xl font-display font-extrabold text-white mt-0.5">
+                  Close Private Room?
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCloseModal(false)}
+                className="text-muted hover:text-white transition-colors"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="py-4 space-y-3">
+              <p className="text-xs text-muted leading-relaxed">
+                Leaving the paddock as host will immediately and permanently <span className="text-red-400 font-semibold">close this room for everyone</span>. All participants currently in the paddock will be returned to the multiplayer lobby.
+              </p>
+              <div className="p-3 rounded-xl bg-midnight border border-subtle text-[11px] font-mono text-muted flex items-center gap-2">
+                <span className="text-amber-400">⚠️</span>
+                <span>Room code <span className="text-lime font-bold">{room.code}</span> will be invalidated immediately.</span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-subtle">
+              <button
+                type="button"
+                data-testid="cancel-close-room-btn"
+                onClick={() => setShowCloseModal(false)}
+                className="px-4 py-2 rounded-xl text-xs font-mono text-muted hover:text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                data-testid="confirm-close-room-btn"
+                disabled={disabled}
+                onClick={async () => {
+                  setShowCloseModal(false)
+                  await onLeaveRoom()
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-red-500 hover:bg-red-600 text-white transition-colors disabled:opacity-50"
+              >
+                Close Room for Everyone
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Starting Grid */}
       <PlayerGrid

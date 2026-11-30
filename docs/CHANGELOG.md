@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.14.2] — 2026-11-30
+
+### Fixed — Phase 9.6: Multiplayer Room Lifecycle, Synchronization and Functional Integrity
+
+- **Authoritative Private Room Lifecycle Policy (`roomManager.ts`):**
+  - Enforced product owner room lifecycle requirement: when the host intentionally leaves a private room before race start, the entire room is atomically closed for all participants.
+  - Invalidate room code immediately, clearing room from `roomsById` and `roomsByCode` maps, and freeing all participants from the lobby.
+  - Differentiated room types: added `type: 'private' | 'matchmade'` to `InternalRoom` and `RoomSnapshot`. Matchmade rooms preserve host migration to maintain queue momentum, whereas private rooms require creator host authority.
+- **Host Departure Confirmation Dialog (`MultiplayerLobby.tsx`):**
+  - Added a dedicated confirmation modal when the host clicks *Leave Paddock*.
+  - Displays host authority warning: *"Leaving the paddock as host will immediately and permanently close this room for everyone. Room code will be invalidated immediately."*
+  - Requires explicit confirmation via *"Close Room for Everyone"* (danger action) or *"Cancel"*.
+- **Synchronized Closure Broadcast & Event Alignment (`socketServer.ts`, `socketClient.ts`):**
+  - Aligned Socket.IO event payloads for `room:closed` to deliver `{ reason: 'HOST_CLOSED', message: string }`.
+  - Emitted informative notification toasts: Host: *"Your room has been closed."*; Participants: *"The host has closed the room. You have been returned to the multiplayer lobby."*
+  - Evicted all sockets from Socket.IO room channels atomically via `io.in(roomChannel).socketsLeave(roomChannel)`.
+  - Added positional callback tolerance in `socketServer.ts` and explicit payload in `socketClient.ts` to ensure leave room promises resolve immediately and never leave `isOperating` trapped in a loading state.
+- **Non-Host Departure Resilience:**
+  - Non-host member departures seamlessly remove only the leaving member while preserving room and host authority.
+  - Remaining racers receive an updated real-time snapshot with room version increment.
+- **Disconnect Grace Period Enforcement:**
+  - Preserved 30-second disconnect grace period: if host disconnects and fails to reconnect within 30s, the private room is automatically closed and remaining racers are returned to the lobby with an informative notice.
+- **Quality Gates & Verification:**
+  - Automated tests: 366 passing automated tests (220 frontend Vitest + 146 backend tests against live Neon PostgreSQL).
+  - Browser verification: Captured 11 high-definition Playwright browser verification screenshots in `docs/screenshots/phase9_6/`.
+  - Code hygiene: 0 TypeScript errors across frontend and backend, 0 Oxlint warnings on 243 files.
+
 ## [0.14.1] — 2026-11-30
 
 ### Added — Phase 9.5: Writing Arena Manual Typing Enforcement

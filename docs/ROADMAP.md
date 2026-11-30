@@ -243,6 +243,38 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - **Quality Gates**: 350 passing automated tests (206 frontend + 144 backend), 0 TypeScript errors, 0 Oxlint warnings, 5 Playwright browser screenshots (`01_random_characters_not_evaluable` to `05_performance_lab_analytics_exclusion`), and live Gemini verification across 8 synthetic essays (A–H) documented in `docs/LIVE_GEMINI_VERIFICATION_PHASE9_2.md`.
 - Consolidated Phase 9.2 report in `docs/PHASE_9_2_COMPLETION_REPORT.md`.
 
+## Phase 9.3 — Premium Garage, Realistic Vehicles & Racing Visual Upgrade ✅
+
+- **Garage Camera Rig**: Custom `GarageCameraController` with 5 bounds-aware smooth camera presets.
+- **Realistic GT Vehicle Models**: Procedural sports car geometries across 6 distinct aerodynamic vehicle specs.
+- **PBR Clearcoat Paint & Wheels**: `MeshPhysicalMaterial` clearcoat lacquer, obsidian glass, dynamic spoke styles ($5, 10, 7, 3$).
+- **Racing Integration**: Upgraded vehicle assets propagated to solo and multiplayer race visualizers.
+- **Quality Gates**: 355 passing automated tests (211 frontend + 144 backend), 12 Playwright screenshots (`docs/screenshots/phase9_3/`).
+
+## Phase 9.4 — Premium User Experience, Authenticated Leaderboards & Real Data Integrity ✅
+
+- **Authenticated Leaderboard Protection**: Strict route guards and `Cache-Control: private, no-store` on competitive rankings.
+- **Real Data Integrity**: Excluded unranked players (0 ranked races) from competitive leaderboards, zero mock data.
+- **Enhanced Landing Page**: Authentic feature showcase and refined typography without fake testimonials.
+- **Quality Gates**: 211 frontend Vitest tests + 17 Neon PostgreSQL integration tests, 10 Playwright screenshots (`docs/screenshots/phase9_4/`).
+
+## Phase 9.5 — Writing Arena Manual Typing Enforcement ✅
+
+- **Anti-Paste Restriction Engine**: Intercepted keyboard paste shortcuts, context-menu paste, and synthetic `beforeinput` paste events.
+- **Active Essay Integrity**: Blocked copy, cut, and drag-and-drop operations during active sprints to prevent external insertion.
+- **Pre-Session Notice & Real-Time Alerts**: Informative modal banner and throttled toast alerts for blocked paste operations.
+- **Quality Gates**: 219 passing frontend tests, 5 Playwright browser screenshots (`docs/screenshots/phase9_5/`).
+
+## Phase 9.6 — Multiplayer Room Lifecycle, Synchronization & Functional Integrity ✅
+
+- **Authoritative Private Room Lifecycle**: Enforced product owner policy where intentional host departure before race start atomically closes the entire room for all participants.
+- **Host Confirmation UX**: Modal prompt before room closure explaining that leaving invalidates the code and returns everyone to the lobby.
+- **Clear Synchronized Notices**: Informative notifications for host ("Your room has been closed.") and remaining participants ("The host has closed the room. You have been returned to the multiplayer lobby.").
+- **Non-Host Departure Resilience**: Seamless member eviction and updated starting grid snapshot without host migration or room disruption.
+- **Network Resilience & Disconnect Grace**: 30-second disconnect grace period preserved; host grace expiry closes private room; non-host grace expiry evicts disconnected member.
+- **Quality Gates**: 366 passing automated tests (220 frontend + 146 backend), 0 TypeScript errors, 0 Oxlint warnings, 11 multi-client Playwright browser verification screenshots (`docs/screenshots/phase9_6/`).
+- Consolidated Phase 9.6 report in `docs/PHASE_9_6_COMPLETION_REPORT.md`.
+
 ## Phase 10 — Deployment 🔜
 
 - Production deployment to cloud infrastructure

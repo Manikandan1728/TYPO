@@ -126,7 +126,7 @@ describe('RoomManager Domain Model & Concurrency Suite', () => {
     expect(res.data.members[0].vehicleId).toBe('cyber-sport')
   })
 
-  it('6. migrates host to earliest-joined connected member when host leaves', () => {
+  it('6. closes private room atomically when host departs', () => {
     const host = { id: 'usr_host', username: 'host_racer', displayName: 'Host Racer', avatar: 'apex-predator' }
     const p2 = { id: 'usr_p2', username: 'racer_two', displayName: 'Racer Two', avatar: 'cyber-sport' }
     const p3 = { id: 'usr_p3', username: 'racer_three', displayName: 'Racer Three', avatar: 'phantom-r' }
@@ -136,15 +136,58 @@ describe('RoomManager Domain Model & Concurrency Suite', () => {
     roomManager.joinRoom(p2, 'sock_p2', code, 'phantom-r')
     roomManager.joinRoom(p3, 'sock_p3', code, 'vortex-turbo')
 
-    // Host leaves
+    // Host leaves private room -> room must close
     const leaveRes = roomManager.leaveRoom('usr_host')
     expect(leaveRes.success).toBe(true)
     if (!leaveRes.success) return
+    expect(leaveRes.data.closed).toBe(true)
+    expect(leaveRes.data.reason).toBe('HOST_CLOSED')
+    expect(leaveRes.data.snapshot).toBeNull()
+
+    // All members must be freed from the room
+    expect(roomManager.getRoomForUser('usr_host')).toBeNull()
+    expect(roomManager.getRoomForUser('usr_p2')).toBeNull()
+    expect(roomManager.getRoomForUser('usr_p3')).toBeNull()
+  })
+
+  it('6b. removes only the non-host when a non-host leaves a private room', () => {
+    const host = { id: 'usr_host', username: 'host_racer', displayName: 'Host Racer', avatar: 'apex-predator' }
+    const p2 = { id: 'usr_p2', username: 'racer_two', displayName: 'Racer Two', avatar: 'cyber-sport' }
+    const p3 = { id: 'usr_p3', username: 'racer_three', displayName: 'Racer Three', avatar: 'phantom-r' }
+
+    const createRes = roomManager.createRoom(host, 'sock_host', { maxPlayers: 4, category: 'general', length: 'medium', difficulty: 'medium', vehicleId: 'apex-gt' })
+    const code = (createRes as any).data.code
+    roomManager.joinRoom(p2, 'sock_p2', code, 'phantom-r')
+    roomManager.joinRoom(p3, 'sock_p3', code, 'vortex-turbo')
+
+    // Non-host P2 leaves
+    const leaveRes = roomManager.leaveRoom('usr_p2')
+    expect(leaveRes.success).toBe(true)
+    if (!leaveRes.success) return
+    expect(leaveRes.data.closed).toBe(false)
     expect(leaveRes.data.snapshot).not.toBeNull()
-    const snapshot = leaveRes.data.snapshot!
-    expect(snapshot.hostId).toBe('usr_p2')
-    const newHostMember = snapshot.members.find((m) => m.id === 'usr_p2')
-    expect(newHostMember?.isHost).toBe(true)
+    expect(leaveRes.data.snapshot!.members.length).toBe(2)
+    expect(leaveRes.data.snapshot!.hostId).toBe('usr_host')
+    expect(roomManager.getRoomForUser('usr_p2')).toBeNull()
+    expect(roomManager.getRoomForUser('usr_host')).not.toBeNull()
+  })
+
+  it('6c. migrates host in matchmade room when matchmade host leaves', () => {
+    const p1 = { id: 'usr_m1', username: 'racer_1', displayName: 'Racer 1', avatar: 'apex', socketId: 's1' }
+    const p2 = { id: 'usr_m2', username: 'racer_2', displayName: 'Racer 2', avatar: 'apex', socketId: 's2' }
+    const mmRes = roomManager.createMatchmadeRoom([p1, p2], {
+      category: 'general',
+      length: 'medium',
+      difficulty: 'medium',
+      maxPlayers: 2,
+    })
+    expect(mmRes.success).toBe(true)
+
+    const leaveRes = roomManager.leaveRoom('usr_m1')
+    expect(leaveRes.success).toBe(true)
+    if (!leaveRes.success) return
+    expect(leaveRes.data.closed).toBe(false)
+    expect(leaveRes.data.snapshot!.hostId).toBe('usr_m2')
   })
 
   it('7. closes room automatically when the last member departs', () => {

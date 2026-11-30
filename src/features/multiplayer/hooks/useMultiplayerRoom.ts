@@ -9,13 +9,21 @@ export function useMultiplayerRoom() {
 
   useEffect(() => {
     const unsubSnapshot = socketClientService.subscribeRoomSnapshot((newSnapshot) => {
-      setSnapshot({ ...newSnapshot })
-      setRoomError(null)
+      setSnapshot(newSnapshot ? { ...newSnapshot } : null)
+      if (newSnapshot) {
+        setRoomError(null)
+      }
     })
 
-    const unsubClosed = socketClientService.subscribeRoomClosed((reason) => {
+    const unsubClosed = socketClientService.subscribeRoomClosed((reason, message) => {
       setSnapshot(null)
-      setRoomError(`Room closed: ${reason}`)
+      if (message) {
+        setRoomError(message)
+      } else if (reason === 'HOST_CLOSED') {
+        setRoomError('The host has closed the room. You have been returned to the multiplayer lobby.')
+      } else {
+        setRoomError(`Room closed: ${reason}`)
+      }
     })
 
     const unsubRemoved = socketClientService.subscribeRoomRemoved((reason) => {

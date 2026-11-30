@@ -200,3 +200,6 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | Design tokens in TS | Type-safe, importable in runtime code |
 | `createBrowserRouter` | Data-API router for future loaders/actions |
 | Named exports | Consistent, refactor-friendly, tree-shakeable |
+| Authoritative Private Room Closure | When host departs a private room before race start, the room closes atomically for all members and invalidates room code to prevent orphan lobbies |
+| Differentiated Matchmade Migration | Matchmade rooms preserve host migration to maintain queue momentum, whereas private rooms require creator host authority |
+| Positional Socket.IO Ack Tolerance | Backend accepts both single-parameter and two-parameter leave room invocations to ensure client promises never hang |

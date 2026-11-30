@@ -31,8 +31,8 @@ export type ConnectionListener = (state: ConnectionLifecycleState) => void
 export type LatencyListener = (sample: LatencySample, smoothedRtt: number) => void
 export type ErrorListener = (error: SocketErrorPayload) => void
 export type RevocationListener = (payload: ConnectionRevokedPayload) => void
-export type RoomSnapshotListener = (snapshot: RoomSnapshot) => void
-export type RoomClosedListener = (reason: string) => void
+export type RoomSnapshotListener = (snapshot: RoomSnapshot | null) => void
+export type RoomClosedListener = (reason: string, message?: string) => void
 export type RoomRemovedListener = (reason: string) => void
 export type RaceCountdownListener = (data: { snapshot: RaceSnapshot; passage: AuthoritativePassage }) => void
 export type RaceSnapshotListener = (snapshot: RaceSnapshot) => void
@@ -236,15 +236,23 @@ class SocketClientService {
       }
     })
 
-    this.socket.on('room:closed', ({ reason }: { reason: string }) => {
+    this.socket.on('room:closed', (payload?: { reason?: string; message?: string }) => {
       this.activeRoomSnapshot = null
+      for (const listener of this.roomSnapshotListeners) {
+        listener(null)
+      }
+      const reason = payload?.reason || 'HOST_CLOSED'
+      const message = payload?.message
       for (const listener of this.roomClosedListeners) {
-        listener(reason)
+        listener(reason, message)
       }
     })
 
     this.socket.on('room:removed', ({ reason }: { reason: string }) => {
       this.activeRoomSnapshot = null
+      for (const listener of this.roomSnapshotListeners) {
+        listener(null)
+      }
       for (const listener of this.roomRemovedListeners) {
         listener(reason)
       }
@@ -540,13 +548,20 @@ class SocketClientService {
   async leaveRoom(): Promise<void> {
     if (!this.socket || this.state !== 'connected') {
       this.activeRoomSnapshot = null
+      for (const listener of this.roomSnapshotListeners) {
+        listener(null)
+      }
       return
     }
     return new Promise((resolve, reject) => {
       this.socket!.emit(
         'room:leave',
+        {},
         (response: { success: true } | { success: false; error: RoomErrorPayload }) => {
           this.activeRoomSnapshot = null
+          for (const listener of this.roomSnapshotListeners) {
+            listener(null)
+          }
           if (!response.success) {
             reject(new Error(response.error.message))
           } else {

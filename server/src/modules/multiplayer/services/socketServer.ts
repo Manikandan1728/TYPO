@@ -596,7 +596,8 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     })
 
     // room:leave
-    socket.on('room:leave', (_rawPayload: unknown, ack?: (res: { success: boolean }) => void) => {
+    socket.on('room:leave', (payloadOrAck?: unknown, maybeAck?: (res: { success: boolean }) => void) => {
+      const ack = typeof payloadOrAck === 'function' ? (payloadOrAck as (res: { success: boolean }) => void) : maybeAck
       connectionManager.touch(socket.id)
       const currentRoom = roomManager.getRoomForUser(user.id)
       if (!currentRoom) {
@@ -604,17 +605,36 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         return
       }
 
-      socket.leave(`room:${currentRoom.id}`)
+      const wasHost = currentRoom.hostId === user.id
       const result = roomManager.leaveRoom(user.id)
-      if (result.success && result.data.snapshot) {
-        broadcastRoomSnapshot(result.data.snapshot)
-      } else if (result.success && result.data.closed) {
+
+      if (result.success && result.data.closed) {
         const race = raceManager.getRaceByRoomId(currentRoom.id)
         if (race) {
           const cancelledSnap = raceManager.cancelRace(race.id, 'HOST_LEFT_ROOM')
           if (cancelledSnap) broadcastRaceSnapshot(cancelledSnap)
         }
-        io.to(`room:${currentRoom.id}`).emit('room:closed', { message: 'Room was closed.' })
+
+        // Send confirmation to departing host
+        socket.emit('room:closed', {
+          reason: result.data.reason || 'HOST_CLOSED',
+          message: 'Your room has been closed.',
+        })
+
+        // Broadcast closure to all other room members
+        socket.to(`room:${currentRoom.id}`).emit('room:closed', {
+          reason: result.data.reason || 'HOST_CLOSED',
+          message: wasHost
+            ? 'The host has closed the room. You have been returned to the multiplayer lobby.'
+            : 'The room has been closed.',
+        })
+
+        // Evict all sockets from this room's channel
+        io.in(`room:${currentRoom.id}`).socketsLeave(`room:${currentRoom.id}`)
+        socket.leave(`room:${currentRoom.id}`)
+      } else if (result.success && result.data.snapshot) {
+        socket.leave(`room:${currentRoom.id}`)
+        broadcastRoomSnapshot(result.data.snapshot)
       }
 
       if (typeof ack === 'function') ack({ success: true })
@@ -839,7 +859,11 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         if (expiredSnapshot) {
           io.to(`room:${roomId}`).emit('room:snapshot', expiredSnapshot)
         } else {
-          io.to(`room:${roomId}`).emit('room:closed', { message: 'Room closed after host disconnect.' })
+          io.to(`room:${roomId}`).emit('room:closed', {
+            reason: 'HOST_CLOSED',
+            message: 'The host disconnected and the room has been closed. You have been returned to the multiplayer lobby.',
+          })
+          io.in(`room:${roomId}`).socketsLeave(`room:${roomId}`)
         }
       })
 
