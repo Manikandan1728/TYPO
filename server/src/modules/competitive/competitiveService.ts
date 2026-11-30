@@ -177,7 +177,7 @@ export async function updateRatingsForRace(raceId: string, participants: RaceFin
     }
 
     return historyEntries;
-  });
+  }, { maxWait: 10000, timeout: 20000 });
 }
 
 /**

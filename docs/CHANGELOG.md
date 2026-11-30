@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.15.0] — 2026-11-30
+
+### Added — Phase 9.7: Final Product Audit, Premium Experience, Functional Perfection and Repository Cleanup
+
+- **End-to-End Product Audit & Visual Polish:**
+  - Audited and polished all 10 core pages and features across User Journeys A–K: Landing Page, Writing Studio, AI Arena, Typing Arena, 3D WebGL motorsport visualizer, 3D Garage showroom, Multiplayer Paddock, Authenticated Leaderboards, Performance Lab analytics, User Settings, and Authentication.
+  - Eliminated developer-facing badges, technical strings, and internal phase labels (e.g. replaced `Motorsport Showroom · Phase 7` with `Motorsport Showroom`, removed internal protocol strings `Protocol v1.0.0` and `Authoritative Synced` from multiplayer view, updated feature cards on Home page).
+  - Enhanced Landing Page with radial hero backdrop, architectural 3-step feature pipeline ("How TYPO Works"), and responsive feature grid.
+  - Enhanced global Footer with 5-column navigation architecture, brand positioning, and security disclosures.
+- **AI Evaluation & Topic Generation Hardening:**
+  - Hardened `topicService.ts` with comprehensive try/catch recovery falling back gracefully to curated topic catalog across all 11 disciplines upon upstream network or quota interruptions.
+  - Validated strict 0–100 rubric anchors, zero fabricated 70% default scores, 2ms evaluability pre-checks, and exam band isolation strictly to standardized tests (`ielts`, `toefl`, `gre`).
+- **Repository Cleanup & Documentation Consolidation:**
+  - Removed historical per-phase completion reports from the working tree (`PHASE_6` through `PHASE_9_6`), preserving full change history in Git commits.
+  - Removed obsolete benchmark JSON files and historical screenshot directories (`phase7` through `phase9_6`, `rebrand`).
+  - Captured complete set of 13 high-resolution production release screenshots in `docs/screenshots/final/`.
+  - Maintained focused, production-grade documentation architecture (`README.md`, `AGENTS.md`, `SECURITY.md`, `CHANGELOG.md`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `docs/OPERATIONS.md`, etc.).
+- **Quality Gates & Release Readiness:**
+  - 366 passing automated tests (220 frontend Vitest + 146 backend against live Neon PostgreSQL).
+  - 0 TypeScript errors across frontend and backend.
+  - 0 Oxlint warnings across all files.
+  - Clean production builds for client and server.
+
 ## [0.14.2] — 2026-11-30
 
 ### Fixed — Phase 9.6: Multiplayer Room Lifecycle, Synchronization and Functional Integrity

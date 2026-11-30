@@ -85,7 +85,7 @@ export function GaragePage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#2A2A2E]">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-[#C6F432]">
-            Motorsport Showroom · Phase 7
+            Motorsport Showroom
           </span>
           <h1 className="text-3xl font-display font-bold tracking-tight text-[#FFFFFF]">
             Garage & Customization

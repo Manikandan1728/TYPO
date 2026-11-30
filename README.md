@@ -78,8 +78,8 @@ src/
 | [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Phase 5 REST API endpoints |
 | [`docs/GOOGLE_AUTH_SETUP.md`](docs/GOOGLE_AUTH_SETUP.md) | Google OAuth & OpenID Connect setup guide |
 | [`docs/AI_PROVIDER_SETUP.md`](docs/AI_PROVIDER_SETUP.md) | Gemini LLM integration & 8-dimension rubric |
-| [`docs/PHASE_9_1_COMPLETION_REPORT.md`](docs/PHASE_9_1_COMPLETION_REPORT.md) | Phase 9.1 Google Auth & AI Writing Arena report |
-| [`docs/PHASE_9_6_COMPLETION_REPORT.md`](docs/PHASE_9_6_COMPLETION_REPORT.md) | Phase 9.6 Multiplayer room lifecycle & sync report |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Operational observability & health runbooks |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production build & container deployment guide |
 | [`docs/SESSION_SECURITY.md`](docs/SESSION_SECURITY.md) | HttpOnly cookie defense-in-depth |
 | [`docs/GUEST_MIGRATION.md`](docs/GUEST_MIGRATION.md) | Idempotent guest-to-cloud migration |
 | [`docs/CLOUD_PERSISTENCE.md`](docs/CLOUD_PERSISTENCE.md) | Multi-tenant writing & typing persistence |

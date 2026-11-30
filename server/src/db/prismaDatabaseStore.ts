@@ -131,7 +131,7 @@ export class PrismaDatabaseStore implements IDatabaseStore {
             updatedAt: profile.updatedAt,
           },
         }
-      })
+      }, { maxWait: 15000, timeout: 30000 })
     } catch (err: unknown) {
       if (err instanceof Error) {
         if (err.message.includes('already exists') || err.message.includes('already taken')) {
@@ -927,7 +927,7 @@ export class PrismaDatabaseStore implements IDatabaseStore {
         },
         raceResult: raceResultRecord,
       }
-    })
+    }, { maxWait: 10000, timeout: 20000 })
   }
 
   async getTypingSessionsByUser(
@@ -1529,7 +1529,7 @@ export class PrismaDatabaseStore implements IDatabaseStore {
         },
         participants: savedParticipants,
       }
-    })
+    }, { maxWait: 15000, timeout: 30000 })
   }
 
   async getMultiplayerRaceHistory(
@@ -1549,7 +1549,7 @@ export class PrismaDatabaseStore implements IDatabaseStore {
 
     const participants = await prisma.multiplayerRaceParticipant.findMany({
       where: { userId },
-      orderBy: { race: { completedAt: 'desc' } },
+      orderBy: { createdAt: 'desc' },
       skip: options?.offset ?? 0,
       take: options?.limit ?? 10,
       include: {

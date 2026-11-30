@@ -67,7 +67,9 @@ export function MultiplayerLobby({
             <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-lime/10 text-lime border border-lime/30 font-bold uppercase tracking-wider">
               {room.state}
             </span>
-            <span className="text-xs font-mono text-muted">Room Version {room.version}</span>
+            <span className="text-xs font-mono text-muted">
+              {room.members.length} / {room.settings.maxPlayers} Racers
+            </span>
           </div>
           <h2 data-testid="lobby-room-name" className="text-2xl font-display font-extrabold text-white">
             {room.name}

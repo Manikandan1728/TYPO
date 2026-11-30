@@ -102,5 +102,5 @@ describe('Real Neon PostgreSQL Multiplayer Race Persistence Suite', () => {
     const item = history.items.find((i) => i.race.id === raceId)
     expect(item).toBeDefined()
     expect(item?.participant.correctWpm).toBe(90)
-  }, 25000)
+  }, 60000)
 })

@@ -19,7 +19,6 @@ import { NotificationCenter } from '../features/multiplayer/components/Notificat
 import { QuickRaceSearching } from '../features/multiplayer/components/QuickRaceSearching'
 import { MatchFoundDialog } from '../features/multiplayer/components/MatchFoundDialog'
 import { useSocialMultiplayer } from '../features/multiplayer/hooks/useSocialMultiplayer'
-import { MULTIPLAYER_PROTOCOL_VERSION } from '../features/multiplayer/types/multiplayerProtocol'
 
 export function MultiplayerEntryPage() {
   const { user, profile } = useAuth()
@@ -201,9 +200,12 @@ export function MultiplayerEntryPage() {
                   <div className="font-semibold text-white">{profile?.displayName || user?.email}</div>
                 </div>
               </div>
-              <div className="text-xs font-mono text-muted text-right">
-                <div>Protocol v{MULTIPLAYER_PROTOCOL_VERSION}</div>
-                <div className="text-lime">Authoritative Synced</div>
+              <div className="text-xs font-mono text-right">
+                <div className="text-lime flex items-center justify-end gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-lime animate-pulse"></span>
+                  Live Circuit Online
+                </div>
+                <div className="text-[11px] text-muted">Ready for Grand Prix</div>
               </div>
             </div>
 
@@ -464,7 +466,7 @@ export function MultiplayerEntryPage() {
 
         {/* Honest Architecture & Roadmap Disclosure */}
         <div className="p-6 rounded-2xl border border-subtle bg-surface/60 text-xs font-mono space-y-3">
-          <div className="text-lime uppercase tracking-widest font-bold">Phase 6.2 Private Multiplayer Lobby</div>
+          <div className="text-lime uppercase tracking-widest font-bold">Private Multiplayer Lobby</div>
           <p className="text-muted leading-relaxed">
             TYPO utilizes an authoritative single-server Socket.IO architecture. Connections are secured with cryptographically verified HttpOnly session cookies. Lobbies feature collision-resistant room codes, dynamic host migration, 30s network reconnect grace periods, and synchronized player readiness.
           </p>
