@@ -4,7 +4,7 @@ import path from 'path'
 import fs from 'fs'
 
 const ROOT_DIR = process.cwd()
-const FINAL_SCREENSHOT_DIR = path.resolve(ROOT_DIR, 'docs/screenshots/final')
+const FINAL_SCREENSHOT_DIR = path.resolve(ROOT_DIR, 'screenshots/final')
 
 if (!fs.existsSync(FINAL_SCREENSHOT_DIR)) {
   fs.mkdirSync(FINAL_SCREENSHOT_DIR, { recursive: true })

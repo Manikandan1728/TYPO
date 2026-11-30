@@ -33,3 +33,5 @@ google-credentials*.json
 *.sw?
 
 .neon
+screenshots/
+

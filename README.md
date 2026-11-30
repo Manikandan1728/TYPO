@@ -84,6 +84,7 @@ typo/
 │   ├── App.tsx                        # Root application shell & Error Boundary
 │   └── main.tsx                       # Frontend entry point
 ├── server/                            # Persistent Node.js Backend Service
+│   ├── Dockerfile                     # Multi-stage production Docker build
 │   ├── prisma/                        # Database schema & migrations
 │   │   ├── schema.prisma              # Relational PostgreSQL schema
 │   │   └── migrations/                # Versioned SQL migration files
@@ -260,11 +261,11 @@ npm run audit:e2e
 TYPO includes a multi-stage production Dockerfile:
 
 ```bash
-# Build the unified container
-docker build -t typo:latest .
+# Build the server container
+docker build -f server/Dockerfile -t typo-server:latest .
 
 # Run the container
-docker run -p 3000:3000 --env-file server/.env typo:latest
+docker run -p 3001:3001 --env-file server/.env typo-server:latest
 ```
 
 ### Health Check Probes
