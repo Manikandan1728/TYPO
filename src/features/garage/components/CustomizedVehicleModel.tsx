@@ -4,6 +4,12 @@ import { calculateWheelRotation } from '../../racing/renderer/utils/coordinateMa
 import { WheelMesh } from '../../racing/renderer/vehicles/WheelMesh'
 import { getVehicle, type VehicleDefinition } from '../data/vehicleCatalog'
 import { getCosmetic } from '../data/cosmeticCatalog'
+import { getVehicleAssetSpec } from '../assets/vehicleRegistry'
+import {
+  useAutomotivePaintMaterial,
+  useAutomotiveGlassMaterial,
+  useCarbonFiberMaterial,
+} from './AutomotiveMaterials'
 
 export interface CustomizedVehicleModelProps {
   readonly vehicleId?: string
@@ -26,8 +32,8 @@ export interface CustomizedVehicleModelProps {
 export function CustomizedVehicleModel({
   vehicleId = 'strike',
   bodyPaintId = 'paint-midnight-black',
-  wheelStyleId: _wheelStyleId = 'wheel-five-spoke',
-  wheelColorId: _wheelColorId = 'wheel-color-chrome',
+  wheelStyleId = 'wheel-five-spoke',
+  wheelColorId = 'wheel-color-chrome',
   liveryId = 'livery-none',
   underglow = null,
   exhaustEffectId: _exhaustEffectId = null,
@@ -41,7 +47,7 @@ export function CustomizedVehicleModel({
 }: CustomizedVehicleModelProps) {
   const carGroupRef = useRef<THREE.Group>(null)
 
-  // Resolve vehicle definition
+  // Resolve vehicle definition and asset specification
   const vehicle: VehicleDefinition = useMemo(() => {
     return (
       getVehicle(vehicleId) ?? {
@@ -61,6 +67,8 @@ export function CustomizedVehicleModel({
       }
     )
   }, [vehicleId])
+
+  const assetSpec = useMemo(() => getVehicleAssetSpec(vehicleId), [vehicleId])
 
   // Resolve paint cosmetic
   const paintCosmetic = useMemo(() => getCosmetic(bodyPaintId), [bodyPaintId])
@@ -86,233 +94,284 @@ export function CustomizedVehicleModel({
 
   const chassisRotation: [number, number, number] = [pitchAngle, 0, 0]
 
-  // Proportions based on vehicle bodyVariant
-  const isWide = vehicle.bodyVariant === 'wide' || vehicle.bodyVariant === 'aggressive'
-  const isLow = vehicle.bodyVariant === 'low' || vehicle.bodyVariant === 'apex'
-  const chassisScale: [number, number, number] = [isWide ? 1.08 : 1.0, isLow ? 0.92 : 1.0, 1.0]
+  // High-performance materials
+  const bodyMaterial = useAutomotivePaintMaterial({
+    color: bodyColor,
+    metalness,
+    roughness,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+  })
+
+  const glassMaterial = useAutomotiveGlassMaterial({
+    tint: '#08080C',
+    opacity: 0.85,
+  })
+
+  const carbonMaterial = useCarbonFiberMaterial()
+
+  // Proportions & dimensional scaling
+  const { length, width, height, wheelbase, wheelTrack } = assetSpec.dimensions
+  const halfWheelbase = wheelbase / 2
+  const halfTrack = wheelTrack / 2
 
   return (
     <group position={position} rotation={rotation}>
-      {/* ── Ground Contact Shadow ────────────────────────────────────── */}
-      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[2.3, 4.7]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.6} depthWrite={false} />
+      {/* ── Ground Contact Soft Shadow ────────────────────────────────────── */}
+      <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[width * 1.2, length * 1.08]} />
+        <meshBasicMaterial color="#000000" transparent opacity={0.65} depthWrite={false} />
       </mesh>
 
-      {/* ── Underglow Neon Wash ──────────────────────────────────────── */}
+      {/* ── Neon Underglow (Cosmetic Item) ─────────────────────────── */}
       {underglowColor && (
-        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[2.1, 4.2]} />
-          <meshBasicMaterial
+        <group position={[0, 0.04, 0]}>
+          <pointLight
             color={underglowColor}
-            transparent
-            opacity={0.45 * underglowIntensity}
-            depthWrite={false}
+            intensity={underglowIntensity * 2.5}
+            distance={2.8}
+            decay={2}
           />
-        </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[width * 0.95, length * 0.85]} />
+            <meshBasicMaterial
+              color={underglowColor}
+              transparent
+              opacity={0.35}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
       )}
 
-      {/* ── Main Suspended Chassis Group ────────────────────────────── */}
-      <group ref={carGroupRef} position={[0, 0.38, 0]} rotation={chassisRotation} scale={chassisScale}>
-        {/* 1. Aerodynamic Lower Tub */}
-        <mesh castShadow receiveShadow position={[0, 0.18, 0]}>
-          <boxGeometry args={[1.86, 0.36, 4.3]} />
-          <meshStandardMaterial
-            color={bodyColor}
-            metalness={metalness}
-            roughness={roughness}
-            envMapIntensity={1.2}
+      {/* ── Suspended Vehicle Body & Aerodynamics ───────────────────── */}
+      <group ref={carGroupRef} position={[0, 0.35, 0]} rotation={chassisRotation}>
+        {/* 1. Sculpted Lower Monocoque Tub / Side Skirts */}
+        <mesh castShadow receiveShadow position={[0, 0.08, 0]} material={bodyMaterial}>
+          <boxGeometry args={[width * 0.96, 0.22, length * 0.94]} />
+        </mesh>
+
+        {/* 2. Sculpted Hood & Front Fenders */}
+        <mesh
+          castShadow
+          receiveShadow
+          position={[0, 0.18, -length * 0.24]}
+          rotation={[0.07, 0, 0]}
+          material={bodyMaterial}
+        >
+          <boxGeometry args={[width * 0.94, 0.16, length * 0.44]} />
+        </mesh>
+
+        {/* 3. Front Nose / Shark Bumper */}
+        <mesh
+          castShadow
+          receiveShadow
+          position={[0, 0.09, -length * 0.46]}
+          rotation={[0.12, 0, 0]}
+          material={bodyMaterial}
+        >
+          <boxGeometry args={[width * 0.9, 0.18, length * 0.14]} />
+        </mesh>
+
+        {/* 4. Carbon Aerodynamic Front Splitter */}
+        <mesh
+          castShadow
+          position={[0, -0.04, -length * 0.48 - assetSpec.aeroFeatures.splitterDepth / 2]}
+          material={carbonMaterial}
+        >
+          <boxGeometry
+            args={[width * 1.02, 0.04, 0.28 + assetSpec.aeroFeatures.splitterDepth]}
           />
         </mesh>
 
-        {/* 2. Sloped Hood & Front Nose */}
-        <mesh castShadow receiveShadow position={[0, 0.26, -1.35]} rotation={[0.12, 0, 0]}>
-          <boxGeometry args={[1.8, 0.22, 1.6]} />
-          <meshStandardMaterial color={bodyColor} metalness={metalness} roughness={roughness} />
+        {/* 5. Aerodynamic Cockpit Glasshouse Canopy */}
+        <mesh
+          castShadow
+          receiveShadow
+          position={[0, 0.32, length * 0.04]}
+          rotation={[-0.04, 0, 0]}
+          material={glassMaterial}
+        >
+          <boxGeometry args={[width * 0.78, height * 0.46, length * 0.46]} />
         </mesh>
 
-        {/* Carbon Front Splitter */}
-        <mesh castShadow position={[0, 0.06, -2.22]}>
-          <boxGeometry args={[1.96, 0.06, 0.34]} />
-          <meshStandardMaterial color="#18181B" metalness={0.3} roughness={0.7} />
+        {/* 6. Roof Spine / Roof Skin */}
+        <mesh
+          castShadow
+          position={[0, 0.32 + height * 0.24, length * 0.04]}
+          material={liveryPattern === 'carbon' ? carbonMaterial : bodyMaterial}
+        >
+          <boxGeometry args={[width * 0.72, 0.03, length * 0.42]} />
         </mesh>
 
-        {/* 3. Cockpit & Tinted Greenhouse */}
-        <mesh castShadow position={[0, 0.58, 0.15]}>
-          <boxGeometry args={[1.42, 0.44, 1.85]} />
-          <meshStandardMaterial
-            color="#09090B"
-            metalness={0.9}
-            roughness={0.1}
-            transparent
-            opacity={0.88}
-          />
+        {/* 7. Rear Engine Deck & Tail Fastback */}
+        <mesh
+          castShadow
+          receiveShadow
+          position={[0, 0.22, length * 0.28]}
+          rotation={[-0.08, 0, 0]}
+          material={bodyMaterial}
+        >
+          <boxGeometry args={[width * 0.94, 0.18, length * 0.38]} />
         </mesh>
 
-        {/* Sloped Windshield */}
-        <mesh castShadow position={[0, 0.52, -0.86]} rotation={[0.55, 0, 0]}>
-          <boxGeometry args={[1.38, 0.04, 0.72]} />
-          <meshStandardMaterial
-            color="#09090B"
-            metalness={0.95}
-            roughness={0.08}
-            transparent
-            opacity={0.85}
-          />
+        {/* 8. Rear Carbon Aerodynamic Diffuser with Vertical Fins */}
+        <mesh
+          castShadow
+          position={[0, -0.02, length * 0.48]}
+          material={carbonMaterial}
+        >
+          <boxGeometry args={[width * 0.98, 0.12, 0.3]} />
         </mesh>
 
-        {/* Rear Sloped Glass Hatch */}
-        <mesh castShadow position={[0, 0.48, 1.15]} rotation={[-0.45, 0, 0]}>
-          <boxGeometry args={[1.32, 0.04, 0.8]} />
-          <meshStandardMaterial
-            color="#09090B"
-            metalness={0.9}
-            roughness={0.1}
-            transparent
-            opacity={0.85}
-          />
+        {/* Diffuser Aero Fins */}
+        {Array.from({ length: assetSpec.aeroFeatures.rearDiffuserFins }).map((_, i) => {
+          const finSpacing = (width * 0.8) / (assetSpec.aeroFeatures.rearDiffuserFins + 1)
+          const finX = -width * 0.4 + (i + 1) * finSpacing
+          return (
+            <mesh
+              key={i}
+              position={[finX, -0.04, length * 0.49]}
+              material={carbonMaterial}
+            >
+              <boxGeometry args={[0.02, 0.14, 0.26]} />
+            </mesh>
+          )
+        })}
+
+        {/* 9. High-Intensity LED Headlights */}
+        <mesh position={[-width * 0.35, 0.17, -length * 0.47]}>
+          <boxGeometry args={[width * 0.18, 0.04, 0.08]} />
+          <meshBasicMaterial color="#FFFFFF" />
+        </mesh>
+        <mesh position={[width * 0.35, 0.17, -length * 0.47]}>
+          <boxGeometry args={[width * 0.18, 0.04, 0.08]} />
+          <meshBasicMaterial color="#FFFFFF" />
         </mesh>
 
-        {/* 4. Livery Decal Layer */}
-        {liveryPattern === 'stripe' && (
-          <mesh position={[0, 0.39, -0.6]}>
-            <boxGeometry args={[0.34, 0.02, 3.1]} />
-            <meshStandardMaterial color={liveryColor} metalness={0.5} roughness={0.4} />
-          </mesh>
-        )}
-        {liveryPattern === 'carbon' && (
-          <mesh position={[0, 0.38, -1.35]} rotation={[0.12, 0, 0]}>
-            <boxGeometry args={[1.78, 0.02, 1.58]} />
-            <meshStandardMaterial color="#18181B" metalness={0.2} roughness={0.9} />
-          </mesh>
-        )}
-        {liveryPattern === 'circuit' && (
-          <group position={[0, 0.39, -0.5]}>
-            <mesh position={[-0.4, 0, 0]}>
-              <boxGeometry args={[0.12, 0.02, 2.8]} />
-              <meshStandardMaterial
-                color={liveryColor}
-                emissive={liveryColor}
-                emissiveIntensity={0.6}
-              />
-            </mesh>
-            <mesh position={[0.4, 0, 0]}>
-              <boxGeometry args={[0.12, 0.02, 2.8]} />
-              <meshStandardMaterial
-                color={liveryColor}
-                emissive={liveryColor}
-                emissiveIntensity={0.6}
-              />
-            </mesh>
-          </group>
-        )}
-        {liveryPattern === 'flame' && (
-          <group position={[0, 0.22, 0]}>
-            <mesh position={[-0.94, 0, -0.4]}>
-              <boxGeometry args={[0.02, 0.2, 1.8]} />
-              <meshStandardMaterial color="#F97316" metalness={0.6} roughness={0.3} />
-            </mesh>
-            <mesh position={[0.94, 0, -0.4]}>
-              <boxGeometry args={[0.02, 0.2, 1.8]} />
-              <meshStandardMaterial color="#F97316" metalness={0.6} roughness={0.3} />
-            </mesh>
-          </group>
-        )}
+        {/* Headlight Accent DRL Glow (TYPO Signature Lime) */}
+        <mesh position={[-width * 0.35, 0.14, -length * 0.475]}>
+          <boxGeometry args={[width * 0.19, 0.015, 0.02]} />
+          <meshBasicMaterial color="#C6F432" />
+        </mesh>
+        <mesh position={[width * 0.35, 0.14, -length * 0.475]}>
+          <boxGeometry args={[width * 0.19, 0.015, 0.02]} />
+          <meshBasicMaterial color="#C6F432" />
+        </mesh>
 
-        {/* 5. Rear Wing / Spoiler (Based on vehicle wingStyle) */}
-        {vehicle.wingStyle !== 'none' && (
-          <group>
-            {/* Left Upright */}
-            <mesh position={[-0.55, 0.55, 1.95]}>
-              <boxGeometry args={[0.04, 0.45, 0.15]} />
-              <meshStandardMaterial color="#18181B" roughness={0.6} />
+        {/* 10. Continuous LED Taillight Lightbar / Clusters */}
+        <mesh position={[0, 0.22, length * 0.485]}>
+          <boxGeometry args={[width * 0.88, isBraking ? 0.06 : 0.035, 0.03]} />
+          <meshBasicMaterial color={isBraking ? '#FF1E1E' : '#E11D48'} />
+        </mesh>
+
+        {/* 11. Rear Spoiler / Aerodynamic Wing */}
+        {assetSpec.aeroFeatures.wingProfile !== 'ducktail' && (
+          <group position={[0, 0.42, length * 0.42]}>
+            {/* Wing Uprights */}
+            <mesh position={[-width * 0.28, 0.08, 0]} material={carbonMaterial}>
+              <boxGeometry args={[0.03, 0.26, 0.14]} />
             </mesh>
-            {/* Right Upright */}
-            <mesh position={[0.55, 0.55, 1.95]}>
-              <boxGeometry args={[0.04, 0.45, 0.15]} />
-              <meshStandardMaterial color="#18181B" roughness={0.6} />
+            <mesh position={[width * 0.28, 0.08, 0]} material={carbonMaterial}>
+              <boxGeometry args={[0.03, 0.26, 0.14]} />
             </mesh>
-            {/* Second Tier Uprights for double wings */}
-            {vehicle.wingStyle === 'double' && (
-              <mesh position={[0, 0.65, 1.95]}>
-                <boxGeometry args={[0.04, 0.45, 0.15]} />
-                <meshStandardMaterial color="#18181B" roughness={0.6} />
+            {/* Main Aerofoil Blade */}
+            <mesh
+              castShadow
+              position={[0, 0.22, 0.02]}
+              rotation={[-0.06, 0, 0]}
+              material={carbonMaterial}
+            >
+              <boxGeometry args={[width * 1.04, 0.04, 0.32]} />
+            </mesh>
+            {/* Endplates */}
+            <mesh position={[-width * 0.53, 0.24, 0.02]} material={carbonMaterial}>
+              <boxGeometry args={[0.02, 0.16, 0.36]} />
+            </mesh>
+            <mesh position={[width * 0.53, 0.24, 0.02]} material={carbonMaterial}>
+              <boxGeometry args={[0.02, 0.16, 0.36]} />
+            </mesh>
+            {/* Dorsal Fin for APEX Flagship */}
+            {assetSpec.aeroFeatures.wingProfile === 'dorsal_fin_wing' && (
+              <mesh position={[0, 0.24, -length * 0.15]} material={carbonMaterial}>
+                <boxGeometry args={[0.02, 0.24, length * 0.32]} />
               </mesh>
             )}
-            {/* Wing Blade */}
-            <mesh castShadow position={[0, 0.78, 1.98]} rotation={[0.08, 0, 0]}>
-              <boxGeometry args={[2.0, 0.05, 0.4]} />
-              <meshStandardMaterial
-                color={vehicle.accentColor}
-                metalness={0.5}
-                roughness={0.5}
-              />
-            </mesh>
           </group>
         )}
 
-        {/* 6. Rear Diffuser & Exhaust Outlets */}
-        <mesh position={[0, 0.08, 2.12]}>
-          <boxGeometry args={[1.86, 0.18, 0.22]} />
-          <meshStandardMaterial color="#18181B" roughness={0.8} />
-        </mesh>
-
-        {/* Exhaust Tips (2 or 4) */}
-        <mesh position={[-0.48, 0.1, 2.22]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.18, 16]} />
-          <meshStandardMaterial color="#E4E4E7" metalness={0.98} roughness={0.12} />
-        </mesh>
-        <mesh position={[0.48, 0.1, 2.22]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.07, 0.07, 0.18, 16]} />
-          <meshStandardMaterial color="#E4E4E7" metalness={0.98} roughness={0.12} />
-        </mesh>
-        {vehicle.exhaustCount === 4 && (
-          <>
-            <mesh position={[-0.32, 0.1, 2.22]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.06, 0.06, 0.18, 16]} />
-              <meshStandardMaterial color="#E4E4E7" metalness={0.98} roughness={0.12} />
-            </mesh>
-            <mesh position={[0.32, 0.1, 2.22]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.06, 0.06, 0.18, 16]} />
-              <meshStandardMaterial color="#E4E4E7" metalness={0.98} roughness={0.12} />
-            </mesh>
-          </>
+        {/* 12. Exhaust System */}
+        {vehicle.exhaustCount === 4 ? (
+          <group position={[0, 0.06, length * 0.485]}>
+            {[-0.24, -0.16, 0.16, 0.24].map((x, i) => (
+              <mesh key={i} position={[x, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.04, 0.04, 0.12, 16]} />
+                <meshStandardMaterial color="#27272A" metalness={0.95} roughness={0.1} />
+              </mesh>
+            ))}
+          </group>
+        ) : (
+          <group position={[0, 0.06, length * 0.485]}>
+            {[-0.2, 0.2].map((x, i) => (
+              <mesh key={i} position={[x, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.05, 0.05, 0.12, 16]} />
+                <meshStandardMaterial color="#27272A" metalness={0.95} roughness={0.1} />
+              </mesh>
+            ))}
+          </group>
         )}
 
-        {/* 7. Headlights & Taillights */}
-        <mesh position={[-0.68, 0.24, -2.12]}>
-          <boxGeometry args={[0.3, 0.08, 0.06]} />
-          <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={2.5} />
-        </mesh>
-        <mesh position={[0.68, 0.24, -2.12]}>
-          <boxGeometry args={[0.3, 0.08, 0.06]} />
-          <meshStandardMaterial color="#FFFFFF" emissive="#FFFFFF" emissiveIntensity={2.5} />
-        </mesh>
-        <mesh position={[0, 0.32, 2.14]}>
-          <boxGeometry args={[1.72, 0.07, 0.05]} />
-          <meshStandardMaterial
-            color="#EF4444"
-            emissive="#EF4444"
-            emissiveIntensity={isBraking ? 4.5 : 1.2}
-          />
-        </mesh>
+        {/* 13. Dynamic Liveries */}
+        {liveryPattern === 'stripe' && (
+          <mesh position={[0, 0.32, -length * 0.05]} rotation={[0.03, 0, 0]}>
+            <boxGeometry args={[width * 0.16, 0.005, length * 0.75]} />
+            <meshStandardMaterial color={liveryColor} roughness={0.2} metalness={0.5} />
+          </mesh>
+        )}
 
-        {/* 8. Side Mirrors */}
-        <mesh position={[-0.92, 0.44, -0.45]}>
-          <boxGeometry args={[0.18, 0.08, 0.12]} />
-          <meshStandardMaterial color={bodyColor} metalness={0.8} roughness={0.2} />
-        </mesh>
-        <mesh position={[0.92, 0.44, -0.45]}>
-          <boxGeometry args={[0.18, 0.08, 0.12]} />
-          <meshStandardMaterial color={bodyColor} metalness={0.8} roughness={0.2} />
-        </mesh>
+        {liveryPattern === 'circuit' && (
+          <group position={[0, 0.25, 0]}>
+            {[-width * 0.25, width * 0.25].map((x, idx) => (
+              <mesh key={idx} position={[x, 0, 0]}>
+                <boxGeometry args={[0.03, 0.01, length * 0.6]} />
+                <meshBasicMaterial color="#C6F432" />
+              </mesh>
+            ))}
+          </group>
+        )}
       </group>
 
-      {/* ── Wheels (4 Corners) ───────────────────────────────────────── */}
-      <WheelMesh position={[-0.98, 0.34, -1.35]} rotationAngle={wheelRotation} isRightSide={false} />
-      <WheelMesh position={[0.98, 0.34, -1.35]} rotationAngle={wheelRotation} isRightSide={true} />
-      <WheelMesh position={[-0.98, 0.34, 1.35]} rotationAngle={wheelRotation} isRightSide={false} />
-      <WheelMesh position={[0.98, 0.34, 1.35]} rotationAngle={wheelRotation} isRightSide={true} />
+      {/* ── 4 Fully Articulated Wheels with Dynamic Styles & Finishes ──── */}
+      {/* Front Left */}
+      <WheelMesh
+        position={[-halfTrack, 0.34, -halfWheelbase]}
+        rotationAngle={wheelRotation}
+        wheelStyleId={wheelStyleId}
+        wheelColorId={wheelColorId}
+      />
+      {/* Front Right */}
+      <WheelMesh
+        position={[halfTrack, 0.34, -halfWheelbase]}
+        rotationAngle={wheelRotation}
+        isRightSide
+        wheelStyleId={wheelStyleId}
+        wheelColorId={wheelColorId}
+      />
+      {/* Rear Left */}
+      <WheelMesh
+        position={[-halfTrack, 0.34, halfWheelbase]}
+        rotationAngle={wheelRotation}
+        wheelStyleId={wheelStyleId}
+        wheelColorId={wheelColorId}
+      />
+      {/* Rear Right */}
+      <WheelMesh
+        position={[halfTrack, 0.34, halfWheelbase]}
+        rotationAngle={wheelRotation}
+        isRightSide
+        wheelStyleId={wheelStyleId}
+        wheelColorId={wheelColorId}
+      />
     </group>
   )
 }

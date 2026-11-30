@@ -1,7 +1,9 @@
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
-import { Suspense } from 'react'
+import { Suspense, useRef } from 'react'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import { CustomizedVehicleModel } from './CustomizedVehicleModel'
+import { GarageCameraController } from './GarageCameraController'
 
 export type CameraPreset = 'front' | 'rear' | 'side' | 'isometric' | 'cinematic'
 
@@ -17,57 +19,80 @@ export interface GarageCanvasProps {
   readonly cameraPreset?: CameraPreset
 }
 
-const CAMERA_POSITIONS: Record<CameraPreset, [number, number, number]> = {
-  isometric: [3.8, 2.2, 5.0],
-  front: [0, 1.2, -5.2],
-  side: [-5.5, 1.4, 0],
-  rear: [0, 1.5, 5.5],
-  cinematic: [3.2, 1.0, 4.2],
-}
-
 function ShowroomEnvironment() {
   return (
     <>
-      {/* Showroom Key Light */}
+      {/* ── Studio Overhead Softbox Lights ────────────────────────── */}
       <directionalLight
-        position={[4, 8, 4]}
-        intensity={2.8}
+        position={[0, 7.5, 0]}
+        intensity={2.2}
+        color="#FFFFFF"
         castShadow
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0001}
       />
-      {/* Front Fill Light */}
-      <directionalLight position={[-4, 4, -4]} intensity={1.2} color="#E0E7FF" />
-      {/* Rim Accent Light (Lime Warmth) */}
-      <directionalLight position={[0, 6, -5]} intensity={1.5} color="#C6F432" />
-      {/* Ambient Floor Glow */}
-      <ambientLight intensity={0.4} color="#F8FAFC" />
 
-      {/* Showroom Floor Platform */}
-      <mesh receiveShadow position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[6.5, 6.5, 0.2, 64]} />
+      {/* ── 3-Point Automotive Key, Fill & Rim Lighting ────────────── */}
+      {/* High-angle Key Light */}
+      <directionalLight position={[5, 6, 4]} intensity={2.4} color="#F8FAFC" />
+
+      {/* Cool Fill Light */}
+      <directionalLight position={[-6, 4, -3]} intensity={1.5} color="#E0E7FF" />
+
+      {/* Signature TYPO Lime Rim Light */}
+      <directionalLight position={[0, 4.5, -6]} intensity={1.8} color="#C6F432" />
+
+      {/* Subtle Warm Rear Hair Light */}
+      <directionalLight position={[0, 3.5, 6]} intensity={1.2} color="#CBD5E1" />
+
+      {/* Diffuse Ambient Horizon */}
+      <ambientLight intensity={0.45} color="#F1F5F9" />
+
+      {/* ── Turntable Showroom Platform ────────────────────────────── */}
+      {/* Flat Cylindrical Turntable (Properly Oriented along Y Axis) */}
+      <mesh receiveShadow position={[0, -0.06, 0]}>
+        <cylinderGeometry args={[4.2, 4.4, 0.12, 64]} />
         <meshStandardMaterial
           color="#151517"
-          roughness={0.25}
-          metalness={0.7}
+          roughness={0.22}
+          metalness={0.65}
         />
       </mesh>
 
-      {/* Outer Floor Ring Indicator */}
-      <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <ringGeometry args={[6.3, 6.45, 64]} />
+      {/* Turntable Perimeter Chamfer Trim Ring */}
+      <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[4.12, 4.2, 64]} />
         <meshBasicMaterial color="#2A2A2E" />
       </mesh>
 
-      {/* Floor Spotlight Grid */}
-      {[-2, 0, 2].map((x) =>
-        [-2, 0, 2].map((z) => (
-          <mesh key={`${x}-${z}`} position={[x * 1.8, 0.005, z * 1.8]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.08, 16]} />
+      {/* Turntable Lime Accent Ring */}
+      <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.85, 3.88, 64]} />
+        <meshBasicMaterial color="#C6F432" opacity={0.7} transparent />
+      </mesh>
+
+      {/* Outer Showroom Floor Infinite Disk */}
+      <mesh receiveShadow position={[0, -0.07, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[18, 64]} />
+        <meshStandardMaterial
+          color="#0B0B0C"
+          roughness={0.4}
+          metalness={0.3}
+        />
+      </mesh>
+
+      {/* Subtle Turntable Recessed Alignment Markers */}
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+        const angle = (i * Math.PI * 2) / 8
+        const x = Math.cos(angle) * 3.4
+        const z = Math.sin(angle) * 3.4
+        return (
+          <mesh key={i} position={[x, 0.005, z]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.04, 16]} />
             <meshBasicMaterial color="#C6F432" opacity={0.6} transparent />
           </mesh>
-        )),
-      )}
+        )
+      })}
     </>
   )
 }
@@ -83,17 +108,17 @@ export function GarageCanvas({
   autoRotate = false,
   cameraPreset = 'isometric',
 }: GarageCanvasProps) {
-  const cameraPos = CAMERA_POSITIONS[cameraPreset] ?? CAMERA_POSITIONS.isometric
+  const controlsRef = useRef<OrbitControlsImpl>(null)
 
   return (
     <div className="relative w-full h-full min-h-[420px] bg-[#0B0B0C] rounded-xl overflow-hidden border border-[#2A2A2E]">
       <Canvas
         shadows
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
-        camera={{ position: cameraPos, fov: 42, near: 0.1, far: 50 }}
+        camera={{ position: [3.4, 1.8, 4.2], fov: 38, near: 0.1, far: 50 }}
       >
         <color attach="background" args={['#0B0B0C']} />
-        <fog attach="fog" args={['#0B0B0C', 10, 28]} />
+        <fog attach="fog" args={['#0B0B0C', 9, 22]} />
 
         <Suspense fallback={null}>
           <ShowroomEnvironment />
@@ -110,16 +135,22 @@ export function GarageCanvas({
             position={[0, 0, 0]}
           />
 
+          <GarageCameraController
+            cameraPreset={cameraPreset}
+            controlsRef={controlsRef}
+          />
+
           <OrbitControls
+            ref={controlsRef}
             enablePan={false}
             enableZoom={true}
-            minDistance={2.5}
-            maxDistance={8.5}
-            minPolarAngle={Math.PI / 8}
+            minDistance={2.4}
+            maxDistance={7.5}
+            minPolarAngle={Math.PI / 12}
             maxPolarAngle={Math.PI / 2.05}
             autoRotate={autoRotate}
             autoRotateSpeed={1.0}
-            target={[0, 0.4, 0]}
+            target={[0, 0.5, 0]}
           />
         </Suspense>
       </Canvas>

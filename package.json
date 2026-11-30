@@ -1,7 +1,7 @@
 {
   "name": "typo",
   "private": true,
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "AI-powered writing and competitive typing platform.",
   "type": "module",
   "scripts": {
