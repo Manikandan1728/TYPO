@@ -5,6 +5,7 @@ interface GoogleSignInButtonProps {
   label?: string
   mode?: 'login' | 'register' | 'link'
   className?: string
+  disabled?: boolean
   onSuccess?: () => void
   onError?: (err: string) => void
 }
@@ -13,11 +14,13 @@ export function GoogleSignInButton({
   label = 'Continue with Google',
   mode = 'login',
   className = '',
+  disabled = false,
   onError,
 }: GoogleSignInButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
 
   const handleGoogleClick = async () => {
+    if (isLoading || disabled) return
     setIsLoading(true)
     try {
       const data = await authApiClient.getGoogleAuthUrl()
@@ -43,7 +46,7 @@ export function GoogleSignInButton({
     <button
       type="button"
       onClick={handleGoogleClick}
-      disabled={isLoading}
+      disabled={isLoading || disabled}
       aria-label={label}
       className={`group relative flex w-full items-center justify-center gap-3 rounded-xl border border-subtle bg-surfaceElevated px-4 py-3 font-display text-xs font-bold uppercase tracking-wider text-white transition-all hover:border-lime/50 hover:bg-surface disabled:opacity-50 ${className}`}
     >

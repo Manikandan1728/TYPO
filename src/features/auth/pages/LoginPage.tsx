@@ -69,8 +69,15 @@ export function LoginPage() {
           </div>
 
           {error && (
-            <div className="mb-6 rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 text-xs text-rose-400">
-              {error}
+            <div className={`mb-6 rounded-xl border p-3.5 text-xs ${
+              error.toLowerCase().includes('rate limit') || error.toLowerCase().includes('wait')
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                : 'border-rose-500/30 bg-rose-500/10 text-rose-400'
+            }`}>
+              <div className="flex items-start gap-2">
+                <span className="font-semibold">{error.toLowerCase().includes('rate limit') || error.toLowerCase().includes('wait') ? 'Rate Limit Notice:' : 'Login Notice:'}</span>
+                <span>{error}</span>
+              </div>
             </div>
           )}
 
@@ -79,6 +86,7 @@ export function LoginPage() {
             <GoogleSignInButton
               mode="login"
               label="Continue with Google"
+              disabled={isSubmitting}
               onError={(msg) => setError(msg)}
             />
             <div className="relative flex items-center justify-center">

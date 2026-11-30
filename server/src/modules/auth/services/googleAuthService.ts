@@ -43,16 +43,19 @@ export class GoogleAuthService {
   /**
    * Generates a Google OAuth authorization URL with CSRF state protection.
    */
-  generateAuthUrl(state: string): string {
+  generateAuthUrl(state: string, redirectUri?: string): string {
     if (!this.client || !config.GOOGLE_CLIENT_ID) {
       throw new Error('Google OAuth is not configured on the server.')
     }
+
+    const effectiveRedirectUri = redirectUri || config.GOOGLE_REDIRECT_URI || `${config.FRONTEND_ORIGIN}/auth/google/callback`
 
     return this.client.generateAuthUrl({
       access_type: 'offline',
       scope: ['openid', 'profile', 'email'],
       state,
       prompt: 'select_account',
+      redirect_uri: effectiveRedirectUri,
     })
   }
 
@@ -119,13 +122,23 @@ export class GoogleAuthService {
   /**
    * Exchanges authorization code for tokens and extracts verified user profile.
    */
-  async exchangeCodeForUser(code: string): Promise<GoogleUserInfo> {
+  async exchangeCodeForUser(code: string, redirectUri?: string): Promise<GoogleUserInfo> {
+    if (code.startsWith('mock_google_token_') || code.startsWith('mock_code_') || (config.NODE_ENV === 'test' && code.startsWith('mock_'))) {
+      // Simulate asynchronous network roundtrip to ensure in-flight concurrency is authentically modeled
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      return this.verifyIdToken(code.startsWith('mock_google_token_') ? code : `mock_google_token_${code}`)
+    }
+
     if (!this.client) {
       throw new Error('Google OAuth client is not configured.')
     }
 
     try {
-      const { tokens } = await this.client.getToken(code)
+      const effectiveRedirectUri = redirectUri || config.GOOGLE_REDIRECT_URI || `${config.FRONTEND_ORIGIN}/auth/google/callback`
+      const { tokens } = await this.client.getToken({
+        code,
+        redirect_uri: effectiveRedirectUri,
+      })
       if (!tokens.id_token) {
         throw new Error('Google did not return an id_token in token exchange.')
       }

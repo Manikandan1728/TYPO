@@ -120,7 +120,74 @@ Defined once in `src/styles/tokens.ts` and mirrored in `tailwind.config.ts`. Thi
 | 6.1 | Real-Time Multiplayer Networking Foundation: Socket.IO, authenticated handshakes, ping telemetry, clock synchronization, connection management, revocation hooks ✅ |
 | 6.2 | Private Multiplayer Rooms & Lobby: Room codes, invitation links, readiness synchronization, vehicle livery selection, host migration, disconnect grace periods ✅ |
 | 6.3 | Authoritative Multiplayer Race Engine: Server-controlled lifecycle, 105 curated passages, 3s countdown, strict error barrier, server-derived WPM, reconciliation, 2D visualizer, Grand Prix results, rematch transition ✅ |
-| 6.4 | Multiplayer 3D Race Track & Live Vehicle Rendering |
+| 6.4 | Multiplayer 3D Race Track & Live Vehicle Rendering: Hermite snapshot interpolation, 6 liveries, 4 camera presets, Web Audio, SVG fallback ✅ |
+| 6.5 | Social Presence & Matchmaking: Real-time presence, 60s invites, casual skill-based matchmaking, match acceptance ✅ |
+| 6.6 | Network Resilience & Competitive Integrity: Durable race persistence, idempotency, input ack protocol, 30s reconnect grace, anti-cheat bounds ✅ |
+| 6.7 | Final Multiplayer Verification: High-load stress tests, 10Hz tick verification, memory audits, network impairment tests ✅ |
+| 7 | Garage & Gamification: 3D showroom, 6 vehicles, 30+ cosmetics, non-monetized economy, progression curves, achievements ✅ |
+| 8 | Performance Lab, Analytics & Leaderboards: 7-tab diagnostic lab, zero-sum multi-car Elo, QWERTY heatmap, drill recommendations, paginated leaderboards ✅ |
+| 9 | Production Readiness & Optimization: Secret audits, Zod env validation, CSRF/CORS, three-vendor chunk isolation, error boundary, JSON logging, metrics telemetry, Docker ✅ |
+| 9.1 | Google Auth & AI Writing Arena: Google OAuth 2.0 / OpenID Connect, 8-dimension rubric, 8-axis SVG radar chart, typing telemetry, live Gemini topic generator ✅ |
+| 9.2 | AI Writing Evaluation Accuracy & Scoring Integrity: Content evaluability pre-checks, Zod schema validation, independent dimension scoring, server-authoritative weighted scores, exam band scale isolation, progression protection ✅ |
+
+## Phase 9.2 AI Writing Evaluation Architecture
+
+```
+                    ┌──────────────────────────────────────────────┐
+                    │               User Submission                │
+                    │         (Essay Text, Topic, Category)        │
+                    └──────────────────────┬───────────────────────┘
+                                           │
+                                           ▼
+                    ┌──────────────────────────────────────────────┐
+                    │   Deterministic Evaluability Pre-Check       │
+                    │       (evaluabilityAssessment.ts)            │
+                    ├──────────────────────────────────────────────┤
+                    │ • Empty / whitespace check                   │
+                    │ • Word count threshold (< 5 words)           │
+                    │ • Keyboard mashing / consonant distribution  │
+                    │ • Unspaced character block detection         │
+                    │ • Repetitive token ratio (< 0.25 unique)     │
+                    └──────┬────────────────────────────────┬──────┘
+                           │                                │
+                 [Non-Evaluable / Short]               [Evaluable]
+                           │                                │
+                           ▼                                ▼
+            ┌─────────────────────────────┐  ┌─────────────────────────────┐
+            │ Fast Return (< 2ms, $0)     │  │ Google Gemini 2.5 Flash     │
+            │ • evaluationStatus:         │  │ (evaluationPrompts v2.2.0)  │
+            │   non_evaluable/insufficient│  ├─────────────────────────────┤
+            │ • overallScore: null        │  │ • 0-100 rubric anchors      │
+            │ • criteria: []              │  │ • Independent evaluation    │
+            │ • No XP / rewards granted   │  │ • Prompt-injection defense │
+            │ • Excluded from averages    │  │ • Explicit criterion IDs   │
+            └─────────────────────────────┘  └──────────────┬──────────────┘
+                                                            │
+                                                            ▼
+                                             ┌─────────────────────────────┐
+                                             │ Strict Zod Validation       │
+                                             │ (geminiOutput.schema.ts)    │
+                                             ├─────────────────────────────┤
+                                             │ • Validates all 8 criteria  │
+                                             │ • Identifier normalization  │
+                                             │ • No silent default scores  │
+                                             └──────────────┬──────────────┘
+                                                            │
+                                                            ▼
+                                             ┌─────────────────────────────┐
+                                             │ Server Weighted Calculation │
+                                             │ Sum(score * weight / 100)   │
+                                             └──────────────┬──────────────┘
+                                                            │
+                                                            ▼
+                                             ┌─────────────────────────────┐
+                                             │ Presentation & Isolation    │
+                                             ├─────────────────────────────┤
+                                             │ • IELTS/TOEFL/GRE: Bands    │
+                                             │ • General: Proficiency Tiers│
+                                             │ • Telemetry preserved       │
+                                             └─────────────────────────────┘
+```
 
 ## Decisions
 

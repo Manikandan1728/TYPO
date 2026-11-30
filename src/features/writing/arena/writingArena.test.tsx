@@ -171,7 +171,7 @@ describe('AI Writing Arena Frontend Components (Phase 9.1)', () => {
       processingTimeMs: 100,
     }
 
-    it('renders holistic score 88/100 and exam band', () => {
+    it('renders holistic score 88/100 and proficiency tier for general category', () => {
       render(
         <MemoryRouter>
           <ArenaReportModal
@@ -185,7 +185,59 @@ describe('AI Writing Arena Frontend Components (Phase 9.1)', () => {
       )
 
       expect(screen.getByText('88')).toBeDefined()
-      expect(screen.getByText('7.9')).toBeDefined() // 8.8 * 0.9 = 7.92 -> 7.9
+      expect(screen.getAllByText(/exemplary/i).length).toBeGreaterThanOrEqual(1)
+    })
+
+    it('renders official estimated exam band for IELTS category', () => {
+      render(
+        <MemoryRouter>
+          <ArenaReportModal
+            topic={{ ...mockTopic, category: 'ielts' }}
+            config={{ ...mockConfig, category: 'ielts' }}
+            metrics={mockMetrics}
+            evaluation={mockEvaluation}
+            onRestart={vi.fn()}
+          />
+        </MemoryRouter>,
+      )
+
+      expect(screen.getByText('88')).toBeDefined()
+      expect(screen.getByText('Est. IELTS Band')).toBeDefined()
+      expect(screen.getByText('8.0')).toBeDefined() // (8.8/10) * 9 = 7.92 rounded to nearest 0.5 -> 8.0
+    })
+
+    it('renders Content Not Evaluable card and hides rubric scores for non-evaluable submission', () => {
+      const nonEvaluableEvaluation: ArenaEvaluationResult = {
+        id: 'eval-noneval-1',
+        evaluationStatus: 'non_evaluable',
+        isEvaluable: false,
+        evaluabilityReason: 'The submission consists of random keyboard mashing with no recognizable English words.',
+        overallScoreOutOfTen: null,
+        overallSummary: 'The submission consists of random keyboard mashing with no recognizable English words.',
+        criteria: [],
+        corrections: [],
+        practicePlan: [],
+        providerLabel: 'TYPO Evaluability Gateway',
+        modelIdentifier: 'gemini-2.5-flash',
+        processingTimeMs: 15,
+      }
+
+      render(
+        <MemoryRouter>
+          <ArenaReportModal
+            topic={mockTopic}
+            config={mockConfig}
+            metrics={mockMetrics}
+            evaluation={nonEvaluableEvaluation}
+            onRestart={vi.fn()}
+          />
+        </MemoryRouter>,
+      )
+
+      expect(screen.getAllByText(/Not Evaluable/i).length).toBeGreaterThanOrEqual(1)
+      expect(screen.getAllByText(/random keyboard mashing/i).length).toBeGreaterThanOrEqual(1)
+      expect(screen.queryByText('/100')).toBeNull()
+      expect(screen.getByText('Speed & Composition Cadence')).toBeDefined()
     })
   })
 })

@@ -79,6 +79,7 @@ export function RegisterPage() {
             <GoogleSignInButton
               mode="register"
               label="Sign up with Google"
+              disabled={isSubmitting}
               onError={(msg) => setError(msg)}
             />
             <div className="relative flex items-center justify-center">

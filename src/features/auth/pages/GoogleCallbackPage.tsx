@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
 import { authApiClient } from '../services/authApiClient'
+
+// Module-level deduplication cache to ensure authorization codes are only redeemed once across StrictMode remounts
+const inFlightClientExchanges = new Map<string, Promise<{ success: boolean; mode: string }>>()
 
 export function GoogleCallbackPage() {
   const [searchParams] = useSearchParams()
@@ -12,56 +15,131 @@ export function GoogleCallbackPage() {
   const oauthError = searchParams.get('error')
   const state = searchParams.get('state')
 
+  // Read mode from storage once at mount time for navigation and error handling
+  const oauthModeRef = useRef<string>(sessionStorage.getItem('typo_oauth_mode') || 'login')
+
   const [status, setStatus] = useState<'processing' | 'success' | 'error'>(() => {
     if (oauthError || !code) return 'error'
     return 'processing'
   })
+
   const [errorMessage, setErrorMessage] = useState<string | null>(() => {
     if (oauthError) return `Google sign-in was cancelled or encountered an error: ${oauthError}`
     if (!code) return 'Missing authorization code from Google.'
     return null
   })
+
+  const [errorTitle, setErrorTitle] = useState<string>('Authentication Failed')
   const [requiresLink, setRequiresLink] = useState(false)
+  const isProcessedRef = useRef(false)
+  const hasNavigatedRef = useRef(false)
+  const isTimedOutRef = useRef(false)
+
+  // Navigation helper that guards against duplicate navigations
+  const safeNavigate = (destination: string) => {
+    if (hasNavigatedRef.current) return
+    hasNavigatedRef.current = true
+    navigate(destination, { replace: true })
+  }
+
+  // Safety Timeout: Bounded at 10 seconds to prevent infinite spinners
+  useEffect(() => {
+    if (status !== 'processing') return
+    const timeoutTimer = setTimeout(() => {
+      if (status === 'processing' && !hasNavigatedRef.current) {
+        isTimedOutRef.current = true
+        setStatus('error')
+        setErrorTitle('Authentication Timed Out')
+        setErrorMessage('The authentication request took too long to complete. Please try signing in again.')
+      }
+    }, 10000)
+
+    return () => clearTimeout(timeoutTimer)
+  }, [status])
 
   useEffect(() => {
-    if (!code || oauthError) return
+    // If no code, or error, or already submitted, do not trigger exchange
+    if (!code || oauthError || isProcessedRef.current) return
+    isProcessedRef.current = true
 
-    let active = true
+    // Remove sensitive callback parameters from browser URL to prevent accidental resubmission
+    try {
+      window.history.replaceState({}, '', window.location.pathname)
+    } catch {
+      // Non-critical if history API fails
+    }
+
+    const doExchange = async (): Promise<{ success: boolean; mode: string }> => {
+      const mode = oauthModeRef.current
+      sessionStorage.removeItem('typo_oauth_mode')
+
+      if (mode === 'link') {
+        const linkRes = await authApiClient.linkGoogle({ code })
+        // Confirm Google provider association was successfully persisted
+        if (!linkRes || !linkRes.account) {
+          throw new Error('Failed to verify Google account link association.')
+        }
+      } else {
+        await handleGoogleAuth({ code, state: state || undefined })
+      }
+      return { success: true, mode }
+    }
+
     const processAuth = async () => {
       try {
-        const mode = sessionStorage.getItem('typo_oauth_mode') || 'login'
-        sessionStorage.removeItem('typo_oauth_mode')
+        let exchangePromise = inFlightClientExchanges.get(code)
+        if (!exchangePromise) {
+          exchangePromise = doExchange()
+          inFlightClientExchanges.set(code, exchangePromise)
+        }
 
-        if (mode === 'link') {
-          await authApiClient.linkGoogle({ code })
-          if (active) {
-            setStatus('success')
-            setTimeout(() => navigate('/settings', { replace: true }), 1200)
-          }
-        } else {
-          await handleGoogleAuth({ code, state: state || undefined })
-          if (active) {
-            setStatus('success')
-            setTimeout(() => navigate('/dashboard', { replace: true }), 1200)
-          }
-        }
+        const res = await exchangePromise
+
+        // Late response guard: do not overwrite timeout error or prior navigation
+        if (isTimedOutRef.current || hasNavigatedRef.current) return
+
+        setStatus('success')
+        const destination = res.mode === 'link' ? '/settings' : '/dashboard'
+        setTimeout(() => safeNavigate(destination), 400)
       } catch (err: unknown) {
-        if (active) {
-          setStatus('error')
-          const message = err instanceof Error ? err.message : 'Google authentication failed.'
-          setErrorMessage(message)
-          if (message.toLowerCase().includes('already exists') || message.toLowerCase().includes('log in with your password')) {
-            setRequiresLink(true)
-          }
+        // Late response guard
+        if (isTimedOutRef.current || hasNavigatedRef.current) return
+
+        setStatus('error')
+        const rawMessage = err instanceof Error ? err.message : 'Google authentication failed.'
+
+        if (
+          rawMessage.toLowerCase().includes('already exists') ||
+          rawMessage.toLowerCase().includes('log in with your password')
+        ) {
+          setErrorTitle('Link Your Existing Account')
+          setErrorMessage(
+            'An account with this email address already exists. Please log in with your password first to link your Google account.',
+          )
+          setRequiresLink(true)
+        } else if (rawMessage.toLowerCase().includes('invalid_grant') || rawMessage.toLowerCase().includes('expired')) {
+          setErrorTitle('Authorization Code Expired')
+          setErrorMessage('The Google authorization request expired or was already completed. Please try signing in again.')
+        } else if (rawMessage.toLowerCase().includes('already been redeemed') || rawMessage.toLowerCase().includes('replay')) {
+          setErrorTitle('Authorization Code Already Used')
+          setErrorMessage('This Google authorization code has already been processed. Please initiate a new sign-in.')
+        } else if (rawMessage.toLowerCase().includes('too many') || rawMessage.toLowerCase().includes('rate limit')) {
+          setErrorTitle('Authentication Paused')
+          setErrorMessage(rawMessage)
+        } else if (rawMessage.toLowerCase().includes('state')) {
+          setErrorTitle('Security Check Failed')
+          setErrorMessage('OAuth state verification failed. Please try signing in again from TYPO.')
+        } else {
+          setErrorTitle(oauthModeRef.current === 'link' ? 'Account Linking Failed' : 'Authentication Failed')
+          setErrorMessage(rawMessage)
         }
+      } finally {
+        inFlightClientExchanges.delete(code)
       }
     }
 
     processAuth()
-    return () => {
-      active = false
-    }
-  }, [code, oauthError, state, navigate, handleGoogleAuth])
+  }, [code, oauthError, state, handleGoogleAuth])
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center px-4 py-12">
@@ -92,14 +170,29 @@ export function GoogleCallbackPage() {
 
         {status === 'error' && (
           <div className="flex flex-col items-center gap-4 py-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-rose-500/20 text-rose-400">
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+            <div
+              className={`flex h-12 w-12 items-center justify-center rounded-full ${
+                requiresLink ? 'bg-amber-500/20 text-amber-400' : 'bg-rose-500/20 text-rose-400'
+              }`}
+            >
+              {requiresLink ? (
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"
+                  />
+                </svg>
+              ) : (
+                <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              )}
             </div>
             <div className="flex flex-col gap-2">
-              <h2 className="font-display text-xl font-bold text-white">Authentication Failed</h2>
-              <p className="font-body text-xs text-rose-400/90">{errorMessage}</p>
+              <h2 className="font-display text-xl font-bold text-white">{errorTitle}</h2>
+              <p className="font-body text-xs text-muted leading-relaxed">{errorMessage}</p>
             </div>
 
             <div className="mt-4 flex flex-col gap-2 w-full">
@@ -109,6 +202,13 @@ export function GoogleCallbackPage() {
                   className="w-full rounded-xl bg-lime py-3 font-display text-xs font-bold uppercase tracking-wider text-midnight transition-transform hover:scale-[1.02]"
                 >
                   Log In With Password to Link
+                </Link>
+              ) : oauthModeRef.current === 'link' ? (
+                <Link
+                  to="/settings"
+                  className="w-full rounded-xl bg-surfaceElevated border border-subtle py-3 font-display text-xs font-bold uppercase tracking-wider text-white hover:border-lime/50"
+                >
+                  Return to Settings
                 </Link>
               ) : (
                 <Link

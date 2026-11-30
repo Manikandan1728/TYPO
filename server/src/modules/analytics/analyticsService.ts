@@ -59,7 +59,7 @@ export async function getUserOverviewAnalytics(userId: string, range: TimeRangeF
     },
     include: {
       evaluation: {
-        select: { overallScore: true },
+        select: { overallScore: true, evaluationType: true },
       },
     },
   });
@@ -76,7 +76,10 @@ export async function getUserOverviewAnalytics(userId: string, range: TimeRangeF
     } else {
       totalWords += s.essayText.trim().split(/\s+/).filter(Boolean).length;
     }
-    if (s.evaluation?.overallScore) {
+
+    const evalType = s.evaluation?.evaluationType;
+    const isEvaluable = evalType !== 'non_evaluable' && evalType !== 'insufficient_content';
+    if (s.evaluation?.overallScore != null && s.evaluation.overallScore > 0 && isEvaluable) {
       totalScoreSum += s.evaluation.overallScore;
       scoredEssays++;
     }
@@ -181,7 +184,7 @@ export interface WritingAnalytics {
     date: string;
     topic: string;
     wordCount: number;
-    score: number;
+    score: number | null;
     duration: number;
   }>;
   criteriaScores: Record<string, number>;
@@ -214,12 +217,15 @@ export async function getWritingAnalytics(userId: string, range: TimeRangeFilter
     }
     totalWords += words;
 
-    const score = s.evaluation?.overallScore || 0;
-    if (s.evaluation?.overallScore) {
+    const evalType = s.evaluation?.evaluationType;
+    const isEvaluable = evalType !== 'non_evaluable' && evalType !== 'insufficient_content';
+    const score = (s.evaluation?.overallScore && isEvaluable) ? s.evaluation.overallScore : null;
+
+    if (score !== null && score > 0) {
       scoreSum += score;
       scoredCount++;
 
-      if (s.evaluation.criteria && typeof s.evaluation.criteria === 'object') {
+      if (s.evaluation?.criteria && typeof s.evaluation.criteria === 'object') {
         const crit = s.evaluation.criteria as Record<string, { score?: number } | number>;
         for (const [key, val] of Object.entries(crit)) {
           const valNum = typeof val === 'number' ? val : (val?.score ?? 0);

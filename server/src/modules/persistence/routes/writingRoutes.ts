@@ -17,10 +17,12 @@ const saveWritingSessionSchema = z.object({
   topic: z.string().min(1, 'Topic is required'),
   category: z.string().min(1, 'Category is required'),
   difficulty: z.string().default('medium'),
-  essayText: z.string().min(1, 'Essay text cannot be empty'),
+  essayText: z.string(),
   duration: z.number().nonnegative(),
   metrics: z.record(z.unknown()),
   completedAt: z.string().datetime().optional(),
+  evaluationStatus: z.enum(['evaluated', 'insufficient_content', 'non_evaluable', 'evaluation_failed']).optional(),
+  isEvaluable: z.boolean().optional(),
 })
 
 const saveEvaluationSchema = z.object({
@@ -28,9 +30,12 @@ const saveEvaluationSchema = z.object({
   model: z.string().min(1),
   rubricVersion: z.string().min(1),
   evaluationType: z.string().min(1),
-  overallScore: z.number(),
-  criteria: z.record(z.unknown()),
+  overallScore: z.number().nullable().optional(),
+  criteria: z.record(z.unknown()).or(z.array(z.unknown())),
   annotations: z.array(z.unknown()).optional(),
+  evaluationStatus: z.string().optional(),
+  isEvaluable: z.boolean().optional(),
+  evaluabilityReason: z.string().optional(),
 })
 
 // POST /api/v1/writing/sessions
@@ -48,20 +53,28 @@ writingRouter.post('/sessions', requireAuth, async (req: Request, res: Response)
       completedAt: data.completedAt ? new Date(data.completedAt) : undefined,
     })
 
-    // Phase 7: Award XP & credits for eligible essay submission
+    // Phase 7 & 9.2: Award XP & credits ONLY for eligible evaluated essay submissions
+    // Prevent random typing or non-evaluable gibberish submissions from farming essay rewards
     let reward = null
-    try {
-      const userId = req.user!.id
-      await ensurePlayerProgression(userId)
-      reward = await grantReward(userId, 'ESSAY_SUBMISSION', session.id)
-      await recordPracticeDay(userId)
-      await recordDailyGoalCompletion(userId, 'daily-essay')
+    const isEligibleForReward =
+      data.evaluationStatus !== 'non_evaluable' &&
+      data.evaluationStatus !== 'insufficient_content' &&
+      data.isEvaluable !== false
 
-      // Check writing count achievements
-      const sessions = await db.getWritingSessionsByUser(userId, { limit: 100, offset: 0 })
-      await checkWritingAchievements(userId, sessions.total, 1)
-    } catch (progErr) {
-      console.warn('[Writing] Error awarding progression reward:', progErr)
+    if (isEligibleForReward) {
+      try {
+        const userId = req.user!.id
+        await ensurePlayerProgression(userId)
+        reward = await grantReward(userId, 'ESSAY_SUBMISSION', session.id)
+        await recordPracticeDay(userId)
+        await recordDailyGoalCompletion(userId, 'daily-essay')
+
+        // Check writing count achievements
+        const sessions = await db.getWritingSessionsByUser(userId, { limit: 100, offset: 0 })
+        await checkWritingAchievements(userId, sessions.total, 1)
+      } catch (progErr) {
+        console.warn('[Writing] Error awarding progression reward:', progErr)
+      }
     }
 
     res.status(201).json({ session, reward })
@@ -136,7 +149,18 @@ writingRouter.post('/sessions/:id/evaluation', requireAuth, async (req: Request,
       return
     }
 
-    const evaluation = await db.saveEvaluation(sessionId, parsed.data)
+    const criteriaObj: Record<string, unknown> = Array.isArray(parsed.data.criteria)
+      ? (parsed.data.criteria as Record<string, unknown>[]).reduce((acc, curr, idx) => ({
+          ...acc,
+          [String(curr && typeof curr === 'object' && 'criterion' in curr ? curr.criterion : idx)]: curr,
+        }), {})
+      : (parsed.data.criteria as Record<string, unknown>)
+
+    const evaluation = await db.saveEvaluation(sessionId, {
+      ...parsed.data,
+      overallScore: parsed.data.overallScore ?? 0,
+      criteria: criteriaObj,
+    })
     res.status(201).json({ evaluation })
   } catch (error) {
     console.error('Save evaluation error:', error)

@@ -50,21 +50,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const login = async (identifier: string, pass: string) => {
+  const login = useCallback(async (identifier: string, pass: string) => {
     const data = await authApiClient.login(identifier, pass)
     setUser(data.user)
     setProfile(data.profile)
     setPreferences(data.preferences || null)
-  }
+  }, [])
 
-  const register = async (data: { email: string; username: string; displayName: string; password: string }) => {
+  const register = useCallback(async (data: { email: string; username: string; displayName: string; password: string }) => {
     const res = await authApiClient.register(data)
     setUser(res.user)
     setProfile(res.profile)
     setPreferences(res.preferences || null)
-  }
+  }, [])
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await authApiClient.logout()
     } finally {
@@ -72,19 +72,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null)
       setPreferences(null)
     }
-  }
+  }, [])
 
-  const updateProfileState = async (data: Partial<Pick<UserProfile, 'displayName' | 'avatar' | 'bio' | 'visibility'>>) => {
+  const updateProfileState = useCallback(async (data: Partial<Pick<UserProfile, 'displayName' | 'avatar' | 'bio' | 'visibility'>>) => {
     const res = await authApiClient.updateProfile(data)
     setProfile(res.profile)
-  }
+  }, [])
 
-  const handleGoogleAuth = async (data: { code?: string; idToken?: string; state?: string }) => {
+  const handleGoogleAuth = useCallback(async (data: { code?: string; idToken?: string; state?: string }) => {
     const res = await authApiClient.googleCallback(data)
     setUser(res.user)
     setProfile(res.profile)
     setPreferences(res.preferences || null)
-  }
+  }, [])
 
   return (
     <AuthContext.Provider

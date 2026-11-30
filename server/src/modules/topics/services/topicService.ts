@@ -19,7 +19,7 @@ export class TopicService {
 
   constructor() {
     if (config.isGeminiConfigured && config.GEMINI_API_KEY) {
-      this.aiClient = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY })
+      this.aiClient = new GoogleGenAI({ apiKey: config.GEMINI_API_KEY, apiVersion: 'v1beta' })
     }
   }
 
@@ -122,15 +122,21 @@ Return ONLY a valid JSON object matching:
     if (!text) throw new Error('Empty response from AI topic generator')
 
     const parsed = JSON.parse(text)
+    // Enforce strict bounds on duration and word targets (5 to 60 minutes, 100 to 1000 words)
+    const rawMinutes = typeof parsed.suggestedDurationMinutes === 'number' ? parsed.suggestedDurationMinutes : 20
+    const clampedMinutes = Math.max(5, Math.min(60, rawMinutes))
+    const rawWordTarget = typeof parsed.suggestedWordTarget === 'number' ? parsed.suggestedWordTarget : 350
+    const clampedWordTarget = Math.max(100, Math.min(1000, rawWordTarget))
+
     return {
       id: `topic_ai_${Date.now()}`,
-      title: parsed.title,
-      description: parsed.description,
+      title: parsed.title || `Perspectives on ${request.category.toUpperCase()}`,
+      description: parsed.description || 'Analyze the foundational implications and provide reasoned arguments.',
       category: request.category,
       difficulty: request.difficulty,
-      suggestedDuration: (parsed.suggestedDurationMinutes || 20) * 60,
-      suggestedWordTarget: parsed.suggestedWordTarget || 350,
-      writingGuidance: parsed.writingGuidance || [],
+      suggestedDuration: clampedMinutes * 60,
+      suggestedWordTarget: clampedWordTarget,
+      writingGuidance: Array.isArray(parsed.writingGuidance) ? parsed.writingGuidance : [],
       isAiGenerated: true,
     }
   }

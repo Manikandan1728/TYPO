@@ -76,12 +76,15 @@ export interface ArenaPracticeItem {
 
 export interface ArenaEvaluationResult {
   id: string
-  overallScoreOutOfTen: number
+  evaluationStatus?: 'evaluated' | 'insufficient_content' | 'non_evaluable' | 'evaluation_failed'
+  isEvaluable?: boolean
+  evaluabilityReason?: string
+  overallScoreOutOfTen: number | null
   overallSummary: string
   criteria: ArenaCriterionResult[]
   corrections: ArenaCorrection[]
   practicePlan: ArenaPracticeItem[]
-  providerLabel: string
-  modelIdentifier: string
-  processingTimeMs: number
+  providerLabel?: string
+  modelIdentifier?: string
+  processingTimeMs?: number
 }

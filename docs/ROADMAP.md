@@ -230,6 +230,19 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - **Quality Gates**: 325 passing automated tests (204 frontend + 121 backend), 0 TypeScript errors, 0 Oxlint warnings, 7 Playwright browser verification screenshots (`phase9_1-01` to `phase9_1-07`).
 - Consolidated Phase 9.1 report in `docs/PHASE_9_1_COMPLETION_REPORT.md`.
 
+## Phase 9.2 — AI Writing Evaluation Accuracy and Scoring Integrity ✅
+
+- **Deterministic Content Evaluability Pre-Checks**: Instant heuristic screening (`evaluabilityAssessment.ts`) detecting empty submissions, token-length violations (<5 words), vowel/consonant distribution anomalies (keyboard mashing e.g. `asdfghjkl`), unspaced character sequences, and repetitive word spam in 2ms without wasting LLM tokens or fabricating false scores.
+- **Root Cause Resolution for Default 70% Defect**: Identified and eliminated silent `: 70` string fallback caused by criterion title vs ID mismatch, normalising identifiers and rejecting missing criteria with strict Zod validation.
+- **Strict 0–100 Rubric Scoring Anchors**: Re-engineered Gemini prompt `v2.2.0` with explicit performance tiers and anchors (0–10 non-evaluable, 11–29 poor, 30–49 developing, 50–69 competent, 70–84 proficient, 85–100 exemplary) enforcing independent dimension scoring.
+- **Server-Authoritative Weighted Calculation**: Enforced server mathematical computation $\sum (\text{dimensionScore} \times \text{weightPercentage} / 100)$, guaranteeing total adherence to rubric weights.
+- **Standardized Exam Band Integrity**: Eliminated generic `0.9` multiplier on non-exam categories; computed official band scales exclusively for standardized test categories (`ielts`, `toefl`, `gre`) with derived qualitative proficiency tiers for general essays. Non-evaluable submissions strictly yield `null` scores.
+- **Independent Cadence Telemetry Preservation**: Completely decoupled mechanical typing telemetry (Composition WPM, Gross WPM, keystrokes, active seconds) from content evaluation, preserving telemetry records even for non-evaluable text.
+- **Progression & Analytics Score Contamination Guard**: Blocked XP, credits, and achievements for non-evaluable sessions; updated analytics queries to exclude non-evaluable submissions from average score aggregates.
+- **Duration Authoritativeness**: Clamped topic generation duration strictly within supported 5 to 60 minutes (300 to 3600 seconds) with user override authority.
+- **Quality Gates**: 350 passing automated tests (206 frontend + 144 backend), 0 TypeScript errors, 0 Oxlint warnings, 5 Playwright browser screenshots (`01_random_characters_not_evaluable` to `05_performance_lab_analytics_exclusion`), and live Gemini verification across 8 synthetic essays (A–H) documented in `docs/LIVE_GEMINI_VERIFICATION_PHASE9_2.md`.
+- Consolidated Phase 9.2 report in `docs/PHASE_9_2_COMPLETION_REPORT.md`.
+
 ## Phase 10 — Deployment 🔜
 
 - Production deployment to cloud infrastructure

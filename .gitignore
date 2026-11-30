@@ -16,6 +16,9 @@ dist-ssr
 .env
 .env.*
 !.env.example
+*.credentials.json
+client_secret*.json
+google-credentials*.json
 
 # Editor directories and files
 .vscode/*

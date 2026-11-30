@@ -8,6 +8,14 @@ import { googleAuthService } from '../services/googleAuthService.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
 import { connectionManager } from '../../multiplayer/services/connectionManager.js'
 import {
+  loginRateLimiter,
+  registerRateLimiter,
+  passwordChangeRateLimiter,
+  oauthInitiateRateLimiter,
+  oauthCallbackRateLimiter,
+  oauthLinkRateLimiter,
+} from '../middleware/authRateLimiters.js'
+import {
   registerSchema,
   loginSchema,
   changePasswordSchema,
@@ -21,6 +29,46 @@ export const authRouter = Router()
 const resetTokens = new Map<string, { userId: string; expiresAt: Date }>()
 // In-memory state storage for OAuth CSRF protection (state -> expiresAt)
 const oauthStates = new Map<string, { expiresAt: Date }>()
+
+function cleanupExpiredStates() {
+  const now = new Date()
+  for (const [s, data] of oauthStates.entries()) {
+    if (data.expiresAt < now) {
+      oauthStates.delete(s)
+    }
+  }
+}
+
+// Track redeemed authorization codes to prevent replay attacks (code -> redeemedAt timestamp)
+const redeemedCodes = new Map<string, number>()
+
+function cleanupExpiredRedeemedCodes() {
+  const cutoff = Date.now() - 10 * 60 * 1000 // 10 minutes
+  for (const [codeKey, timestamp] of redeemedCodes.entries()) {
+    if (timestamp < cutoff) {
+      redeemedCodes.delete(codeKey)
+    }
+  }
+}
+
+interface InFlightAuthResult {
+  user: {
+    id: string
+    email: string
+    accountStatus: string
+    createdAt: Date
+  }
+  profile: any
+  preferences: any
+}
+
+interface InFlightExchange {
+  promise: Promise<InFlightAuthResult>
+  state: string | undefined
+}
+
+// In-flight deduplication cache to handle concurrent requests (e.g. React StrictMode mounts)
+const inFlightCodeExchanges = new Map<string, InFlightExchange>()
 
 async function generateUniqueUsername(base: string): Promise<string> {
   const cleaned = base.toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 15) || 'user'
@@ -40,7 +88,7 @@ async function generateUniqueUsername(base: string): Promise<string> {
 }
 
 // POST /api/v1/auth/register
-authRouter.post('/register', async (req: Request, res: Response) => {
+authRouter.post('/register', registerRateLimiter, async (req: Request, res: Response) => {
   try {
     const parsed = registerSchema.safeParse(req.body)
     if (!parsed.success) {
@@ -100,7 +148,7 @@ authRouter.post('/register', async (req: Request, res: Response) => {
 })
 
 // POST /api/v1/auth/login
-authRouter.post('/login', async (req: Request, res: Response) => {
+authRouter.post('/login', loginRateLimiter, async (req: Request, res: Response) => {
   try {
     const parsed = loginSchema.safeParse(req.body)
     if (!parsed.success) {
@@ -159,7 +207,10 @@ authRouter.post('/login', async (req: Request, res: Response) => {
 // POST /api/v1/auth/logout
 authRouter.post('/logout', async (req: Request, res: Response) => {
   try {
-    const token = req.cookies?.[sessionService.SESSION_COOKIE_NAME] || req.headers.authorization?.split(' ')[1]
+    const token =
+      req.cookies?.[sessionService.TYPO_SESSION_COOKIE_NAME] ||
+      req.cookies?.[sessionService.SESSION_COOKIE_NAME] ||
+      req.headers.authorization?.split(' ')[1]
     if (token) {
       const sessionWithUser = await sessionService.validateSessionToken(token)
       if (sessionWithUser) {
@@ -198,7 +249,7 @@ authRouter.get('/me', requireAuth, async (req: Request, res: Response) => {
 })
 
 // POST /api/v1/auth/change-password
-authRouter.post('/change-password', requireAuth, async (req: Request, res: Response) => {
+authRouter.post('/change-password', requireAuth, passwordChangeRateLimiter, async (req: Request, res: Response) => {
   try {
     const parsed = changePasswordSchema.safeParse(req.body)
     if (!parsed.success) {
@@ -369,8 +420,67 @@ authRouter.delete('/account', requireAuth, async (req: Request, res: Response) =
 
 // ── Google OAuth & Authentication Methods ────────────────────────────────────
 
+async function completeGoogleAuth(googleUser: any): Promise<InFlightAuthResult> {
+  let oauthAccount = await db.findOAuthAccount('google', googleUser.sub)
+  let user: UserRecord | null = null
+
+  if (oauthAccount) {
+    user = await db.findUserById(oauthAccount.userId)
+    if (!user || user.accountStatus === 'DELETED') {
+      const err = new Error('Account has been deleted or deactivated.')
+      ;(err as any).statusCode = 403
+      throw err
+    }
+  } else {
+    const existingUser = await db.findUserByEmail(googleUser.email)
+    if (existingUser) {
+      const err = new Error(
+        'An account with this email address already exists. Please log in with your password first to link your Google account.',
+      )
+      ;(err as any).statusCode = 409
+      ;(err as any).requiresLink = true
+      ;(err as any).email = googleUser.email
+      throw err
+    }
+
+    const username = await generateUniqueUsername(googleUser.name || googleUser.email.split('@')[0])
+    const displayName = googleUser.name || username
+
+    const created = await db.createUser({
+      email: googleUser.email,
+      passwordHash: null,
+      username,
+      displayName,
+      emailVerifiedAt: googleUser.emailVerified ? new Date() : null,
+    })
+    user = created.user
+
+    oauthAccount = await db.createOAuthAccount({
+      userId: user.id,
+      provider: 'google',
+      providerUserId: googleUser.sub,
+      email: googleUser.email,
+      avatarUrl: googleUser.picture ?? null,
+    })
+  }
+
+  const profile = await db.findProfileByUserId(user.id)
+  const preferences = await db.getPreferences(user.id)
+
+  return {
+    user: {
+      id: user.id,
+      email: user.email,
+      accountStatus: user.accountStatus,
+      createdAt: user.createdAt,
+    },
+    profile,
+    preferences,
+  }
+}
+
 // GET /api/v1/auth/google/url
-authRouter.get('/google/url', (_req: Request, res: Response) => {
+authRouter.get('/google/url', oauthInitiateRateLimiter, (req: Request, res: Response) => {
   try {
     if (!googleAuthService.isConfigured()) {
       res.status(503).json({
@@ -380,10 +490,20 @@ authRouter.get('/google/url', (_req: Request, res: Response) => {
       return
     }
 
+    cleanupExpiredStates()
     const state = crypto.randomBytes(32).toString('hex')
     oauthStates.set(state, { expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
 
-    const authUrl = googleAuthService.generateAuthUrl(state)
+    res.cookie('typo_oauth_state', state, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth',
+      maxAge: 10 * 60 * 1000,
+    })
+
+    const redirectUriParam = typeof req.query.redirectUri === 'string' ? req.query.redirectUri : undefined
+    const authUrl = googleAuthService.generateAuthUrl(state, redirectUriParam)
     res.json({ url: authUrl, state, configured: true })
   } catch (error) {
     console.error('Google auth url error:', error)
@@ -392,109 +512,149 @@ authRouter.get('/google/url', (_req: Request, res: Response) => {
 })
 
 // POST /api/v1/auth/google/callback
-authRouter.post('/google/callback', async (req: Request, res: Response) => {
+authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { code, idToken, state } = req.body
+    const { code, idToken, state, redirectUri } = req.body
 
     if (!code && !idToken) {
       res.status(400).json({ error: 'Either code or idToken is required for Google authentication.' })
       return
     }
 
-    if (state && oauthStates.has(state)) {
-      const stored = oauthStates.get(state)!
+    // CSRF / OAuth state validation
+    if (state !== undefined) {
+      cleanupExpiredStates()
+      const stored = oauthStates.get(state)
+      if (!stored || stored.expiresAt < new Date()) {
+        res.status(400).json({ error: 'Invalid or expired OAuth state. Please try again.' })
+        return
+      }
       oauthStates.delete(state)
-      if (stored.expiresAt < new Date()) {
-        res.status(400).json({ error: 'OAuth state has expired. Please try again.' })
+
+      const cookieState = req.cookies?.typo_oauth_state
+      if (cookieState && cookieState !== state) {
+        res.status(400).json({ error: 'OAuth state does not match the initiating browser session.' })
         return
       }
+      res.clearCookie('typo_oauth_state', { path: '/api/v1/auth' })
     }
 
-    const googleUser = idToken
-      ? await googleAuthService.verifyIdToken(idToken)
-      : await googleAuthService.exchangeCodeForUser(code)
+    const effectiveRedirect = typeof redirectUri === 'string' ? redirectUri : undefined
 
-    if (!googleUser || !googleUser.email || !googleUser.sub) {
-      res.status(400).json({ error: 'Failed to retrieve verified user information from Google.' })
-      return
-    }
+    if (code) {
+      cleanupExpiredRedeemedCodes()
 
-    let oauthAccount = await db.findOAuthAccount('google', googleUser.sub)
-    let user: UserRecord | null = null
-
-    if (oauthAccount) {
-      user = await db.findUserById(oauthAccount.userId)
-      if (!user || user.accountStatus === 'DELETED') {
-        res.status(403).json({ error: 'Account has been deleted or deactivated.' })
-        return
-      }
-    } else {
-      const existingUser = await db.findUserByEmail(googleUser.email)
-      if (existingUser) {
-        res.status(409).json({
-          error: 'An account with this email address already exists. Please log in with your password first to link your Google account.',
-          requiresLink: true,
-          email: googleUser.email,
+      // Anti-Replay: Prevent reusing already redeemed authorization codes
+      if (redeemedCodes.has(code)) {
+        res.status(400).json({
+          error: 'This authorization code has already been redeemed and cannot be replayed.',
         })
         return
       }
 
-      const username = await generateUniqueUsername(googleUser.name || googleUser.email.split('@')[0])
-      const displayName = googleUser.name || username
+      // Concurrent in-flight request deduplication (e.g. React StrictMode mounts)
+      if (inFlightCodeExchanges.has(code)) {
+        const inFlight = inFlightCodeExchanges.get(code)!
+        if (state && inFlight.state && state !== inFlight.state) {
+          res.status(400).json({ error: 'OAuth state mismatch on concurrent request.' })
+          return
+        }
 
-      const created = await db.createUser({
-        email: googleUser.email,
-        passwordHash: null,
-        username,
-        displayName,
-        emailVerifiedAt: googleUser.emailVerified ? new Date() : null,
-      })
-      user = created.user
-
-      oauthAccount = await db.createOAuthAccount({
-        userId: user.id,
-        provider: 'google',
-        providerUserId: googleUser.sub,
-        email: googleUser.email,
-        avatarUrl: googleUser.picture ?? null,
-      })
+        try {
+          const authResult = await inFlight.promise
+          // Note: Each request creates its own distinct authenticated session for the verified user
+          const { token } = await sessionService.createSession(authResult.user.id)
+          sessionService.setSessionCookie(res, token)
+          res.json({
+            user: authResult.user,
+            profile: authResult.profile,
+            preferences: authResult.preferences,
+          })
+          return
+        } catch (err: any) {
+          const status = err.statusCode || 400
+          res.status(status).json({
+            error: err.message || 'Google authentication failed.',
+            requiresLink: Boolean(err.requiresLink),
+            email: err.email,
+          })
+          return
+        }
+      }
     }
 
-    const { token } = await sessionService.createSession(user.id)
+    const executeAuth = async (): Promise<InFlightAuthResult> => {
+      const googleUser = idToken
+        ? await googleAuthService.verifyIdToken(idToken)
+        : await googleAuthService.exchangeCodeForUser(code, effectiveRedirect)
+
+      if (!googleUser || !googleUser.email || !googleUser.sub) {
+        throw new Error('Failed to retrieve verified user information from Google.')
+      }
+
+      return completeGoogleAuth(googleUser)
+    }
+
+    const authPromise = executeAuth()
+    if (code) {
+      inFlightCodeExchanges.set(code, { promise: authPromise, state })
+    }
+
+    let authResult: InFlightAuthResult
+    try {
+      authResult = await authPromise
+      if (code) {
+        redeemedCodes.set(code, Date.now())
+      }
+    } finally {
+      if (code) {
+        inFlightCodeExchanges.delete(code)
+      }
+    }
+
+    const { token } = await sessionService.createSession(authResult.user.id)
     sessionService.setSessionCookie(res, token)
-
-    const profile = await db.findProfileByUserId(user.id)
-    const preferences = await db.getPreferences(user.id)
-
     res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        accountStatus: user.accountStatus,
-        createdAt: user.createdAt,
-      },
-      profile,
-      preferences,
+      user: authResult.user,
+      profile: authResult.profile,
+      preferences: authResult.preferences,
     })
-  } catch (error) {
-    console.error('Google auth callback error:', error)
-    const message = error instanceof Error ? error.message : 'Google authentication failed.'
-    res.status(400).json({ error: message })
+  } catch (error: any) {
+    console.error('Google auth callback error:', error.message || 'Unknown error')
+    const status = error.statusCode || 400
+    res.status(status).json({
+      error: error.message || 'Google authentication failed.',
+      requiresLink: Boolean(error.requiresLink),
+      email: error.email,
+    })
   }
 })
 
 // POST /api/v1/auth/google/link
-authRouter.post('/google/link', requireAuth, async (req: Request, res: Response) => {
+authRouter.post('/google/link', requireAuth, oauthLinkRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { code, idToken } = req.body
+    const { code, idToken, redirectUri } = req.body
     if (!code && !idToken) {
       res.status(400).json({ error: 'Either code or idToken is required to link Google account.' })
       return
     }
 
+    if (code) {
+      cleanupExpiredRedeemedCodes()
+      if (redeemedCodes.has(code)) {
+        res.status(400).json({ error: 'This authorization code has already been redeemed and cannot be replayed.' })
+        return
+      }
+    }
+
+    const effectiveRedirect = typeof redirectUri === 'string' ? redirectUri : undefined
     const googleUser = idToken
       ? await googleAuthService.verifyIdToken(idToken)
-      : await googleAuthService.exchangeCodeForUser(code)
+      : await googleAuthService.exchangeCodeForUser(code, effectiveRedirect)
+
+    if (code) {
+      redeemedCodes.set(code, Date.now())
+    }
 
     const existingOAuth = await db.findOAuthAccount('google', googleUser.sub)
     if (existingOAuth) {
@@ -516,14 +676,14 @@ authRouter.post('/google/link', requireAuth, async (req: Request, res: Response)
 
     res.json({ message: 'Google account successfully linked.', account: linked })
   } catch (error) {
-    console.error('Google link error:', error)
+    console.error('Google link error:', error instanceof Error ? error.message : 'Unknown error')
     const message = error instanceof Error ? error.message : 'Failed to link Google account.'
     res.status(400).json({ error: message })
   }
 })
 
 // POST /api/v1/auth/google/unlink
-authRouter.post('/google/unlink', requireAuth, async (req: Request, res: Response) => {
+authRouter.post('/google/unlink', requireAuth, oauthLinkRateLimiter, async (req: Request, res: Response) => {
   try {
     const success = await db.unlinkOAuthAccount(req.user!.id, 'google')
     if (!success) {

@@ -1,7 +1,12 @@
 import dotenv from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { z } from 'zod'
 
-dotenv.config()
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+// Explicitly resolve server/.env relative to this file so it always loads regardless of working directory
+dotenv.config({ path: path.resolve(__dirname, '../../.env') })
+dotenv.config() // fallback to cwd if present
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
@@ -10,11 +15,11 @@ const envSchema = z.object({
   FRONTEND_ORIGIN: z.string().default('http://localhost:5173'),
   ALLOWED_ORIGINS: z.string().optional(), // Comma-separated list of allowed origins in production
   AI_PROVIDER: z.enum(['gemini', 'mock']).default('gemini'),
-  AI_MODEL: z.string().default('gemini-2.5-flash'),
+  AI_MODEL: z.string().default(process.env.GEMINI_MODEL || 'gemini-2.5-flash'),
   GEMINI_API_KEY: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_REDIRECT_URI: z.string().optional(),
+  GOOGLE_REDIRECT_URI: z.string().default(process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5173/auth/google/callback'),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(60),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   MAX_ESSAY_CHARS: z.coerce.number().default(20000),

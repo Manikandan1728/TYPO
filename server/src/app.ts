@@ -85,16 +85,8 @@ const apiLimiter = rateLimit({
   },
 })
 
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: (process.env.NODE_ENV === 'test' || process.env.VITEST === 'true') ? 10000 : 30,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many authentication attempts. Please wait 15 minutes before trying again.',
-    code: 'RATE_LIMIT_EXCEEDED',
-  },
-})
+// Re-export scoped authLimiter for backward compatibility
+export { authLimiter } from './modules/auth/middleware/authRateLimiters.js'
 
 // Attach Request ID & Operational Metrics middleware
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -275,7 +267,7 @@ app.post('/api/v1/topics/generate', apiLimiter, async (req: Request, res: Respon
 })
 
 // ── Phase 5 Routes with Database Readiness & Cache Isolation ────────────────
-app.use('/api/v1/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
+app.use('/api/v1/auth', requireDatabase, privateCacheIsolation, authRouter)
 app.use('/api/v1/profile', requireDatabase, privateCacheIsolation, profileRouter)
 app.use('/api/v1/writing', requireDatabase, privateCacheIsolation, writingRouter)
 app.use('/api/v1/typing', requireDatabase, privateCacheIsolation, typingRouter)
@@ -287,7 +279,7 @@ app.use('/api/v1/analytics', requireDatabase, privateCacheIsolation, analyticsRo
 app.use('/api/v1/competitive', requireDatabase, competitiveRouter)
 
 // Backward-compatible auth routes
-app.use('/api/auth', authLimiter, requireDatabase, privateCacheIsolation, authRouter)
+app.use('/api/auth', requireDatabase, privateCacheIsolation, authRouter)
 
 // GET /api/v1/metrics (Lightweight Operational Metrics)
 app.get('/api/v1/metrics', (_req: Request, res: Response) => {

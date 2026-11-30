@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export const evaluationRequestSchema = z.object({
   sessionId: z.string().min(1, 'Session ID is required'),
-  essayText: z.string().min(10, 'Essay text must be at least 10 characters').max(20000, 'Essay text exceeds maximum length of 20,000 characters'),
+  essayText: z.string().max(20000, 'Essay text exceeds maximum length of 20,000 characters'),
   topicTitle: z.string().min(1, 'Topic title is required'),
   topicDescription: z.string().default(''),
   category: z.enum([
