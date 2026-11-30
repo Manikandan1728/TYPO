@@ -16,6 +16,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!.env.production.example
 *.credentials.json
 client_secret*.json
 google-credentials*.json

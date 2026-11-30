@@ -54,43 +54,32 @@ src/
 
 | Document | Purpose |
 |----------|---------|
-| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Product vision and scope |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical architecture |
-| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Colour, typography, component guide |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Phase plan |
-| [`docs/TYPING_ENGINE.md`](docs/TYPING_ENGINE.md) | Typing engine and passage library |
-| [`docs/TYPING_METRICS.md`](docs/TYPING_METRICS.md) | WPM, accuracy, and consistency math |
-| [`docs/RACE_ENGINE.md`](docs/RACE_ENGINE.md) | Deterministic race simulation engine |
-| [`docs/OPPONENT_SIMULATION.md`](docs/OPPONENT_SIMULATION.md) | Human-like computer opponents |
-| [`docs/RENDERER_CONTRACT.md`](docs/RENDERER_CONTRACT.md) | Decoupled renderer adapter contract |
-| [`docs/3D_RENDERING.md`](docs/3D_RENDERING.md) | Three.js WebGL 3D rendering engine |
-| [`docs/VEHICLE_ASSETS.md`](docs/VEHICLE_ASSETS.md) | Procedural 3D vehicle geometry & liveries |
-| [`docs/ASSET_LICENSES.md`](docs/ASSET_LICENSES.md) | Open-source asset licensing & IP audit |
-| [`docs/RACE_ENVIRONMENT.md`](docs/RACE_ENVIRONMENT.md) | Midnight Grand Prix circuit & lighting |
-| [`docs/PARTICLE_EFFECTS.md`](docs/PARTICLE_EFFECTS.md) | Exhaust flames, sparks & tire smoke shaders |
-| [`docs/CAMERA_SYSTEM.md`](docs/CAMERA_SYSTEM.md) | Multi-perspective camera system & rig |
-| [`docs/AUDIO_SYSTEM.md`](docs/AUDIO_SYSTEM.md) | Procedural Web Audio engine & synthesizer |
-| [`docs/GRAPHICS_SETTINGS.md`](docs/GRAPHICS_SETTINGS.md) | Graphics presets & WebGL fallbacks |
-| [`docs/RENDERING_PERFORMANCE.md`](docs/RENDERING_PERFORMANCE.md) | 3D profiling, draw calls & benchmarks |
-| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Prisma PostgreSQL schema & ER diagram |
-| [`docs/DATABASE_SETUP.md`](docs/DATABASE_SETUP.md) | Docker Compose & database setup guide |
-| [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) | Argon2id auth & session architecture |
-| [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Phase 5 REST API endpoints |
-| [`docs/GOOGLE_AUTH_SETUP.md`](docs/GOOGLE_AUTH_SETUP.md) | Google OAuth & OpenID Connect setup guide |
-| [`docs/AI_PROVIDER_SETUP.md`](docs/AI_PROVIDER_SETUP.md) | Gemini LLM integration & 8-dimension rubric |
-| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Operational observability & health runbooks |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production build & container deployment guide |
-| [`docs/SESSION_SECURITY.md`](docs/SESSION_SECURITY.md) | HttpOnly cookie defense-in-depth |
-| [`docs/GUEST_MIGRATION.md`](docs/GUEST_MIGRATION.md) | Idempotent guest-to-cloud migration |
-| [`docs/CLOUD_PERSISTENCE.md`](docs/CLOUD_PERSISTENCE.md) | Multi-tenant writing & typing persistence |
-| [`docs/SOCIAL_SYSTEM.md`](docs/SOCIAL_SYSTEM.md) | Canonical friendship & player discovery |
-| [`docs/PRIVACY_AND_RETENTION.md`](docs/PRIVACY_AND_RETENTION.md) | Privacy controls & account deletion |
-| [`docs/MULTIPLAYER_PREPARATION.md`](docs/MULTIPLAYER_PREPARATION.md) | Phase 6 multiplayer architecture |
-| [`docs/TYPING_STORAGE.md`](docs/TYPING_STORAGE.md) | Typing persistence and quota handling |
-| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Versioned change log |
-| [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio state machine & timer engine |
-| [`docs/METRICS_FORMULAS.md`](docs/METRICS_FORMULAS.md) | Formal WPM & text statistical formulas |
-| [`docs/WRITING_STORAGE.md`](docs/WRITING_STORAGE.md) | Local persistence & draft recovery |
+| [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md) | Product vision, dual-engine identity, and core scope |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Technical architecture across frontend, backend, and real-time networking |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production build, Docker multi-stage container, and cloud configuration |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Operational observability, health probe endpoints, and runbooks |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Security policy, Argon2id encryption, CSRF protection, and rate limiting |
+| [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md) | Prisma PostgreSQL relational schema and entity relationships |
+| [`docs/DATABASE_SETUP.md`](docs/DATABASE_SETUP.md) | Neon PostgreSQL connection pooling, migrations, and local setup |
+| [`docs/API_REFERENCE.md`](docs/API_REFERENCE.md) | Production REST API endpoints and data contracts |
+| [`docs/SOCKET_PROTOCOL.md`](docs/SOCKET_PROTOCOL.md) | Real-time Socket.IO multiplayer protocol and packet schemas |
+| [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) | Design tokens, color palette, typography, and UI primitive standards |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Comprehensive versioned release changelog |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Product roadmap, completed phases, and upcoming releases |
+| [`docs/AUTHENTICATION.md`](docs/AUTHENTICATION.md) | Password credentials and Google OAuth authentication flows |
+| [`docs/GOOGLE_AUTH_SETUP.md`](docs/GOOGLE_AUTH_SETUP.md) | Google Cloud Console OAuth 2.0 configuration guide |
+| [`docs/AI_PROVIDER_SETUP.md`](docs/AI_PROVIDER_SETUP.md) | Google Gemini LLM setup and 8-dimension rubric configuration |
+| [`docs/AI_EVALUATION.md`](docs/AI_EVALUATION.md) | Essay evaluation pipeline, evaluability heuristics, and exam bands |
+| [`docs/WRITING_ENGINE.md`](docs/WRITING_ENGINE.md) | Writing Studio and Arena engine, state machine, and anti-paste protection |
+| [`docs/TYPING_ENGINE.md`](docs/TYPING_ENGINE.md) | Typing passage library, typing mechanics, and anti-cheat bounds |
+| [`docs/TYPING_METRICS.md`](docs/TYPING_METRICS.md) | Gross, Correct, Net WPM, accuracy, and consistency mathematical formulas |
+| [`docs/RACE_ENGINE.md`](docs/RACE_ENGINE.md) | Deterministic race simulation and bot difficulty tiers |
+| [`docs/MULTIPLAYER_ARCHITECTURE.md`](docs/MULTIPLAYER_ARCHITECTURE.md) | Authoritative room lifecycle, 10Hz synchronization, and matchmaking |
+| [`docs/3D_RENDERING.md`](docs/3D_RENDERING.md) | Three.js WebGL graphics pipeline, PBR materials, and camera system |
+| [`docs/VEHICLE_ASSETS.md`](docs/VEHICLE_ASSETS.md) | Procedural 3D vehicle geometry, spoke styles, and paint shaders |
+| [`docs/AUDIO_SYSTEM.md`](docs/AUDIO_SYSTEM.md) | Procedural Web Audio synthesizer and motorsport sound engine |
+| [`docs/GRAPHICS_SETTINGS.md`](docs/GRAPHICS_SETTINGS.md) | Graphics presets (Low to Ultra) and 2D canvas fallback |
+| [`docs/ASSET_LICENSES.md`](docs/ASSET_LICENSES.md) | Open-source asset licensing and third-party attribution |
 
 ## License
 

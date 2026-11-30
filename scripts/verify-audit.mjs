@@ -30,7 +30,7 @@ async function waitForServer(url, maxAttempts = 60) {
 }
 
 async function main() {
-  console.log('=== TYPO Phase 9.7: Final Product Audit & Comprehensive Journey Verification ===')
+  console.log('=== TYPO: Comprehensive Product Audit & Journey Verification ===')
 
   let backendSpawned = null
   let frontendSpawned = null

@@ -238,7 +238,7 @@ Project scaffolding, design system, routing, landing page, placeholder pages, te
 - **Independent Cadence Telemetry Preservation**: Completely decoupled mechanical typing telemetry (Composition WPM, Gross WPM, keystrokes, active seconds) from content evaluation, preserving telemetry records even for non-evaluable text.
 - **Progression & Analytics Score Contamination Guard**: Blocked XP, credits, and achievements for non-evaluable sessions; updated analytics queries to exclude non-evaluable submissions from average score aggregates.
 - **Duration Authoritativeness**: Clamped topic generation duration strictly within supported 5 to 60 minutes (300 to 3600 seconds) with user override authority.
-- **Quality Gates**: 350 passing automated tests (206 frontend + 144 backend), 0 TypeScript errors, 0 Oxlint warnings, 5 Playwright browser screenshots (`01_random_characters_not_evaluable` to `05_performance_lab_analytics_exclusion`), and live Gemini verification across 8 synthetic essays (A–H) documented in `docs/LIVE_GEMINI_VERIFICATION_PHASE9_2.md`.
+- **Quality Gates**: 350 passing automated tests (206 frontend + 144 backend), 0 TypeScript errors, 0 Oxlint warnings, 5 Playwright browser screenshots (`01_random_characters_not_evaluable` to `05_performance_lab_analytics_exclusion`), and live Gemini verification across 8 synthetic essays (A–H).
 
 ## Phase 9.3 — Premium Garage, Realistic Vehicles & Racing Visual Upgrade ✅
 
