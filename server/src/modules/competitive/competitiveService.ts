@@ -202,6 +202,8 @@ export async function getUserRatingHistory(userId: string, limit = 20, offset = 
 
 /**
  * Leaderboard: Ranked by Rating
+ * Only players with at least 1 completed ranked race are eligible to appear on the leaderboard.
+ * Unranked accounts (0 ranked races) are excluded from competitive standings.
  */
 export async function getRatingLeaderboard(limit = 50, offset = 0): Promise<{ entries: LeaderboardEntry[]; total: number }> {
   const boundedLimit = Math.min(Math.max(1, limit), 100);
@@ -209,6 +211,9 @@ export async function getRatingLeaderboard(limit = 50, offset = 0): Promise<{ en
 
   const [profiles, total] = await Promise.all([
     prisma.competitiveProfile.findMany({
+      where: {
+        rankedRacesCount: { gt: 0 },
+      },
       orderBy: [
         { rating: 'desc' },
         { rankedVictories: 'desc' },
@@ -235,7 +240,11 @@ export async function getRatingLeaderboard(limit = 50, offset = 0): Promise<{ en
         },
       },
     }),
-    prisma.competitiveProfile.count(),
+    prisma.competitiveProfile.count({
+      where: {
+        rankedRacesCount: { gt: 0 },
+      },
+    }),
   ]);
 
   const entries: LeaderboardEntry[] = profiles.map((p, idx) => {
@@ -334,6 +343,7 @@ export async function getSpeedLeaderboard(limit = 50, offset = 0): Promise<{ ent
 
 /**
  * Leaderboard: Most Victories
+ * Only players with at least 1 victory are eligible.
  */
 export async function getVictoriesLeaderboard(limit = 50, offset = 0): Promise<{ entries: LeaderboardEntry[]; total: number }> {
   const boundedLimit = Math.min(Math.max(1, limit), 100);
@@ -341,6 +351,9 @@ export async function getVictoriesLeaderboard(limit = 50, offset = 0): Promise<{
 
   const [profiles, total] = await Promise.all([
     prisma.competitiveProfile.findMany({
+      where: {
+        rankedVictories: { gt: 0 },
+      },
       orderBy: [
         { rankedVictories: 'desc' },
         { rating: 'desc' },
@@ -366,7 +379,11 @@ export async function getVictoriesLeaderboard(limit = 50, offset = 0): Promise<{
         },
       },
     }),
-    prisma.competitiveProfile.count(),
+    prisma.competitiveProfile.count({
+      where: {
+        rankedVictories: { gt: 0 },
+      },
+    }),
   ]);
 
   const entries: LeaderboardEntry[] = profiles.map((p, idx) => {
@@ -419,7 +436,10 @@ export async function getFriendsLeaderboard(userId: string, limit = 50, offset =
 
   const [profiles, total] = await Promise.all([
     prisma.competitiveProfile.findMany({
-      where: { userId: { in: idsArray } },
+      where: {
+        userId: { in: idsArray },
+        rankedRacesCount: { gt: 0 },
+      },
       orderBy: [{ rating: 'desc' }, { rankedVictories: 'desc' }],
       take: boundedLimit,
       skip: boundedOffset,
@@ -442,7 +462,12 @@ export async function getFriendsLeaderboard(userId: string, limit = 50, offset =
         },
       },
     }),
-    prisma.competitiveProfile.count({ where: { userId: { in: idsArray } } }),
+    prisma.competitiveProfile.count({
+      where: {
+        userId: { in: idsArray },
+        rankedRacesCount: { gt: 0 },
+      },
+    }),
   ]);
 
   const entries: LeaderboardEntry[] = profiles.map((p, idx) => {

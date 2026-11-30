@@ -46,12 +46,18 @@ competitiveRouter.get('/history', requireAuth, async (req: Request, res: Respons
   }
 });
 
-// Leaderboards: rating, speed, victories, friends
-competitiveRouter.get('/leaderboard', async (req: Request, res: Response) => {
+// Leaderboards: rating, speed, victories, friends — protected for authenticated users only
+competitiveRouter.get('/leaderboard', requireAuth, async (req: Request, res: Response) => {
+  // Prevent shared HTTP caches from serving authenticated leaderboard responses to guests
+  res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
   try {
     const type = (req.query.type as string) || 'rating';
     const limit = parseInt(req.query.limit as string) || 50;
     const offset = parseInt(req.query.offset as string) || 0;
+    const userId = req.session!.userId;
 
     if (type === 'speed') {
       const data = await getSpeedLeaderboard(limit, offset);
@@ -64,11 +70,6 @@ competitiveRouter.get('/leaderboard', async (req: Request, res: Response) => {
     }
 
     if (type === 'friends') {
-      // Friends leaderboard requires authentication
-      const userId = req.session?.userId;
-      if (!userId) {
-        return res.status(401).json({ error: 'Authentication required for friends leaderboard' });
-      }
       const data = await getFriendsLeaderboard(userId, limit, offset);
       return res.json(data);
     }

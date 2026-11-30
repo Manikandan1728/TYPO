@@ -151,8 +151,16 @@ export function LeaderboardsPage() {
             {error}
           </div>
         ) : entries.length === 0 ? (
-          <div className="p-16 text-center text-sm text-muted">
-            No racers ranked on this leaderboard yet. Complete competitive multiplayer races to appear here!
+          <div className="p-16 text-center">
+            <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-surfaceElevated border border-subtle flex items-center justify-center text-lime font-mono text-lg font-bold">
+              #1
+            </div>
+            <h3 className="font-display font-semibold text-white text-base mb-1">
+              The competition starts here.
+            </h3>
+            <p className="text-sm text-muted max-w-sm mx-auto">
+              Complete an eligible ranked race to earn your place on the official leaderboard.
+            </p>
           </div>
         ) : (
           <div className="overflow-x-auto">

@@ -507,7 +507,6 @@ export class InMemoryDatabaseStore implements IDatabaseStore {
   }
 
   async findOAuthAccount(provider: string, providerUserId: string): Promise<OAuthAccountRecord | null> {
-    const key = `${provider}:${providerUserId}`
     for (const acc of this.oauthAccounts.values()) {
       if (acc.provider === provider && acc.providerUserId === providerUserId) {
         return { ...acc }

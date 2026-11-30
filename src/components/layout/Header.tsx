@@ -14,8 +14,12 @@ export function Header() {
     { label: 'Typing Arena', path: '/arena' },
     { label: 'Multiplayer', path: '/multiplayer' },
     { label: 'Garage', path: '/garage' },
-    { label: 'Leaderboards', path: '/leaderboards' },
-    ...(isAuthenticated ? [{ label: 'Performance Lab', path: '/analytics' }] : []),
+    ...(isAuthenticated
+      ? [
+          { label: 'Leaderboards', path: '/leaderboards' },
+          { label: 'Performance Lab', path: '/analytics' },
+        ]
+      : []),
   ]
 
   return (

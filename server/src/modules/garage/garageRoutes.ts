@@ -26,7 +26,7 @@ import {
   saveLoadout,
   getPlayerInventory,
 } from './inventoryService.js'
-import { ACHIEVEMENT_CATALOG, getAchievement } from '../../data/achievementCatalog.js'
+import { ACHIEVEMENT_CATALOG } from '../../data/achievementCatalog.js'
 import { COSMETIC_CATALOG } from '../../data/cosmeticCatalog.js'
 import { DAILY_GOALS } from '../../data/progressionConfig.js'
 

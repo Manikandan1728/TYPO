@@ -61,7 +61,13 @@ export const router = createBrowserRouter([
         path: 'leaderboards',
         lazy: async () => {
           const { LeaderboardsPage } = await import('./pages/LeaderboardsPage')
-          return { Component: LeaderboardsPage }
+          return {
+            Component: () => (
+              <ProtectedRoute>
+                <LeaderboardsPage />
+              </ProtectedRoute>
+            ),
+          }
         },
       },
       {

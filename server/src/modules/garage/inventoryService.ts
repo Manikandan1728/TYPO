@@ -14,11 +14,9 @@
 
 import { prisma } from '../../db/prisma.js'
 import {
-  COSMETIC_CATALOG,
   DEFAULT_LOADOUT,
   STARTER_COSMETIC_IDS,
   getCosmetic,
-  type CosmeticDefinition,
 } from '../../data/cosmeticCatalog.js'
 import { VEHICLE_CATALOG, getVehicle, isVehicleUnlocked } from '../../data/vehicleCatalog.js'
 import {
