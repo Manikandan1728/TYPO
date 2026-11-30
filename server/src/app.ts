@@ -1,4 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express'
+import path from 'path'
+import fs from 'fs'
+import { fileURLToPath } from 'url'
 import cors from 'cors'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
@@ -285,6 +288,53 @@ app.use('/api/auth', requireDatabase, privateCacheIsolation, authRouter)
 app.get('/api/v1/metrics', (_req: Request, res: Response) => {
   res.json(metrics.getSnapshot())
 })
+
+// ── Production Frontend Static File Serving & SPA Fallback ───────────────────
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+// Check both ../../dist (running from server/src or server/dist) and ../dist
+const clientDistCandidates = [
+  path.resolve(__dirname, '../../dist'),
+  path.resolve(__dirname, '../dist'),
+  path.resolve(process.cwd(), 'dist'),
+]
+const clientDistPath = clientDistCandidates.find((dir) => fs.existsSync(path.join(dir, 'index.html')))
+
+if (clientDistPath) {
+  logger.info('HttpServer', `Serving compiled frontend bundle from: ${clientDistPath}`)
+  app.use(express.static(clientDistPath, {
+    maxAge: '1d',
+    index: false, // Handle index serving in catch-all for proper SPA routing
+  }))
+
+  // SPA Fallback: serve index.html for all non-API GET requests
+  app.get('*', (req: Request, res: Response, next: NextFunction): void => {
+    // Never intercept API routes or socket endpoints
+    if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
+      res.status(404).json({
+        error: 'API endpoint not found',
+        code: 'NOT_FOUND',
+        path: req.path,
+      })
+      return
+    }
+    const indexPath = path.join(clientDistPath, 'index.html')
+    res.sendFile(indexPath, (err) => {
+      if (err) {
+        next(err)
+      }
+    })
+  })
+} else {
+  // Missing API endpoint catch-all when no frontend bundle is mounted
+  app.all('/api/*', (req: Request, res: Response) => {
+    res.status(404).json({
+      error: 'API endpoint not found',
+      code: 'NOT_FOUND',
+      path: req.path,
+    })
+  })
+}
 
 // 5. Centralized Error Handler
 app.use((err: unknown, req: Request, res: Response, _next: unknown) => {

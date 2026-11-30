@@ -10,7 +10,7 @@ dotenv.config() // fallback to cwd if present
 
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
-  HOST: z.string().default('127.0.0.1'),
+  HOST: z.string().default(process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1')),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   FRONTEND_ORIGIN: z.string().default('http://localhost:5173'),
   ALLOWED_ORIGINS: z.string().optional(), // Comma-separated list of allowed origins in production
