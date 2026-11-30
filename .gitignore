@@ -35,3 +35,16 @@ google-credentials*.json
 .neon
 screenshots/
 
+# Build and testing artifacts
+*.tsbuildinfo
+coverage/
+test-results/
+playwright-report/
+.playwright/
+.cache/
+
+# Private keys
+*.pem
+*.key
+*.p12
+*.pfx
