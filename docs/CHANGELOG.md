@@ -2,7 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.12.1] — 2026-11-30
+## [0.14.1] — 2026-11-30
+
+### Added — Phase 9.5: Writing Arena Manual Typing Enforcement
+
+- **Active Writing Arena Anti-Paste Integrity (`ArenaEditor.tsx`):**
+  - Blocked keyboard paste combinations: `Ctrl+V`, `Cmd+V`, and `Ctrl+Shift+V` with immediate `preventDefault()`.
+  - Blocked text cut (`Ctrl+X`) and copy (`Ctrl+C`) shortcuts during active sprint composition to prevent external round-tripping.
+  - Intercepted native browser clipboard events: `paste`, `copy`, and `cut` on the active editor textarea.
+  - Blocked external drag-and-drop text insertion via `drop` event and `dragover` prevention.
+  - Intercepted modern synthetic `beforeinput` events for `insertFromPaste` and `insertFromDrop`.
+  - Scoped all restrictions strictly to the active `ArenaEditor` textarea, leaving global application inputs unaffected.
+- **User Integrity Feedback & Toast Throttling:**
+  - Added pre-session setup modal notice in `ArenaSetupModal.tsx`: *"Manual typing only. Clipboard and external text insertion are disabled to ensure authentic writing and typing practice."*
+  - Added non-intrusive floating toast notification: *"Paste is disabled in Writing Arena. Compose your response using your own words."* with a 2000ms debounce/throttle against toast spamming.
+  - Added real-time anti-paste indicator badge with shield icon in `ArenaEditor` top telemetry bar.
+- **Typing Metrics & Export Integrity:**
+  - Blocked paste attempts strictly produce 0 characters in the textarea, never inflating keystrokes, word count, or Composition WPM.
+  - Preserved natural writing ergonomics: text editing, cursor navigation, backspace, delete, undo, redo, and IME composition.
+  - Preserved full post-submission essay copying and exporting in report view once sprint is finalized.
+- **Verification & Testing:**
+  - Added 7 dedicated Vitest automated tests in `src/features/writing/arena/arenaAntiPaste.test.tsx` (all passing).
+  - Captured 5 Playwright browser verification screenshots in `docs/screenshots/phase9_5/`.
+
+## [0.14.0] — 2026-11-30
 
 ### Fixed — Phase 9.2: AI Evaluation Accuracy and Scoring Integrity
 

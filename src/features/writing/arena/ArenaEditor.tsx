@@ -17,6 +17,7 @@ export function ArenaEditor({
   const [content, setContent] = useState('')
   const [focusMode, setFocusMode] = useState(false)
   const [fontSize, setFontSize] = useState<'sm' | 'md' | 'lg'>('md')
+  const [toastMessage, setToastMessage] = useState<string | null>(null)
 
   // Timers and metrics state
   const totalDurationSeconds = config.durationMinutes * 60
@@ -27,12 +28,24 @@ export function ArenaEditor({
   // Input telemetry tracking
   const [keystrokes, setKeystrokes] = useState(0)
   const [backspaces, setBackspaces] = useState(0)
-  const [pastedChars, setPastedChars] = useState(0)
   const [timeline, setTimeline] = useState<Array<{ second: number; wpm: number; words: number }>>([])
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const contentRef = useRef('')
-  const pastedCharsRef = useRef(0)
+  const lastToastTimeRef = useRef(0)
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const showBlockedToast = (msg: string) => {
+    const now = Date.now()
+    if (now - lastToastTimeRef.current < 2000) return // Throttle toast notification spam
+    lastToastTimeRef.current = now
+
+    setToastMessage(msg)
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current)
+    toastTimeoutRef.current = setTimeout(() => {
+      setToastMessage(null)
+    }, 3200)
+  }
 
   // Focus textarea on mount
   useEffect(() => {
@@ -55,8 +68,7 @@ export function ArenaEditor({
         const next = e + 1
         if (next > 0 && next % 5 === 0) {
           const wCount = contentRef.current.trim().split(/\s+/).filter(Boolean).length
-          const effWords = Math.max(0, wCount - Math.floor(pastedCharsRef.current / 5))
-          const curWpm = Math.round((effWords / (next / 60)) * 10) / 10
+          const curWpm = Math.round((wCount / (next / 60)) * 10) / 10
           setTimeline((prev) => [...prev, { second: next, wpm: curWpm, words: wCount }])
         }
         return next
@@ -70,14 +82,33 @@ export function ArenaEditor({
   const words = content.trim().split(/\s+/).filter(Boolean).length
   const progressPercent = Math.min(100, Math.round((words / config.targetWords) * 100))
 
-  // Composition WPM (excluding pasted characters to preserve integrity)
-  const effectiveWords = Math.max(0, words - Math.floor(pastedChars / 5))
+  // Composition WPM (manual composition speed across elapsed time)
   const minutes = Math.max(1 / 60, elapsedSeconds / 60)
-  const compositionWpm = Math.round((effectiveWords / minutes) * 10) / 10
+  const compositionWpm = Math.round((words / minutes) * 10) / 10
   const grossWpm = Math.round(((keystrokes / 5) / minutes) * 10) / 10
   const targetWpm = Math.round((config.targetWords / config.durationMinutes) * 10) / 10
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    // Intercept keyboard shortcuts for paste (Ctrl+V, Cmd+V, Ctrl+Shift+V)
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key === 'v' || e.key === 'V')
+    ) {
+      e.preventDefault()
+      showBlockedToast('Paste is disabled in Writing Arena. Compose your response using your own words.')
+      return
+    }
+
+    // Intercept keyboard shortcuts for copy and cut inside active session (Ctrl+C, Cmd+C, Ctrl+X, Cmd+X)
+    if (
+      (e.ctrlKey || e.metaKey) &&
+      (e.key === 'c' || e.key === 'C' || e.key === 'x' || e.key === 'X')
+    ) {
+      e.preventDefault()
+      showBlockedToast('Copy and cut are disabled in Writing Arena during active composition.')
+      return
+    }
+
     if (e.key === 'Backspace' || e.key === 'Delete') {
       setBackspaces((b) => b + 1)
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
@@ -86,13 +117,30 @@ export function ArenaEditor({
   }
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
-    const text = e.clipboardData.getData('text/plain')
-    if (text) {
-      setPastedChars((prev) => {
-        const next = prev + text.length
-        pastedCharsRef.current = next
-        return next
-      })
+    e.preventDefault()
+    showBlockedToast('Paste is disabled in Writing Arena. Compose your response using your own words.')
+  }
+
+  const handleCopy = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    e.preventDefault()
+    showBlockedToast('Copy is disabled during active composition. You can export your essay after submission.')
+  }
+
+  const handleCut = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    e.preventDefault()
+    showBlockedToast('Cut is disabled during active composition. Use backspace or delete to edit.')
+  }
+
+  const handleDrop = (e: React.DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault()
+    showBlockedToast('Text drag-and-drop is disabled in Writing Arena.')
+  }
+
+  const handleBeforeInput = (e: React.FormEvent<HTMLTextAreaElement>) => {
+    const inputEvent = e.nativeEvent as InputEvent
+    if (inputEvent && (inputEvent.inputType === 'insertFromPaste' || inputEvent.inputType === 'insertFromDrop')) {
+      e.preventDefault()
+      showBlockedToast('External text insertion is disabled in Writing Arena.')
     }
   }
 
@@ -102,7 +150,7 @@ export function ArenaEditor({
       charCount: content.length,
       keystrokes,
       backspaces,
-      pastedChars,
+      pastedChars: 0,
       elapsedSeconds,
       remainingSeconds,
       compositionWpm,
@@ -225,13 +273,11 @@ export function ArenaEditor({
           </div>
         )}
 
-        {/* Pasted text disclaimer notification if detected */}
-        {pastedChars > 0 && (
-          <div className="mb-3 flex items-center justify-between rounded-xl border border-subtle bg-surfaceElevated/60 px-3 py-1.5 font-mono text-[11px] text-muted">
-            <span>📋 Pasted text detected ({pastedChars} chars)</span>
-            <span className="text-lime">Excluded from composition typing speed</span>
-          </div>
-        )}
+        {/* Anti-Paste Integrity Banner */}
+        <div className="mb-3 flex items-center justify-between rounded-xl border border-subtle bg-surfaceElevated/60 px-3 py-1.5 font-mono text-[11px] text-muted">
+          <span>🔒 Manual Typing Only</span>
+          <span className="text-lime">External paste &amp; drop disabled</span>
+        </div>
 
         {/* Native distraction-free textarea */}
         <textarea
@@ -243,12 +289,27 @@ export function ArenaEditor({
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
+          onCopy={handleCopy}
+          onCut={handleCut}
+          onDrop={handleDrop}
+          onDragOver={(e) => e.preventDefault()}
+          onBeforeInput={handleBeforeInput}
           placeholder="Compose your original arguments, structured observations, and evidence here..."
           className={`w-full flex-1 resize-none rounded-2xl border border-subtle bg-surface/50 p-6 font-body text-white leading-relaxed placeholder-muted/30 focus:border-lime/80 focus:bg-surface focus:outline-none focus:ring-1 focus:ring-lime ${
             fontSize === 'sm' ? 'text-sm' : fontSize === 'lg' ? 'text-lg' : 'text-base'
           }`}
           style={{ minHeight: '400px' }}
         />
+
+        {/* Floating anti-paste toast notification */}
+        {toastMessage && (
+          <div className="fixed bottom-8 right-8 z-50 flex items-center gap-3 rounded-2xl border border-lime/40 bg-midnight/95 px-5 py-3 shadow-2xl backdrop-blur-md animate-fade-in text-xs font-mono">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-lime text-midnight font-bold text-[10px]">
+              !
+            </span>
+            <span className="text-white">{toastMessage}</span>
+          </div>
+        )}
 
         {/* Footer controls */}
         <div className="mt-4 flex items-center justify-between border-t border-subtle pt-4 text-xs text-muted">

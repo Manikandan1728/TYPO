@@ -183,6 +183,19 @@ export function ArenaSetupModal({
             )}
           </div>
 
+          {/* Writing Integrity Notice */}
+          <div className="flex items-start gap-2.5 rounded-2xl border border-lime/30 bg-lime/5 p-3.5 text-xs">
+            <span className="font-mono text-lime font-bold">🔒</span>
+            <div className="flex flex-col gap-0.5">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-lime">
+                Manual Typing Integrity
+              </span>
+              <p className="text-[11px] text-zinc-300 leading-relaxed">
+                Manual typing only. Clipboard and external text insertion are disabled to ensure authentic writing and typing practice.
+              </p>
+            </div>
+          </div>
+
           {/* Action Buttons */}
           <button
             type="submit"

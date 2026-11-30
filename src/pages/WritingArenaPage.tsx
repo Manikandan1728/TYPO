@@ -103,7 +103,7 @@ export function WritingArenaPage() {
           essayText,
           topicTitle: topic?.title || 'Original Essay',
           topicDescription: topic?.description || '',
-          category: 'writing_arena',
+          category: config.category,
           difficulty: config.difficulty,
           mode: 'deep_ai',
         }),

@@ -57,6 +57,19 @@ describe('AI Writing Arena Frontend Components (Phase 9.1)', () => {
       expect(screen.getByText(/High target speed/i)).toBeDefined()
     })
 
+    it('displays manual typing integrity notice in setup modal', () => {
+      render(
+        <ArenaSetupModal
+          isOpen={true}
+          initialConfig={{ targetWords: 300, durationMinutes: 15, category: 'technology', difficulty: 'intermediate' }}
+          onConfirm={vi.fn()}
+        />,
+      )
+
+      expect(screen.getByText(/Manual Typing Integrity/i)).toBeDefined()
+      expect(screen.getByText(/Manual typing only\. Clipboard and external text insertion are disabled/i)).toBeDefined()
+    })
+
     it('submits selected parameters on form submit', () => {
       const onConfirm = vi.fn()
       render(
