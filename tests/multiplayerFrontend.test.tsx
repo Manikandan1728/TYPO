@@ -25,6 +25,7 @@ describe('Multiplayer Frontend Networking & UI Suite', () => {
       login: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
+      handleGoogleAuth: vi.fn(),
       refreshUser: vi.fn(),
       updateProfileState: vi.fn(),
     })
@@ -55,7 +56,7 @@ describe('Multiplayer Frontend Networking & UI Suite', () => {
         userId: 'usr_racer_1',
         username: 'speeddemon',
         displayName: 'Speed Demon',
-        bio: null,
+        bio: '',
         avatar: 'apex-predator',
         visibility: 'PUBLIC',
         createdAt: new Date().toISOString(),
@@ -67,6 +68,7 @@ describe('Multiplayer Frontend Networking & UI Suite', () => {
       login: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
+      handleGoogleAuth: vi.fn(),
       refreshUser: vi.fn(),
       updateProfileState: vi.fn(),
     })
@@ -100,7 +102,7 @@ describe('Multiplayer Frontend Networking & UI Suite', () => {
         userId: 'usr_racer_1',
         username: 'speeddemon',
         displayName: 'Speed Demon',
-        bio: null,
+        bio: '',
         avatar: 'apex-predator',
         visibility: 'PUBLIC',
         createdAt: new Date().toISOString(),
@@ -112,6 +114,7 @@ describe('Multiplayer Frontend Networking & UI Suite', () => {
       login: vi.fn(),
       register: vi.fn(),
       logout: vi.fn(),
+      handleGoogleAuth: vi.fn(),
       refreshUser: vi.fn(),
       updateProfileState: vi.fn(),
     })

@@ -17,6 +17,7 @@ describe('EvaluationService & Provider Fallback', () => {
 
   const dummyLocalResult: EvaluationResult = {
     sessionId: 'test-fallback',
+    mode: 'quick',
     evaluatedAt: 1234567890,
     evaluatorVersion: 'nlp-v1.0.0',
     providerType: 'local_nlp',

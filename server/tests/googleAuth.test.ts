@@ -45,7 +45,7 @@ describe('Google OAuth & Authentication Methods (Phase 9.1)', () => {
       expect(res.body.profile).toBeDefined()
 
       // Verifies cookie is set
-      const cookies = res.headers['set-cookie'] as string[]
+      const cookies = (res.headers['set-cookie'] || []) as string[]
       expect(cookies).toBeDefined()
       expect(cookies.some((c) => c.includes('typo_session='))).toBe(true)
 
@@ -134,7 +134,7 @@ describe('Google OAuth & Authentication Methods (Phase 9.1)', () => {
         .send({ idToken: mockToken })
 
       expect(regRes.status).toBe(200)
-      const cookies = regRes.headers['set-cookie'] as string[]
+      const cookies = (regRes.headers['set-cookie'] || []) as string[]
       expect(cookies).toBeDefined()
       const typoCookie = cookies.find((c) => c.includes('typo_session=')) || cookies[0]
       const sessionToken = typoCookie.split(';')[0].split('=')[1]
@@ -210,7 +210,7 @@ describe('Google OAuth & Authentication Methods (Phase 9.1)', () => {
       const urlRes = await request(app).get('/api/v1/auth/google/url')
       if (urlRes.status === 200) {
         const validState = urlRes.body.state
-        const cookies = urlRes.headers['set-cookie'] as string[]
+        const cookies = (urlRes.headers['set-cookie'] || []) as string[]
         expect(cookies).toBeDefined()
 
         // Step 2: Attacker tries to use validState with a forged or mismatched cookie
@@ -271,7 +271,7 @@ describe('Google OAuth & Authentication Methods (Phase 9.1)', () => {
         .send({ idToken: mockToken })
 
       expect(loginRes.status).toBe(200)
-      const cookies = loginRes.headers['set-cookie'] as string[]
+      const cookies = (loginRes.headers['set-cookie'] || []) as string[]
       expect(cookies).toBeDefined()
       const sessionCookie = cookies.find((c) => c.includes('typo_session='))!
       expect(sessionCookie).toBeDefined()

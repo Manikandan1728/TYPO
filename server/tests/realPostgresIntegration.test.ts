@@ -78,10 +78,10 @@ describe('Real PostgreSQL Integration & Verification Suite', () => {
   it('4. verifies password authentication against stored Argon2id hash', async () => {
     const user = await prismaStore.findUserByEmail(testUserEmail)
     expect(user).not.toBeNull()
-    const valid = await passwordService.verifyPassword(testPassword, user!.passwordHash)
+    const valid = await passwordService.verifyPassword(testPassword, user!.passwordHash!)
     expect(valid).toBe(true)
 
-    const invalid = await passwordService.verifyPassword('WrongPassword123!', user!.passwordHash)
+    const invalid = await passwordService.verifyPassword('WrongPassword123!', user!.passwordHash!)
     expect(invalid).toBe(false)
   }, 20000)
 

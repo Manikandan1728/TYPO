@@ -190,9 +190,9 @@ describe('Phase 6.5 Social & Matchmaking Domain Test Suite', () => {
       expect(candidates[0].map((c) => c.userId).sort()).toEqual(['u1', 'u2'])
 
       // Create match offer
-      let expiredCalled = false
+      let _expiredCalled = false
       const offer = mm.createMatchOffer(candidates[0], () => {
-        expiredCalled = true
+        _expiredCalled = true
       })
       expect(offer.participantCount).toBe(2)
       expect(mm.isQueued('u1')).toBe(false) // Removed from queue while in offer

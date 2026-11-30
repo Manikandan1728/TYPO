@@ -8,6 +8,7 @@ function createMockRoom(): InternalRoom {
     code: 'PER001',
     name: 'Periodic Snapshot GP',
     hostId: 'user-host',
+    type: 'private',
     state: 'ready',
     version: 1,
     settings: {
@@ -77,6 +78,7 @@ describe('Authoritative 10Hz Periodic Snapshot Lifecycle Suite', () => {
   it('1. emits 10Hz periodic snapshots without typing and keeps versions monotonic', () => {
     const startRes = raceManager.startRace(room, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
     const raceId = startRes.data.raceId
 
     // Advance past 3s countdown
@@ -104,6 +106,7 @@ describe('Authoritative 10Hz Periodic Snapshot Lifecycle Suite', () => {
   it('2. reconnection does not create duplicate timers and completion clears timer + freezes standings', () => {
     const startRes = raceManager.startRace(room, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
     const raceId = startRes.data.raceId
     vi.advanceTimersByTime(3100)
 
@@ -133,6 +136,7 @@ describe('Authoritative 10Hz Periodic Snapshot Lifecycle Suite', () => {
 
   it('3. cancelRace, resetRoomRace (rematch), and shutdown all clear periodic timers', () => {
     const startRes = raceManager.startRace(room, 'user-host')
+    if (!startRes.success) throw new Error('Failed to start race')
     const raceId = startRes.data.raceId
     vi.advanceTimersByTime(3100)
 
@@ -148,6 +152,7 @@ describe('Authoritative 10Hz Periodic Snapshot Lifecycle Suite', () => {
     // Rematch test
     raceManager.resetRoomRace(room.id)
     const startRes2 = raceManager.startRace(room, 'user-host')
+    if (!startRes2.success) throw new Error('Failed to start rematch race')
     const raceId2 = startRes2.data.raceId
     vi.advanceTimersByTime(3100)
 

@@ -24,6 +24,7 @@ describe('Frontend Authentication UI & Flow Tests', () => {
           login: mockLogin,
           register: vi.fn(),
           logout: vi.fn(),
+          handleGoogleAuth: vi.fn(),
           refreshUser: vi.fn(),
           updateProfileState: vi.fn(),
         }}
@@ -57,6 +58,7 @@ describe('Frontend Authentication UI & Flow Tests', () => {
           login: vi.fn(),
           register: vi.fn(),
           logout: vi.fn(),
+          handleGoogleAuth: vi.fn(),
           refreshUser: vi.fn(),
           updateProfileState: vi.fn(),
         }}
@@ -93,6 +95,7 @@ describe('Frontend Authentication UI & Flow Tests', () => {
           login: vi.fn(),
           register: vi.fn(),
           logout: vi.fn(),
+          handleGoogleAuth: vi.fn(),
           refreshUser: vi.fn(),
           updateProfileState: vi.fn(),
         }}
@@ -140,6 +143,7 @@ describe('Frontend Authentication UI & Flow Tests', () => {
           login: vi.fn(),
           register: vi.fn(),
           logout: vi.fn(),
+          handleGoogleAuth: vi.fn(),
           refreshUser: vi.fn(),
           updateProfileState: vi.fn(),
         }}

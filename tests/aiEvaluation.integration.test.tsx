@@ -44,6 +44,7 @@ However, organizations must mitigate job displacement through continuous educati
       activeCompositionWpm: 28,
       totalElapsedSeconds: 300,
       activeWritingSeconds: 270,
+      idleSeconds: 30,
       targetCompletionPercentage: 52,
       speedTrend: [],
     },

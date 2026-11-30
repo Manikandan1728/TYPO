@@ -67,7 +67,7 @@ describe('Server Restart Persistence Verification (Live Neon PostgreSQL)', () =>
     expect(user).not.toBeNull()
     expect(user!.id).toBe(createdUserId)
 
-    const authenticated = await passwordService.verifyPassword(testPassphrase, user!.passwordHash)
+    const authenticated = await passwordService.verifyPassword(testPassphrase, user!.passwordHash!)
     expect(authenticated).toBe(true)
 
     // 2. Query Writing Session from fresh store instance

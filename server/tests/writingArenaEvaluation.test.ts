@@ -28,7 +28,7 @@ describe('AI Writing Evaluation Accuracy & Scoring Integrity (Phase 9.2)', () =>
     for (const uid of testPrismaUserIds) {
       try {
         await prisma.rewardGrant.deleteMany({ where: { userId: uid } })
-        await prisma.progression.deleteMany({ where: { userId: uid } })
+        await prisma.playerProgression.deleteMany({ where: { userId: uid } })
         await prisma.user.delete({ where: { id: uid } })
       } catch {
         // Ignore cleanup error

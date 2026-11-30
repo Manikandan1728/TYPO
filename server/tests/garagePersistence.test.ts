@@ -16,8 +16,6 @@ import {
   ensurePlayerProgression,
   getProgression,
   grantReward,
-  recordPracticeDay,
-  recordDailyGoalCompletion,
 } from '../src/modules/garage/progressionService.js'
 import {
   purchaseCosmetic,

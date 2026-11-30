@@ -14,6 +14,7 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
       code: 'RACE01',
       name: 'Grand Prix 1',
       hostId: 'user-host',
+      type: 'private',
       state: 'ready',
       version: 1,
       settings: {
@@ -72,6 +73,7 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
   it('1. launches race and enforces single active tab socket lock', () => {
     const startRes = raceManager.startRace(mockRoom, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
 
     // Fast-forward past 3s countdown
     vi.advanceTimersByTime(3100)
@@ -103,6 +105,7 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
   it('2. provides 30-second disconnect grace period before declaring racer DNF', () => {
     const startRes = raceManager.startRace(mockRoom, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
     vi.advanceTimersByTime(3100)
 
     let graceExpiredFired = false
@@ -133,6 +136,7 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
   it('3. reconnecting within 30s cancels DNF timer and updates socket lock', () => {
     const startRes = raceManager.startRace(mockRoom, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
     vi.advanceTimersByTime(3100)
 
     let graceExpiredFired = false
@@ -183,6 +187,7 @@ describe('Race Reconnection & Multi-Tab Ownership Suite', () => {
   it('4. preserves strict error barrier across reconnect and blocks unauthorized second tab', () => {
     const startRes = raceManager.startRace(mockRoom, 'user-host')
     expect(startRes.success).toBe(true)
+    if (!startRes.success) throw new Error('Failed to start race')
     vi.advanceTimersByTime(3100)
 
     const passage = raceManager.getPassageForRace(startRes.data.raceId)!

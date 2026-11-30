@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import request from 'supertest'
 import { app } from '../src/app.js'
-import { db } from '../src/db/databaseStore.js'
+import { inMemoryDb } from '../src/db/databaseStore.js'
 import { emailProvider } from '../src/modules/auth/providers/emailProvider.js'
 
 describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite', () => {
   beforeEach(() => {
-    db.clear()
+    inMemoryDb.clear()
   })
 
   // ── 1. Registration & Password Security ─────────────────────────────────────
@@ -26,9 +26,9 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
       expect(res.body.profile.displayName).toBe('Alex Racer')
 
       // Check HttpOnly session cookie
-      const cookies = res.headers['set-cookie']
-      expect(cookies).toBeDefined()
-      expect(cookies.some((c: string) => c.includes('wordpace_session='))).toBe(true)
+      const cookies = (res.headers['set-cookie'] || []) as string[]
+      expect(cookies.length).toBeGreaterThan(0)
+      expect(cookies.some((c: string) => c.includes('wordpace_session=') || c.includes('typo_session='))).toBe(true)
       expect(cookies.some((c: string) => c.includes('HttpOnly'))).toBe(true)
     })
 
@@ -204,7 +204,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Author A',
         password: 'SecureAuthorPassphrase2026!',
       })
-      userACookie = resA.headers['set-cookie']
+      userACookie = (resA.headers['set-cookie'] || []) as string[]
 
       const resB = await request(app).post('/api/v1/auth/register').send({
         email: 'authorB@wordpace.com',
@@ -212,7 +212,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Author B',
         password: 'SecureAuthorPassphrase2026!',
       })
-      userBCookie = resB.headers['set-cookie']
+      userBCookie = (resB.headers['set-cookie'] || []) as string[]
     })
 
     it('persists a writing session and structured evaluation for authenticated user', async () => {
@@ -290,7 +290,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Pro Typer',
         password: 'FastFingersOnTheKeyboard2026!',
       })
-      userCookie = res.headers['set-cookie']
+      userCookie = (res.headers['set-cookie'] || []) as string[]
     })
 
     it('saves typing race result and updates personal records', async () => {
@@ -337,7 +337,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Guest Migrator',
         password: 'CloudMigrationPassphrase2026!',
       })
-      userCookie = res.headers['set-cookie']
+      userCookie = (res.headers['set-cookie'] || []) as string[]
     })
 
     it('imports guest sessions and ignores duplicate batch requests idempotently', async () => {
@@ -415,7 +415,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Racer Alpha',
         password: 'RacerAlphaSecretPass2026!',
       })
-      userACookie = resA.headers['set-cookie']
+      userACookie = (resA.headers['set-cookie'] || []) as string[]
 
       const resB = await request(app).post('/api/v1/auth/register').send({
         email: `racerb_${uniqueSuffix}@wordpace.com`,
@@ -423,7 +423,7 @@ describe('Wordpace Phase 5: Authentication & Cloud Persistence Integration Suite
         displayName: 'Racer Beta',
         password: 'RacerBetaSecretPass2026!',
       })
-      userBCookie = resB.headers['set-cookie']
+      userBCookie = (resB.headers['set-cookie'] || []) as string[]
       userBId = resB.body.user.id
     })
 
