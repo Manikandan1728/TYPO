@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import request from 'supertest'
 import { app } from '../src/app.js'
 import { db, inMemoryDb } from '../src/db/databaseStore.js'
@@ -311,6 +311,30 @@ describe('Google OAuth & Authentication Methods (Phase 9.1)', () => {
           .set('Cookie', `typo_session=${token}`)
         expect(res.status).toBe(200)
         expect(res.body.user.id).toBe(user.id)
+      }
+    })
+
+    it('sanitizes internal Prisma/database errors so raw DB details never reach public UI', async () => {
+      const spy = vi.spyOn(inMemoryDb, 'findOAuthAccount').mockRejectedValueOnce(
+        Object.assign(
+          new Error(
+            'Invalid `prisma.oAuthAccount.findUnique()` invocation:\n\nThe table `public.OAuthAccount` does not exist in the current database.',
+          ),
+          { code: 'P2021', clientVersion: '6.19.3' },
+        ),
+      )
+
+      try {
+        const res = await request(app)
+          .post('/api/v1/auth/google/callback')
+          .send({ idToken: 'mock_google_token_safe_error@typo.app_sub_safe_1' })
+
+        expect(res.status).toBe(503)
+        expect(res.body.error).toBe('Authentication service is temporarily unavailable. Please try again shortly.')
+        expect(res.body.error).not.toContain('prisma')
+        expect(res.body.error).not.toContain('OAuthAccount')
+      } finally {
+        spy.mockRestore()
       }
     })
   })

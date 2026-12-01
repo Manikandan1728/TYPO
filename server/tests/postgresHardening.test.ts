@@ -13,15 +13,17 @@ describe('PostgreSQL Concurrency & Rollback Hardening Suite', () => {
     expect(health.isReady).toBe(true)
 
     const passHash = await passwordService.hashPassword(testPassword)
+    const uniq1 = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
+    const uniq2 = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
     const u1 = await store.createUser({
-      email: `concurrent1_${Date.now()}@wordpace.test`,
-      username: `conc1_${Date.now().toString().slice(-4)}`,
+      email: `concurrent1_${uniq1}@wordpace.test`,
+      username: `conc1_${uniq1}`,
       displayName: 'Concurrent 1',
       passwordHash: passHash,
     })
     const u2 = await store.createUser({
-      email: `concurrent2_${Date.now()}@wordpace.test`,
-      username: `conc2_${Date.now().toString().slice(-4)}`,
+      email: `concurrent2_${uniq2}@wordpace.test`,
+      username: `conc2_${uniq2}`,
       displayName: 'Concurrent 2',
       passwordHash: passHash,
     })

@@ -235,4 +235,37 @@ describe('Real PostgreSQL Integration & Verification Suite', () => {
     const sessions = await prismaStore.listUserSessions(testUserId)
     expect(sessions.length).toBe(0)
   }, 20000)
+
+  it('12. persists Google-only users (nullable passwordHash) and OAuthAccount records in PostgreSQL', async () => {
+    const suffix = Date.now()
+    const googleSub = `google_pg_sub_${suffix}`
+    const email = `oauth_pg_${suffix}@wordpace.test`
+
+    const { user } = await prismaStore.createUser({
+      email,
+      passwordHash: null,
+      username: `oauth_pg_${suffix}`,
+      displayName: 'OAuth PG User',
+      emailVerifiedAt: new Date(),
+    })
+
+    expect(user.passwordHash).toBeNull()
+
+    const oauth = await prismaStore.createOAuthAccount({
+      userId: user.id,
+      provider: 'google',
+      providerUserId: googleSub,
+      email,
+      avatarUrl: 'https://lh3.googleusercontent.com/test-avatar',
+    })
+
+    expect(oauth.provider).toBe('google')
+    expect(oauth.providerUserId).toBe(googleSub)
+
+    const fetched = await prismaStore.findOAuthAccount('google', googleSub)
+    expect(fetched).not.toBeNull()
+    expect(fetched?.userId).toBe(user.id)
+
+    await prismaStore.deleteUser(user.id)
+  }, 20000)
 })

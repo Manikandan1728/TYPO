@@ -25,6 +25,55 @@ import {
 
 export const authRouter = Router()
 
+function isInternalDatabaseError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const err = error as { name?: string; code?: string; clientVersion?: string; message?: string }
+  if (typeof err.clientVersion === 'string') return true
+  if (typeof err.name === 'string' && err.name.startsWith('Prisma')) return true
+  if (
+    typeof err.code === 'string' &&
+    /^(P\d{4}|ECONN|ETIMEDOUT|ENOTFOUND|57P\d+|42P\d+|22P\d+|23\d{3})$/.test(err.code)
+  ) {
+    return true
+  }
+  const msg = typeof err.message === 'string' ? err.message : ''
+  return (
+    /prisma\./i.test(msg) ||
+    /does not exist in the current database/i.test(msg) ||
+    /invalid .* invocation/i.test(msg) ||
+    /\b(?:postgresql|postgres|sql|econnrefused)\b/i.test(msg)
+  )
+}
+
+function getSafeAuthErrorResponse(
+  error: unknown,
+  fallbackMessage: string,
+): { status: number; message: string; requiresLink?: boolean; email?: string } {
+  const err = (error ?? {}) as {
+    statusCode?: number
+    message?: string
+    requiresLink?: boolean
+    email?: string
+  }
+
+  if (isInternalDatabaseError(error)) {
+    return {
+      status: 503,
+      message: 'Authentication service is temporarily unavailable. Please try again shortly.',
+    }
+  }
+
+  const status = typeof err.statusCode === 'number' ? err.statusCode : 400
+  const message = typeof err.message === 'string' && err.message.trim().length > 0 ? err.message : fallbackMessage
+
+  return {
+    status,
+    message,
+    requiresLink: Boolean(err.requiresLink),
+    email: err.email,
+  }
+}
+
 // In-memory token storage for password resets (tokenHash -> { userId, expiresAt })
 const resetTokens = new Map<string, { userId: string; expiresAt: Date }>()
 // In-memory state storage for OAuth CSRF protection (state -> expiresAt)
@@ -578,12 +627,12 @@ authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Reques
             preferences: authResult.preferences,
           })
           return
-        } catch (err: any) {
-          const status = err.statusCode || 400
-          res.status(status).json({
-            error: err.message || 'Google authentication failed.',
-            requiresLink: Boolean(err.requiresLink),
-            email: err.email,
+        } catch (err: unknown) {
+          const safe = getSafeAuthErrorResponse(err, 'Google authentication failed.')
+          res.status(safe.status).json({
+            error: safe.message,
+            requiresLink: Boolean(safe.requiresLink),
+            email: safe.email,
           })
           return
         }
@@ -626,13 +675,13 @@ authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Reques
       profile: authResult.profile,
       preferences: authResult.preferences,
     })
-  } catch (error: any) {
-    console.error('Google auth callback error:', error.message || 'Unknown error')
-    const status = error.statusCode || 400
-    res.status(status).json({
-      error: error.message || 'Google authentication failed.',
-      requiresLink: Boolean(error.requiresLink),
-      email: error.email,
+  } catch (error: unknown) {
+    console.error('Google auth callback error:', error instanceof Error ? error.message : 'Unknown error')
+    const safe = getSafeAuthErrorResponse(error, 'Google authentication failed.')
+    res.status(safe.status).json({
+      error: safe.message,
+      requiresLink: Boolean(safe.requiresLink),
+      email: safe.email,
     })
   }
 })
@@ -682,10 +731,10 @@ authRouter.post('/google/link', requireAuth, oauthLinkRateLimiter, async (req: R
     })
 
     res.json({ message: 'Google account successfully linked.', account: linked })
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Google link error:', error instanceof Error ? error.message : 'Unknown error')
-    const message = error instanceof Error ? error.message : 'Failed to link Google account.'
-    res.status(400).json({ error: message })
+    const safe = getSafeAuthErrorResponse(error, 'Failed to link Google account.')
+    res.status(safe.status).json({ error: safe.message })
   }
 })
 
@@ -698,10 +747,10 @@ authRouter.post('/google/unlink', requireAuth, oauthLinkRateLimiter, async (req:
       return
     }
     res.json({ message: 'Google account unlinked successfully.' })
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('Google unlink error:', error)
-    const message = error instanceof Error ? error.message : 'Failed to unlink Google account.'
-    res.status(400).json({ error: message })
+    const safe = getSafeAuthErrorResponse(error, 'Failed to unlink Google account.')
+    res.status(safe.status).json({ error: safe.message })
   }
 })
 
