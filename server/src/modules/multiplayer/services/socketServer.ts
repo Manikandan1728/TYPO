@@ -35,6 +35,7 @@ import {
   roomKickMemberSchema,
   type RoomSnapshot,
 } from '../rooms/room.types.js'
+import { isTrustedRequestOrigin } from '../../../utils/originPolicy.js'
 import {
   connectionPingSchema,
   connectionSyncSchema,
@@ -44,18 +45,12 @@ import {
   type ConnectionPongPayload,
 } from '../types/multiplayerProtocol.js'
 
-const ALLOWED_ORIGINS = [
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-  'http://localhost:4173',
-  'http://127.0.0.1:4173',
-]
-
-export function isAllowedOrigin(origin?: string): boolean {
-  if (!origin) return true
-  if (ALLOWED_ORIGINS.includes(origin)) return true
-  if (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')) return true
-  return false
+export function isAllowedOrigin(
+  origin?: string,
+  host?: string | string[],
+  forwardedProto?: string | string[],
+): boolean {
+  return isTrustedRequestOrigin({ origin, host, forwardedProto })
 }
 
 export interface SocketServerOptions {
@@ -66,16 +61,22 @@ export interface SocketServerOptions {
 
 export function createSocketServer(httpServer: HttpServer, options: SocketServerOptions = {}) {
   const io = new SocketIOServer(httpServer, {
-    cors: {
-      origin: (origin, callback) => {
-        if (isAllowedOrigin(origin)) {
-          callback(null, true)
-        } else {
-          callback(new Error('INVALID_ORIGIN'))
-        }
-      },
-      credentials: true,
-      methods: ['GET', 'POST'],
+    cors: (req, callback) => {
+      const origin = req.headers.origin
+      const trusted = isTrustedRequestOrigin({
+        origin,
+        host: req.headers.host,
+        forwardedProto: req.headers['x-forwarded-proto'],
+      })
+      if (trusted && origin) {
+        callback(null, {
+          origin: true,
+          credentials: true,
+          methods: ['GET', 'POST'],
+        })
+      } else {
+        callback(null, { origin: false })
+      }
     },
     transports: ['websocket', 'polling'],
     maxHttpBufferSize: options.maxPayloadBytes ?? 64 * 1024,
@@ -123,7 +124,13 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
   io.use(async (socket: Socket, next) => {
     try {
       const origin = socket.handshake.headers.origin
-      if (!isAllowedOrigin(origin)) {
+      if (
+        !isAllowedOrigin(
+          origin,
+          socket.handshake.headers.host,
+          socket.handshake.headers['x-forwarded-proto'],
+        )
+      ) {
         const error = new Error('INVALID_ORIGIN: Origin not allowed')
         ;(error as unknown as { data: SocketErrorPayload }).data = {
           code: 'INVALID_ORIGIN',

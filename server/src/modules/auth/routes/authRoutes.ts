@@ -494,9 +494,16 @@ authRouter.get('/google/url', oauthInitiateRateLimiter, (req: Request, res: Resp
     const state = crypto.randomBytes(32).toString('hex')
     oauthStates.set(state, { expiresAt: new Date(Date.now() + 10 * 60 * 1000) })
 
+    const isCookieSecure =
+      process.env.COOKIE_SECURE === 'true'
+        ? true
+        : process.env.COOKIE_SECURE === 'false'
+          ? false
+          : process.env.NODE_ENV === 'production'
+
     res.cookie('typo_oauth_state', state, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: isCookieSecure,
       sameSite: 'lax',
       path: '/api/v1/auth',
       maxAge: 10 * 60 * 1000,

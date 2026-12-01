@@ -8,18 +8,30 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: path.resolve(__dirname, '../../.env') })
 dotenv.config() // fallback to cwd if present
 
+const normalizeOriginUrl = (value?: string): string | undefined => {
+  if (!value) return undefined
+  const trimmed = value.trim()
+  if (!trimmed) return undefined
+  return trimmed.replace(/\/+$/, '')
+}
+
+const renderExternalUrl = normalizeOriginUrl(process.env.RENDER_EXTERNAL_URL)
+const defaultFrontendOrigin =
+  normalizeOriginUrl(process.env.FRONTEND_ORIGIN) ||
+  (process.env.NODE_ENV === 'production' && renderExternalUrl ? renderExternalUrl : 'http://localhost:5173')
+
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
   HOST: z.string().default(process.env.HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1')),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  FRONTEND_ORIGIN: z.string().default('http://localhost:5173'),
+  FRONTEND_ORIGIN: z.string().default(defaultFrontendOrigin),
   ALLOWED_ORIGINS: z.string().optional(), // Comma-separated list of allowed origins in production
   AI_PROVIDER: z.enum(['gemini', 'mock']).default('gemini'),
   AI_MODEL: z.string().default(process.env.GEMINI_MODEL || 'gemini-2.5-flash'),
   GEMINI_API_KEY: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
-  GOOGLE_REDIRECT_URI: z.string().default(process.env.GOOGLE_REDIRECT_URI || 'http://localhost:5173/auth/google/callback'),
+  GOOGLE_REDIRECT_URI: z.string().default(process.env.GOOGLE_REDIRECT_URI || `${defaultFrontendOrigin}/auth/google/callback`),
   RATE_LIMIT_MAX_REQUESTS: z.coerce.number().default(60),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().default(60000),
   MAX_ESSAY_CHARS: z.coerce.number().default(20000),
@@ -28,7 +40,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().optional(),
   DIRECT_URL: z.string().optional(),
   COOKIE_SECURE: z.enum(['true', 'false']).optional(),
-  TRUST_PROXY: z.string().optional(), // e.g. "1", "loopback", "true"
+  TRUST_PROXY: z.string().default(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === 'production' ? '1' : '')), // e.g. "1", "loopback", "true"
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 })
 
@@ -49,9 +61,17 @@ if (parsed.data.NODE_ENV === 'production') {
   }
 }
 
-const parsedAllowedOrigins = parsed.data.ALLOWED_ORIGINS
-  ? parsed.data.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-  : [parsed.data.FRONTEND_ORIGIN]
+const parsedAllowedOrigins = [
+  ...new Set(
+    [
+      normalizeOriginUrl(parsed.data.FRONTEND_ORIGIN),
+      renderExternalUrl,
+      ...(parsed.data.ALLOWED_ORIGINS
+        ? parsed.data.ALLOWED_ORIGINS.split(',').map((o) => normalizeOriginUrl(o)).filter((o): o is string => Boolean(o))
+        : []),
+    ].filter((o): o is string => Boolean(o)),
+  ),
+]
 
 export const config = {
   ...parsed.data,

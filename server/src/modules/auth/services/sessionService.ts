@@ -41,10 +41,15 @@ export const sessionService = {
    * Sets wordpace_session for backward compatibility and typo_session for rebranding.
    */
   setSessionCookie(res: Response, token: string): void {
-    const isProduction = process.env.NODE_ENV === 'production'
+    const isCookieSecure =
+      process.env.COOKIE_SECURE === 'true'
+        ? true
+        : process.env.COOKIE_SECURE === 'false'
+          ? false
+          : process.env.NODE_ENV === 'production'
     const cookieOptions = {
       httpOnly: true,
-      secure: isProduction || process.env.COOKIE_SECURE === 'true',
+      secure: isCookieSecure,
       sameSite: 'lax' as const,
       path: '/',
       maxAge: SESSION_TTL_MS,

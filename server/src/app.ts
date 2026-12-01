@@ -10,6 +10,7 @@ import { config } from './config/env.js'
 import { getDatabaseHealth } from './db/databaseStore.js'
 import { logger } from './utils/logger.js'
 import { metrics } from './utils/metrics.js'
+import { isTrustedRequestOrigin } from './utils/originPolicy.js'
 import { evaluationService } from './modules/evaluation/services/evaluationService.js'
 import { topicService } from './modules/topics/services/topicService.js'
 import {
@@ -29,67 +30,33 @@ import { competitiveRouter } from './modules/competitive/competitiveRoutes.js'
 
 export const app = express()
 
-// 1. HTTP Security headers
-app.use(helmet())
-
-// 2. Strict CORS policy with credentials support
-const allowedOrigins = [
-  ...new Set([
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:4173',
-    'http://127.0.0.1:4173',
-    'http://localhost:5174',
-    'http://127.0.0.1:5174',
-    config.FRONTEND_ORIGIN,
-    ...config.parsedAllowedOrigins,
-  ]),
-]
-
-// Optional trusted proxy configuration (for Heroku, Render, AWS ALB, Cloudflare, etc.)
+// Optional trusted proxy configuration (for Render, Heroku, AWS ALB, Cloudflare, etc.)
 if (config.TRUST_PROXY) {
   app.set('trust proxy', config.TRUST_PROXY === 'true' ? 1 : config.TRUST_PROXY)
 }
 
+// 1. HTTP Security headers (preserving CSP without breaking same-origin/WebSocket/Google assets)
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) {
-        callback(null, true)
-        return
-      }
-      const isAllowed = allowedOrigins.includes(origin) ||
-        (config.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))
-
-      if (isAllowed) {
-        callback(null, true)
-      } else {
-        callback(new Error('Blocked by CORS policy: Untrusted origin.'))
-      }
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        baseUri: ["'self'"],
+        fontSrc: ["'self'", 'https:', 'data:'],
+        formAction: ["'self'"],
+        frameAncestors: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        objectSrc: ["'none'"],
+        scriptSrc: ["'self'"],
+        scriptSrcAttr: ["'none'"],
+        styleSrc: ["'self'", 'https:', "'unsafe-inline'"],
+        connectSrc: ["'self'", 'ws:', 'wss:'],
+        workerSrc: ["'self'", 'blob:'],
+        upgradeInsecureRequests: config.NODE_ENV === 'production' && config.COOKIE_SECURE !== 'false' ? [] : null,
+      },
     },
-    credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Request-Id', 'X-Requested-With', 'Authorization'],
   }),
 )
-
-// 3. Cookie parser & Body limits
-app.use(cookieParser())
-app.use(express.json({ limit: '500kb' }))
-
-// 4. Rate limiters
-const apiLimiter = rateLimit({
-  windowMs: config.RATE_LIMIT_WINDOW_MS,
-  max: config.RATE_LIMIT_MAX_REQUESTS,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    error: 'Too many evaluation requests from this client. Please wait a moment before trying again.',
-  },
-})
-
-// Re-export scoped authLimiter for backward compatibility
-export { authLimiter } from './modules/auth/middleware/authRateLimiters.js'
 
 // Attach Request ID & Operational Metrics middleware
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -106,14 +73,103 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   next()
 })
 
+// 2. Production Frontend Static File Serving (BEFORE CORS, CSRF, rate limiters, and API middleware)
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const clientDistCandidates = [
+  path.resolve(__dirname, '../../dist'),
+  path.resolve(__dirname, '../../../dist'),
+  path.resolve(__dirname, '../dist'),
+  path.resolve(process.cwd(), 'dist'),
+  path.resolve(process.cwd(), '../dist'),
+]
+const clientDistPath = clientDistCandidates.find((dir) => fs.existsSync(path.join(dir, 'index.html')))
+
+if (clientDistPath) {
+  logger.info('HttpServer', `Serving compiled frontend bundle from: ${clientDistPath}`)
+  const assetsDir = path.join(clientDistPath, 'assets')
+  if (fs.existsSync(assetsDir)) {
+    app.use(
+      '/assets',
+      express.static(assetsDir, {
+        immutable: true,
+        maxAge: '1y',
+        fallthrough: true,
+      }),
+    )
+  }
+  // Missing files under /assets/* must immediately return 404 rather than hitting SPA fallback or API handlers
+  app.use('/assets', (_req: Request, res: Response) => {
+    res.status(404).type('text/plain').send('Asset not found')
+  })
+
+  app.use(
+    express.static(clientDistPath, {
+      maxAge: '1d',
+      index: false, // Handle index.html serving in SPA fallback with no-cache headers
+    }),
+  )
+}
+
+// 3. Strict CORS policy with same-origin awareness and credentials support
+app.use(
+  cors((req, callback) => {
+    const origin = req.headers.origin
+    if (!origin) {
+      callback(null, { origin: false })
+      return
+    }
+    const expressReq = req as Request
+    const trusted = isTrustedRequestOrigin({
+      origin,
+      host: req.headers.host,
+      forwardedProto: req.headers['x-forwarded-proto'],
+      secure: Boolean(expressReq.secure),
+    })
+    if (trusted) {
+      callback(null, {
+        origin: true,
+        credentials: true,
+        methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'X-Request-Id', 'X-Requested-With', 'Authorization'],
+      })
+    } else {
+      // Omit CORS allow headers instead of throwing a 500 JSON exception
+      callback(null, { origin: false })
+    }
+  }),
+)
+
+// 4. Cookie parser & Body limits
+app.use(cookieParser())
+app.use(express.json({ limit: '500kb' }))
+
+// 5. Rate limiters
+const apiLimiter = rateLimit({
+  windowMs: config.RATE_LIMIT_WINDOW_MS,
+  max: config.RATE_LIMIT_MAX_REQUESTS,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many evaluation requests from this client. Please wait a moment before trying again.',
+  },
+})
+
+// Re-export scoped authLimiter for backward compatibility
+export { authLimiter } from './modules/auth/middleware/authRateLimiters.js'
+
 // CSRF Defense Middleware for state-changing requests
 app.use((req: Request, res: Response, next: NextFunction): void => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
     const origin = req.headers.origin || req.headers.referer
     if (origin) {
-      const isAllowed = allowedOrigins.some((o) => origin.startsWith(o)) ||
-        (config.NODE_ENV !== 'production' && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:')))
-      if (!isAllowed && config.NODE_ENV === 'production') {
+      const trusted = isTrustedRequestOrigin({
+        origin,
+        host: req.headers.host,
+        forwardedProto: req.headers['x-forwarded-proto'],
+        secure: req.secure,
+      })
+      if (!trusted && config.NODE_ENV === 'production') {
         res.status(403).json({ error: 'CSRF validation failed: Untrusted origin.', code: 'CSRF_REJECTED' })
         return
       }
@@ -289,25 +345,19 @@ app.get('/api/v1/metrics', (_req: Request, res: Response) => {
   res.json(metrics.getSnapshot())
 })
 
-// ── Production Frontend Static File Serving & SPA Fallback ───────────────────
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-// Check both ../../dist (running from server/src or server/dist) and ../dist
-const clientDistCandidates = [
-  path.resolve(__dirname, '../../dist'),
-  path.resolve(__dirname, '../dist'),
-  path.resolve(process.cwd(), 'dist'),
-]
-const clientDistPath = clientDistCandidates.find((dir) => fs.existsSync(path.join(dir, 'index.html')))
+// Missing API endpoint catch-all (regardless of whether static bundle is mounted)
+app.all('/api/*', (req: Request, res: Response) => {
+  res.status(404).json({
+    error: 'API endpoint not found',
+    code: 'NOT_FOUND',
+    path: req.path,
+  })
+})
 
+const STATIC_ASSET_EXT_RE = /\.(?:js|mjs|cjs|css|map|png|jpg|jpeg|gif|svg|webp|avif|ico|woff|woff2|ttf|otf|eot|json|wasm|txt|xml|webmanifest)$/i
+
+// ── Production Frontend SPA Fallback ─────────────────────────────────────────
 if (clientDistPath) {
-  logger.info('HttpServer', `Serving compiled frontend bundle from: ${clientDistPath}`)
-  app.use(express.static(clientDistPath, {
-    maxAge: '1d',
-    index: false, // Handle index serving in catch-all for proper SPA routing
-  }))
-
-  // SPA Fallback: serve index.html for all non-API GET requests
   app.get('*', (req: Request, res: Response, next: NextFunction): void => {
     // Never intercept API routes or socket endpoints
     if (req.path.startsWith('/api') || req.path.startsWith('/socket.io')) {
@@ -318,20 +368,17 @@ if (clientDistPath) {
       })
       return
     }
+    // Missing JS/CSS/font/image assets must return 404 rather than HTML or JSON
+    if (req.path.startsWith('/assets/') || STATIC_ASSET_EXT_RE.test(req.path)) {
+      res.status(404).type('text/plain').send('Asset not found')
+      return
+    }
+    res.setHeader('Cache-Control', 'no-cache')
     const indexPath = path.join(clientDistPath, 'index.html')
     res.sendFile(indexPath, (err) => {
       if (err) {
         next(err)
       }
-    })
-  })
-} else {
-  // Missing API endpoint catch-all when no frontend bundle is mounted
-  app.all('/api/*', (req: Request, res: Response) => {
-    res.status(404).json({
-      error: 'API endpoint not found',
-      code: 'NOT_FOUND',
-      path: req.path,
     })
   })
 }
