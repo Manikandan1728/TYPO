@@ -152,12 +152,18 @@ export class RacePersistenceService {
           attempts - 1,
         )
 
-        // Phase 7: Award multiplayer rewards and check achievements for all participants
+        const flaggedUserIds = new Set(
+          evaluatedParticipants
+            .filter((p) => p.integrityStatus === 'FLAGGED' || p.integrityStatus === 'INVALIDATED')
+            .map((p) => p.userId),
+        )
+
+        // Phase 7: Award multiplayer rewards and check achievements for legitimate participants
         for (const standing of finalResult.standings) {
           try {
             const uid = standing.userId
             await ensurePlayerProgression(uid)
-            if (!standing.isDNF) {
+            if (!standing.isDNF && !flaggedUserIds.has(uid)) {
               // Base race completion reward
               await grantReward(uid, 'MULTIPLAYER_RACE_COMPLETE', `${finalResult.raceId}-${uid}`)
               await recordPracticeDay(uid)
@@ -179,16 +185,20 @@ export class RacePersistenceService {
           }
         }
 
-        // Phase 8: Authoritative competitive rating update
+        // Phase 8: Authoritative competitive rating update (exclude flagged cheaters)
         try {
-          const ratingParticipants = finalResult.standings.map((s) => ({
-            userId: s.userId,
-            rank: s.rank,
-            isDNF: s.isDNF,
-            netWpm: s.netWpm,
-            accuracy: s.accuracy,
-          }))
-          await updateRatingsForRace(finalResult.raceId, ratingParticipants)
+          const ratingParticipants = finalResult.standings
+            .filter((s) => !flaggedUserIds.has(s.userId))
+            .map((s) => ({
+              userId: s.userId,
+              rank: s.rank,
+              isDNF: s.isDNF,
+              netWpm: s.netWpm,
+              accuracy: s.accuracy,
+            }))
+          if (ratingParticipants.length >= 2) {
+            await updateRatingsForRace(finalResult.raceId, ratingParticipants)
+          }
         } catch (ratingErr) {
           console.warn(`[RacePersistence] Error updating ratings for race ${finalResult.raceId}:`, ratingErr)
         }

@@ -151,6 +151,7 @@ export function WritingArenaPage() {
               evaluationStatus: evalData.evaluationStatus || (evalData.isEvaluable === false ? 'non_evaluable' : 'evaluated'),
               isEvaluable: evalData.isEvaluable !== false,
               metrics: {
+                wordCount: metrics.wordCount,
                 words: metrics.wordCount,
                 compositionWpm: metrics.compositionWpm,
                 grossWpm: metrics.grossWpm,
@@ -246,6 +247,22 @@ export function WritingArenaPage() {
           evaluation={evaluation}
           onRestart={handleRestart}
         />
+      )}
+
+      {/* Fallback if evaluation failed in REPORT state */}
+      {state === 'REPORT' && !evaluation && (
+        <div className="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-16 text-center">
+          <p className="text-sm text-muted mb-4">
+            We couldn&apos;t load the AI evaluation report for this sprint.
+          </p>
+          <button
+            type="button"
+            onClick={handleRestart}
+            className="rounded-lg bg-lime px-5 py-2.5 text-sm font-semibold text-midnight hover:bg-lime/90 transition-colors"
+          >
+            Start New Sprint
+          </button>
+        </div>
       )}
     </div>
   )

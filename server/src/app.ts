@@ -32,7 +32,16 @@ export const app = express()
 
 // Optional trusted proxy configuration (for Render, Heroku, AWS ALB, Cloudflare, etc.)
 if (config.TRUST_PROXY) {
-  app.set('trust proxy', config.TRUST_PROXY === 'true' ? 1 : config.TRUST_PROXY)
+  const rawTrustProxy = config.TRUST_PROXY.trim()
+  const trustProxyValue =
+    rawTrustProxy === 'true'
+      ? true
+      : rawTrustProxy === 'false'
+        ? false
+        : /^\d+$/.test(rawTrustProxy)
+          ? Number(rawTrustProxy)
+          : rawTrustProxy
+  app.set('trust proxy', trustProxyValue)
 }
 
 // 1. HTTP Security headers (preserving CSP without breaking same-origin/WebSocket/Google assets)
@@ -278,9 +287,10 @@ app.post('/api/v1/evaluations', apiLimiter, async (req: Request, res: Response):
 
 // Reconciled legacy endpoint support: POST /api/evaluate -> maps to /api/v1/evaluations
 app.post('/api/evaluate', apiLimiter, async (req: Request, res: Response): Promise<void> => {
+  const rawBody = req.body && typeof req.body === 'object' ? req.body : {}
   const body = {
-    ...req.body,
-    essayText: req.body.essayText || req.body.essayContent || '',
+    ...rawBody,
+    essayText: rawBody.essayText || rawBody.essayContent || '',
   }
   const parsed = evaluationRequestSchema.safeParse(body)
   if (!parsed.success) {

@@ -31,9 +31,9 @@ export function TypingArena() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
-  // Focus input automatically on mount and status changes
+  // Focus input automatically on mount and status changes without scrolling the page
   useEffect(() => {
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }, [status])
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -51,7 +51,7 @@ export function TypingArena() {
   }
 
   const focusInput = () => {
-    inputRef.current?.focus()
+    inputRef.current?.focus({ preventScroll: true })
   }
 
   const isCompleted = status === 'completed' || status === 'time_expired'
@@ -77,7 +77,7 @@ export function TypingArena() {
       <input
         ref={inputRef}
         type="text"
-        className="absolute -left-[9999px] top-0 h-0 w-0 opacity-0"
+        className="fixed -left-[9999px] top-0 h-0 w-0 opacity-0 pointer-events-none"
         onKeyDown={handleInputKeyDown}
         autoFocus
         tabIndex={0}

@@ -18,23 +18,46 @@ export function GarageCameraController({
   const { camera } = useThree()
   const targetCamPos = useRef(new THREE.Vector3(...PRESET_VECTORS.isometric.pos))
   const targetLookAt = useRef(new THREE.Vector3(0, PRESET_VECTORS.isometric.targetY, 0))
+  const isTransitioningRef = useRef(true)
 
   useEffect(() => {
     const preset = PRESET_VECTORS[cameraPreset] ?? PRESET_VECTORS.isometric
     targetCamPos.current.set(...preset.pos)
     targetLookAt.current.set(0, preset.targetY, 0)
+    isTransitioningRef.current = true
   }, [cameraPreset])
+
+  useEffect(() => {
+    const controls = controlsRef.current
+    if (!controls) return
+    const stopTransition = () => {
+      isTransitioningRef.current = false
+    }
+    controls.addEventListener('start', stopTransition)
+    return () => {
+      controls.removeEventListener('start', stopTransition)
+    }
+  }, [controlsRef])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current
     if (!controls) return
 
-    // Smooth lerp camera position towards active preset
-    const lerpFactor = Math.min(delta * 4.5, 1.0)
-    camera.position.lerp(targetCamPos.current, lerpFactor)
+    if (isTransitioningRef.current) {
+      const lerpFactor = Math.min(delta * 4.5, 1.0)
+      camera.position.lerp(targetCamPos.current, lerpFactor)
+      controls.target.lerp(targetLookAt.current, lerpFactor)
 
-    // Smooth lerp controls target
-    controls.target.lerp(targetLookAt.current, lerpFactor)
+      if (
+        camera.position.distanceTo(targetCamPos.current) < 0.02 &&
+        controls.target.distanceTo(targetLookAt.current) < 0.02
+      ) {
+        camera.position.copy(targetCamPos.current)
+        controls.target.copy(targetLookAt.current)
+        isTransitioningRef.current = false
+      }
+    }
+
     controls.update()
   })
 

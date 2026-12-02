@@ -85,12 +85,38 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
   const lastTickTimeRef = useRef<number | null>(null)
   const animFrameRef = useRef<number | null>(null)
   const snapshotTimerRef = useRef<number | null>(null)
+  const countdownIntervalRef = useRef<number | null>(null)
+
+  const engineStateRef = useRef(engineState)
+  engineStateRef.current = engineState
+  const raceSnapshotRef = useRef(raceSnapshot)
+  raceSnapshotRef.current = raceSnapshot
+  const elapsedSecondsRef = useRef(elapsedSeconds)
+  elapsedSecondsRef.current = elapsedSeconds
+  const wpmSnapshotsRef = useRef(wpmSnapshots)
+  wpmSnapshotsRef.current = wpmSnapshots
+  const passageRef = useRef(passage)
+  passageRef.current = passage
+  const configRef = useRef(config)
+  configRef.current = config
+
+  useEffect(() => {
+    return () => {
+      if (countdownIntervalRef.current) clearInterval(countdownIntervalRef.current)
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
+      if (snapshotTimerRef.current) clearInterval(snapshotTimerRef.current)
+    }
+  }, [])
 
   // Initialize or reset session
   const resetSession = useCallback(
     (newConfig?: Partial<TypingSessionConfig>, newPassage?: TypingPassage) => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
       if (snapshotTimerRef.current) clearInterval(snapshotTimerRef.current)
+      if (countdownIntervalRef.current) {
+        clearInterval(countdownIntervalRef.current)
+        countdownIntervalRef.current = null
+      }
 
       const activeConfig: TypingSessionConfig = {
         ...config,
@@ -138,6 +164,11 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
 
   // Start race countdown sequence
   const startCountdown = useCallback(() => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current)
+      countdownIntervalRef.current = null
+    }
+
     if (config.mode !== 'race' || !raceContextRef.current) {
       setStatus('running')
       startTimeRef.current = performance.now()
@@ -149,10 +180,13 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
     raceContextRef.current.snapshot = setCountdownStep(raceContextRef.current.snapshot, count)
     setRaceSnapshot(raceContextRef.current.snapshot)
 
-    const interval = window.setInterval(() => {
+    countdownIntervalRef.current = window.setInterval(() => {
       count -= 1
       if (!raceContextRef.current) {
-        clearInterval(interval)
+        if (countdownIntervalRef.current) {
+          clearInterval(countdownIntervalRef.current)
+          countdownIntervalRef.current = null
+        }
         return
       }
 
@@ -165,7 +199,10 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
       }
 
       if (count <= 0) {
-        clearInterval(interval)
+        if (countdownIntervalRef.current) {
+          clearInterval(countdownIntervalRef.current)
+          countdownIntervalRef.current = null
+        }
         setStatus('running')
         startTimeRef.current = performance.now()
         lastTickTimeRef.current = performance.now()
@@ -175,32 +212,45 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
 
   // Complete session and persist
   const completeSession = useCallback(
-    (finishReason: 'completed' | 'time_expired' | 'abandoned') => {
+    (
+      finishReason: 'completed' | 'time_expired' | 'abandoned',
+      finalEngineState?: TypingEngineState,
+      finalRaceSnapshot?: RaceStateSnapshot | null,
+    ) => {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
       if (snapshotTimerRef.current) clearInterval(snapshotTimerRef.current)
 
-      const finalElapsed = elapsedSeconds > 0 ? elapsedSeconds : 1
-      const metrics = computeTypingMetrics(engineState, finalElapsed, wpmSnapshots)
+      const activeConfig = configRef.current
+      const activePassage = passageRef.current
+      const activeEngine = finalEngineState ?? engineStateRef.current
+      const activeRace = finalRaceSnapshot !== undefined ? finalRaceSnapshot : raceSnapshotRef.current
+      const activeSnapshots = wpmSnapshotsRef.current
+
+      const measuredElapsed = startTimeRef.current
+        ? (performance.now() - startTimeRef.current) / 1000
+        : elapsedSecondsRef.current
+      const finalElapsed = measuredElapsed > 0 ? measuredElapsed : 1
+      const metrics = computeTypingMetrics(activeEngine, finalElapsed, activeSnapshots)
 
       const result: TypingSessionResult = {
         id: `typing-${Date.now()}`,
         date: new Date().toISOString(),
-        config,
+        config: activeConfig,
         passage: {
-          id: passage.id,
-          title: passage.title,
-          author: passage.author,
-          wordCount: passage.wordCount,
+          id: activePassage.id,
+          title: activePassage.title,
+          author: activePassage.author,
+          wordCount: activePassage.wordCount,
         },
         metrics,
         completed: finishReason === 'completed',
         finishReason,
         raceDetails:
-          config.mode === 'race' && raceSnapshot
+          activeConfig.mode === 'race' && activeRace
             ? {
-                position: raceSnapshot.playerRank ?? 1,
-                totalParticipants: raceSnapshot.participants.length,
-                opponentNames: raceSnapshot.participants
+                position: activeRace.playerRank ?? 1,
+                totalParticipants: activeRace.participants.length,
+                opponentNames: activeRace.participants
                   .filter((p) => !p.isPlayer)
                   .map((p) => p.name),
               }
@@ -211,7 +261,7 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
       setSessionResult(result)
       setStatus(finishReason === 'completed' ? 'completed' : finishReason)
     },
-    [config, elapsedSeconds, engineState, passage, raceSnapshot, wpmSnapshots]
+    []
   )
 
   // Simulation tick loop (runs while status === 'running')
@@ -227,26 +277,29 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
         startTimeRef.current = now
       }
       const totalElapsed = (now - startTimeRef.current) / 1000
+      elapsedSecondsRef.current = totalElapsed
       setElapsedSeconds(totalElapsed)
 
+      const activeConfig = configRef.current
       // Time mode expiration check
       if (
-        config.mode === 'time' &&
-        config.timeLimitSeconds &&
-        totalElapsed >= config.timeLimitSeconds
+        activeConfig.mode === 'time' &&
+        activeConfig.timeLimitSeconds &&
+        totalElapsed >= activeConfig.timeLimitSeconds
       ) {
         completeSession('time_expired')
         return
       }
 
       // Step race engine
-      if (config.mode === 'race' && raceContextRef.current) {
+      if (activeConfig.mode === 'race' && raceContextRef.current) {
         const last = lastTickTimeRef.current ?? now
         const delta = Math.min(0.1, (now - last) / 1000)
         lastTickTimeRef.current = now
 
         raceContextRef.current = tickRace(raceContextRef.current, delta)
-        setRaceSnapshot({ ...raceContextRef.current.snapshot })
+        raceSnapshotRef.current = { ...raceContextRef.current.snapshot }
+        setRaceSnapshot(raceSnapshotRef.current)
       }
 
       animFrameRef.current = requestAnimationFrame(loop)
@@ -260,7 +313,11 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
       const currentElapsed = (performance.now() - startTimeRef.current) / 1000
       if (currentElapsed <= 0) return
 
-      const currentMetrics = computeTypingMetrics(engineState, currentElapsed, wpmSnapshots)
+      const currentMetrics = computeTypingMetrics(
+        engineStateRef.current,
+        currentElapsed,
+        wpmSnapshotsRef.current,
+      )
       const snapshot: WpmSnapshot = {
         timestamp: Date.now(),
         elapsedSeconds: Math.round(currentElapsed * 10) / 10,
@@ -268,7 +325,11 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
         correctWpm: currentMetrics.correctWpm,
         rawErrors: currentMetrics.incorrectCharacters,
       }
-      setWpmSnapshots((prev) => [...prev, snapshot])
+      setWpmSnapshots((prev) => {
+        const next = [...prev, snapshot]
+        wpmSnapshotsRef.current = next
+        return next
+      })
     }, 1000)
 
     return () => {
@@ -276,30 +337,38 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current)
       if (snapshotTimerRef.current) clearInterval(snapshotTimerRef.current)
     }
-  }, [completeSession, config, engineState, status, wpmSnapshots])
+  }, [completeSession, status])
 
   // Handle keystroke input
   const handleKey = useCallback(
     (key: string) => {
+      let activeStatus = status
+
       // If waiting or ready, start session on first valid printable key
-      if (status === 'ready') {
+      if (activeStatus === 'ready') {
+        if (key.length !== 1) {
+          return
+        }
         if (config.mode === 'race') {
           startCountdown()
           return
         } else {
+          activeStatus = 'running'
           setStatus('running')
           startTimeRef.current = performance.now()
         }
       }
 
-      if (status !== 'running') {
+      if (activeStatus !== 'running') {
         return
       }
 
       const now = performance.now()
-      const nextState = processKeystroke(engineState, key, now)
+      const nextState = processKeystroke(engineStateRef.current, key, now)
+      engineStateRef.current = nextState
       setEngineState(nextState)
 
+      let latestRaceSnap = raceSnapshotRef.current
       // Update race engine with player progress
       if (config.mode === 'race' && raceContextRef.current) {
         const currentElapsed = startTimeRef.current
@@ -317,18 +386,19 @@ export function useTypingSession(initialConfig?: Partial<TypingSessionConfig>) {
           playerMetrics.correctWpm,
           currentElapsed
         )
-        setRaceSnapshot({ ...raceContextRef.current.snapshot })
+        latestRaceSnap = { ...raceContextRef.current.snapshot }
+        raceSnapshotRef.current = latestRaceSnap
+        setRaceSnapshot(latestRaceSnap)
       }
 
       // Check if passage complete
       if (nextState.isComplete) {
-        completeSession('completed')
+        completeSession('completed', nextState, latestRaceSnap)
       }
     },
     [
       completeSession,
       config.mode,
-      engineState,
       passage.characterCount,
       startCountdown,
       status,

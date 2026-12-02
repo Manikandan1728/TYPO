@@ -74,12 +74,23 @@ export function useWritingSession() {
 
   // Timer tick interval
   const timerIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const contentRef = useRef(content)
+  contentRef.current = content
+  const pendingHydrationRef = useRef<{ totalElapsedSeconds: number; activeWritingSeconds: number; isPaused: boolean } | null>(null)
+
+  useEffect(() => {
+    if (pendingHydrationRef.current) {
+      timer.hydrate(pendingHydrationRef.current)
+      setTimerSnapshot(timer.getSnapshot())
+      pendingHydrationRef.current = null
+    }
+  }, [timer])
 
   useEffect(() => {
     if (state === 'running') {
       timer.start()
       timerIntervalRef.current = setInterval(() => {
-        const { timerSnapshot: snapshot } = tickMetrics(content)
+        const { timerSnapshot: snapshot } = tickMetrics(contentRef.current)
         setTimerSnapshot(snapshot)
 
         if (snapshot.isExpired) {
@@ -103,7 +114,7 @@ export function useWritingSession() {
         clearInterval(timerIntervalRef.current)
       }
     }
-  }, [state, timer, content, tickMetrics])
+  }, [state, timer, tickMetrics])
 
   // Check for existing active draft on initial mount
   useEffect(() => {
@@ -111,6 +122,12 @@ export function useWritingSession() {
     async function restoreDraft() {
       const savedDraft = await localWritingRepository.getActiveDraft()
       if (savedDraft && isMounted && state === 'idle') {
+        const hydration = {
+          totalElapsedSeconds: savedDraft.metrics.totalElapsedSeconds,
+          activeWritingSeconds: savedDraft.metrics.activeWritingSeconds,
+          isPaused: true,
+        }
+        pendingHydrationRef.current = hydration
         setConfig(savedDraft.config)
         setTopic(savedDraft.topic)
         setContent(savedDraft.content)
@@ -118,11 +135,7 @@ export function useWritingSession() {
         setSessionId(savedDraft.id)
         // If restored from reload, keep it paused or ready
         setState('paused')
-        timer.hydrate({
-          totalElapsedSeconds: savedDraft.metrics.totalElapsedSeconds,
-          activeWritingSeconds: savedDraft.metrics.activeWritingSeconds,
-          isPaused: true,
-        })
+        timer.hydrate(hydration)
         setTimerSnapshot(timer.getSnapshot())
       }
     }

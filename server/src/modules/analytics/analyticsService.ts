@@ -523,7 +523,7 @@ export async function getPracticeRecommendations(userId: string): Promise<Practi
       title: 'Targeted Key Accuracy Drill',
       description: `Keys [${keysStr}] show elevated error rates. Focus on deliberate, controlled repetitions without looking down.`,
       actionText: 'Practice Key Drills',
-      actionRoute: `/practice?keys=${encodeURIComponent(keysStr)}`,
+      actionRoute: `/arena?keys=${encodeURIComponent(keysStr)}`,
       priority: 'high',
     });
   }
@@ -536,7 +536,7 @@ export async function getPracticeRecommendations(userId: string): Promise<Practi
       title: 'Muscle Memory Precision Session',
       description: `Your average accuracy is ${typingStats.averageAccuracy}%. Slow down by 10-15 WPM to build muscle memory before speeding up.`,
       actionText: 'Launch Accuracy Practice',
-      actionRoute: '/practice?mode=accuracy',
+      actionRoute: '/arena?mode=accuracy',
       priority: 'high',
     });
   }
@@ -549,7 +549,7 @@ export async function getPracticeRecommendations(userId: string): Promise<Practi
       title: 'Rhythm & Metronome Pacing',
       description: `Your typing consistency is ${typingStats.averageConsistency}%. Smooth keystroke cadence prevents burst-and-stall penalties.`,
       actionText: 'Start Metronome Run',
-      actionRoute: '/practice?mode=rhythm',
+      actionRoute: '/arena?mode=rhythm',
       priority: 'medium',
     });
   }
@@ -562,7 +562,7 @@ export async function getPracticeRecommendations(userId: string): Promise<Practi
       title: 'Deep Writing & Analytical Flow',
       description: 'Strengthen your vocabulary, rhetorical coherence, and argumentation with an AI-evaluated prompt in Writing Studio.',
       actionText: 'Enter Writing Studio',
-      actionRoute: '/studio',
+      actionRoute: '/writing',
       priority: 'medium',
     });
   }

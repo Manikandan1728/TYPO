@@ -63,19 +63,17 @@ export class GoogleAuthService {
    * Verifies an ID Token or exchanges an authorization code from Google.
    */
   async verifyIdToken(idToken: string): Promise<GoogleUserInfo> {
-    // In test or mock mode with synthetic tokens
-    if (idToken.startsWith('mock_google_token_') || config.NODE_ENV === 'test') {
-      if (idToken.startsWith('mock_google_token_')) {
-        const parts = idToken.split('_')
-        const email = parts[3] || 'test.google@typo.app'
-        const sub = parts.slice(4).join('_') || 'google_sub_12345'
-        return {
-          sub,
-          email,
-          emailVerified: true,
-          name: 'Mock Google User',
-          picture: 'https://lh3.googleusercontent.com/mock-avatar',
-        }
+    // Only allow synthetic mock tokens in automated test environments
+    if (config.NODE_ENV === 'test' && idToken.startsWith('mock_google_token_')) {
+      const parts = idToken.split('_')
+      const email = parts[3] || 'test.google@typo.app'
+      const sub = parts.slice(4).join('_') || 'google_sub_12345'
+      return {
+        sub,
+        email,
+        emailVerified: true,
+        name: 'Mock Google User',
+        picture: 'https://lh3.googleusercontent.com/mock-avatar',
       }
     }
 
@@ -123,7 +121,7 @@ export class GoogleAuthService {
    * Exchanges authorization code for tokens and extracts verified user profile.
    */
   async exchangeCodeForUser(code: string, redirectUri?: string): Promise<GoogleUserInfo> {
-    if (code.startsWith('mock_google_token_') || code.startsWith('mock_code_') || (config.NODE_ENV === 'test' && code.startsWith('mock_'))) {
+    if (config.NODE_ENV === 'test' && (code.startsWith('mock_google_token_') || code.startsWith('mock_'))) {
       // Simulate asynchronous network roundtrip to ensure in-flight concurrency is authentically modeled
       await new Promise((resolve) => setTimeout(resolve, 100))
       return this.verifyIdToken(code.startsWith('mock_google_token_') ? code : `mock_google_token_${code}`)

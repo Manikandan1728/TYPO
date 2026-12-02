@@ -233,7 +233,7 @@ export function AiEvaluationSection({ session }: AiEvaluationSectionProps) {
                   Overall Score
                 </span>
                 <div className="mt-1 font-mono text-3xl font-bold text-lime">
-                  {evaluation.overallScoreOutOfTen.toFixed(1)}
+                  {evaluation.overallScoreOutOfTen != null ? evaluation.overallScoreOutOfTen.toFixed(1) : '—'}
                   <span className="text-sm font-normal text-muted">/10</span>
                 </div>
                 {evaluation.overallBandScore && (
@@ -245,32 +245,34 @@ export function AiEvaluationSection({ session }: AiEvaluationSectionProps) {
             </div>
 
             {/* Lexical & Structural Metrics Grid */}
-            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded border border-subtle bg-surface p-3">
-                <span className="block font-mono text-[10px] uppercase text-muted">Lexical Diversity</span>
-                <span className="mt-1 block font-mono text-base font-bold text-white">
-                  {(evaluation.lexicalMetrics.typeTokenRatio * 100).toFixed(0)}% TTR
-                </span>
+            {evaluation.lexicalMetrics && (
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="rounded border border-subtle bg-surface p-3">
+                  <span className="block font-mono text-[10px] uppercase text-muted">Lexical Diversity</span>
+                  <span className="mt-1 block font-mono text-base font-bold text-white">
+                    {(evaluation.lexicalMetrics.typeTokenRatio * 100).toFixed(0)}% TTR
+                  </span>
+                </div>
+                <div className="rounded border border-subtle bg-surface p-3">
+                  <span className="block font-mono text-[10px] uppercase text-muted">Avg Sentence Length</span>
+                  <span className="mt-1 block font-mono text-base font-bold text-white">
+                    {evaluation.lexicalMetrics.averageSentenceLength} words
+                  </span>
+                </div>
+                <div className="rounded border border-subtle bg-surface p-3">
+                  <span className="block font-mono text-[10px] uppercase text-muted">Readability Ease</span>
+                  <span className="mt-1 block font-mono text-base font-bold text-white">
+                    {evaluation.lexicalMetrics.readabilityScore}/100
+                  </span>
+                </div>
+                <div className="rounded border border-subtle bg-surface p-3">
+                  <span className="block font-mono text-[10px] uppercase text-muted">Cohesive Transitions</span>
+                  <span className="mt-1 block font-mono text-base font-bold text-white">
+                    {evaluation.lexicalMetrics.transitionWordCount} markers
+                  </span>
+                </div>
               </div>
-              <div className="rounded border border-subtle bg-surface p-3">
-                <span className="block font-mono text-[10px] uppercase text-muted">Avg Sentence Length</span>
-                <span className="mt-1 block font-mono text-base font-bold text-white">
-                  {evaluation.lexicalMetrics.averageSentenceLength} words
-                </span>
-              </div>
-              <div className="rounded border border-subtle bg-surface p-3">
-                <span className="block font-mono text-[10px] uppercase text-muted">Readability Ease</span>
-                <span className="mt-1 block font-mono text-base font-bold text-white">
-                  {evaluation.lexicalMetrics.readabilityScore}/100
-                </span>
-              </div>
-              <div className="rounded border border-subtle bg-surface p-3">
-                <span className="block font-mono text-[10px] uppercase text-muted">Cohesive Transitions</span>
-                <span className="mt-1 block font-mono text-base font-bold text-white">
-                  {evaluation.lexicalMetrics.transitionWordCount} markers
-                </span>
-              </div>
-            </div>
+            )}
 
             {/* Limitations Notice */}
             {evaluation.limitations && evaluation.limitations.length > 0 && (

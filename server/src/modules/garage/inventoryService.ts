@@ -151,17 +151,20 @@ export async function purchaseCosmetic(
   // 6. Atomic purchase transaction
   try {
     const result = await db().$transaction(async (tx) => {
-      const prog = await tx.playerProgression.findUniqueOrThrow({ where: { userId } })
+      // Atomic conditional debit prevents TOCTOU race conditions driving credits negative
+      const debit = await tx.playerProgression.updateMany({
+        where: {
+          userId,
+          credits: { gte: cosmetic.unlock.creditCost },
+        },
+        data: { credits: { decrement: cosmetic.unlock.creditCost } },
+      })
 
-      if (prog.credits < cosmetic.unlock.creditCost) {
+      if (debit.count === 0) {
         throw Object.assign(new Error('INSUFFICIENT_CREDITS'), { code: 'INSUFFICIENT_CREDITS' })
       }
 
-      // Deduct credits
-      const updated = await tx.playerProgression.update({
-        where: { userId },
-        data: { credits: { decrement: cosmetic.unlock.creditCost } },
-      })
+      const updated = await tx.playerProgression.findUniqueOrThrow({ where: { userId } })
 
       // Grant ownership
       await tx.playerCosmeticOwnership.create({

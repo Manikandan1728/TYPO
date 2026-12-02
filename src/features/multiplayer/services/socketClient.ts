@@ -423,10 +423,15 @@ class SocketClientService {
     if (!this.socket || this.state !== 'connected') {
       throw new Error('Socket not connected to server')
     }
+    const payload = {
+      name: params.name,
+      vehicleId: params.vehicleId,
+      ...(params.settings || {}),
+    }
     return new Promise((resolve, reject) => {
       this.socket!.emit(
         'room:create',
-        params,
+        payload,
         (response: { success: true; room: RoomSnapshot } | { success: false; error: RoomErrorPayload }) => {
           if (!response.success) {
             reject(new Error(response.error.message))

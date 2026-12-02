@@ -21,7 +21,7 @@ export const loginSchema = z.object({
 })
 
 export const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1, 'Current password is required'),
+  currentPassword: z.string().optional().default(''),
   newPassword: z
     .string()
     .min(15, 'New password must be at least 15 characters long')

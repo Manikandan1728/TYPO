@@ -2,13 +2,15 @@ import { spawn } from 'child_process'
 
 console.log('--- Launching Wordpace Frontend & Backend ---')
 
-const server = spawn('npm.cmd', ['run', 'dev'], {
+const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm'
+
+const server = spawn(npmBin, ['run', 'dev'], {
   cwd: './server',
   shell: true,
   stdio: 'inherit',
 })
 
-const client = spawn('npm.cmd', ['run', 'dev'], {
+const client = spawn(npmBin, ['run', 'dev'], {
   cwd: '.',
   shell: true,
   stdio: 'inherit',

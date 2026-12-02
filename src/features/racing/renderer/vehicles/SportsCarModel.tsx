@@ -1,7 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type * as THREE from 'three'
 import { calculateWheelRotation } from '../utils/coordinateMapping'
 import { WheelMesh } from './WheelMesh'
+import {
+  createSculptedChassisGeometry,
+  createSculptedCanopyGeometry,
+} from './sculptedBodyGeometry'
 import {
   useAutomotivePaintMaterial,
   useAutomotiveGlassMaterial,
@@ -55,6 +59,16 @@ export function SportsCarModel({
 
   const carbonMaterial = useCarbonFiberMaterial()
 
+  const chassisGeo = useMemo(() => createSculptedChassisGeometry(1.86, 4.3), [])
+  const canopyGeo = useMemo(() => createSculptedCanopyGeometry(1.86, 4.3), [])
+
+  useEffect(() => {
+    return () => {
+      chassisGeo.dispose()
+      canopyGeo.dispose()
+    }
+  }, [chassisGeo, canopyGeo])
+
   return (
     <group position={position} rotation={rotation}>
       {/* Contact Shadow on asphalt */}
@@ -63,75 +77,43 @@ export function SportsCarModel({
         <meshBasicMaterial
           color="#000000"
           transparent
-          opacity={0.65}
+          opacity={0.55}
           depthWrite={false}
         />
       </mesh>
 
       {/* Main Suspended Chassis Group */}
-      <group ref={carGroupRef} position={[0, 0.35, 0]} rotation={chassisRotation}>
-        {/* 1. Aerodynamic Lower Monocoque Tub */}
-        <mesh castShadow receiveShadow position={[0, 0.08, 0]} material={bodyMaterial}>
-          <boxGeometry args={[1.86, 0.22, 4.2]} />
+      <group ref={carGroupRef} position={[0, 0.24, 0]} rotation={chassisRotation}>
+        {/* 1. Sculpted GT Monocoque Body (Beveled Aerodynamic Profile) */}
+        <mesh castShadow receiveShadow geometry={chassisGeo} material={bodyMaterial} />
+
+        {/* 2. Carbon Aerodynamic Side Skirts */}
+        <mesh castShadow position={[-0.93, 0.02, 0]} material={carbonMaterial}>
+          <boxGeometry args={[0.08, 0.06, 2.25]} />
+        </mesh>
+        <mesh castShadow position={[0.93, 0.02, 0]} material={carbonMaterial}>
+          <boxGeometry args={[0.08, 0.06, 2.25]} />
         </mesh>
 
-        {/* 2. Sculpted Hood & Fenders */}
-        <mesh
-          castShadow
-          receiveShadow
-          position={[0, 0.18, -1.05]}
-          rotation={[0.07, 0, 0]}
-          material={bodyMaterial}
-        >
-          <boxGeometry args={[1.8, 0.16, 1.9]} />
+        {/* 3. Carbon Aerodynamic Front Splitter */}
+        <mesh castShadow position={[0, -0.02, -2.18]} material={carbonMaterial}>
+          <boxGeometry args={[1.92, 0.04, 0.36]} />
         </mesh>
 
-        {/* 3. Front Nose Shark Bumper */}
-        <mesh
-          castShadow
-          receiveShadow
-          position={[0, 0.09, -2.0]}
-          rotation={[0.12, 0, 0]}
-          material={bodyMaterial}
-        >
-          <boxGeometry args={[1.74, 0.18, 0.6]} />
+        {/* 4. Sculpted Teardrop Glasshouse Canopy */}
+        <mesh castShadow receiveShadow geometry={canopyGeo} material={glassMaterial} />
+
+        {/* 5. Aerodynamic Side Mirrors */}
+        <mesh castShadow position={[-0.92, 0.38, -0.55]} rotation={[0, 0.2, 0]} material={carbonMaterial}>
+          <boxGeometry args={[0.22, 0.08, 0.14]} />
+        </mesh>
+        <mesh castShadow position={[0.92, 0.38, -0.55]} rotation={[0, -0.2, 0]} material={carbonMaterial}>
+          <boxGeometry args={[0.22, 0.08, 0.14]} />
         </mesh>
 
-        {/* 4. Carbon Aerodynamic Front Splitter */}
-        <mesh castShadow position={[0, -0.04, -2.15]} material={carbonMaterial}>
-          <boxGeometry args={[1.92, 0.04, 0.4]} />
-        </mesh>
-
-        {/* 5. Aerodynamic Cockpit Glasshouse Canopy */}
-        <mesh
-          castShadow
-          receiveShadow
-          position={[0, 0.32, 0.15]}
-          rotation={[-0.04, 0, 0]}
-          material={glassMaterial}
-        >
-          <boxGeometry args={[1.48, 0.46, 2.0]} />
-        </mesh>
-
-        {/* 6. Roof Skin */}
-        <mesh castShadow position={[0, 0.55, 0.15]} material={bodyMaterial}>
-          <boxGeometry args={[1.36, 0.03, 1.8]} />
-        </mesh>
-
-        {/* 7. Rear Deck & Tail Fastback */}
-        <mesh
-          castShadow
-          receiveShadow
-          position={[0, 0.22, 1.25]}
-          rotation={[-0.08, 0, 0]}
-          material={bodyMaterial}
-        >
-          <boxGeometry args={[1.82, 0.18, 1.65]} />
-        </mesh>
-
-        {/* 8. Rear Carbon Aerodynamic Diffuser */}
-        <mesh castShadow position={[0, -0.02, 2.1]} material={carbonMaterial}>
-          <boxGeometry args={[1.88, 0.12, 0.3]} />
+        {/* 6. Rear Carbon Aerodynamic Diffuser */}
+        <mesh castShadow position={[0, 0.03, 2.1]} material={carbonMaterial}>
+          <boxGeometry args={[1.82, 0.12, 0.28]} />
         </mesh>
 
         {/* Diffuser Aero Fins */}

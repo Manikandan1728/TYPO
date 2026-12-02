@@ -17,7 +17,7 @@ const CATEGORIES: Array<{ key: CosmeticCategory | 'vehicle'; label: string; icon
   { key: 'wheel-color', label: 'Rim Finish', icon: '✨' },
   { key: 'underglow', label: 'Underglow', icon: '💡' },
   { key: 'exhaust-effect', label: 'Exhaust', icon: '🔥' },
-  { key: 'boostTrail' as unknown as CosmeticCategory, label: 'Trails', icon: '⚡' },
+  { key: 'boost-trail', label: 'Trails', icon: '⚡' },
   { key: 'smoke-color', label: 'Smoke', icon: '💨' },
 ]
 

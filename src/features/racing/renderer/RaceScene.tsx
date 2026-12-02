@@ -1,4 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
 import type { RaceParticipant, RaceStateSnapshot } from '../types/race.types'
 import type { CameraMode, GraphicsSettings } from './config/graphicsConfig'
 import { mapLaneToX, mapProgressToZ, TRACK_CONSTANTS } from './utils/coordinateMapping'
@@ -18,6 +20,35 @@ interface RaceSceneProps {
   readonly graphicsSettings: GraphicsSettings
   readonly correctStreak?: number
   readonly isTypingError?: boolean
+}
+
+interface SmoothCarGroupProps {
+  readonly targetX: number
+  readonly targetZ: number
+  readonly reducedMotion?: boolean
+  readonly children: ReactNode
+}
+
+function SmoothCarGroup({ targetX, targetZ, reducedMotion = false, children }: SmoothCarGroupProps) {
+  const groupRef = useRef<THREE.Group>(null)
+  const initialPosRef = useRef<[number, number, number]>([targetX, 0, targetZ])
+
+  useFrame((_, delta) => {
+    if (!groupRef.current) return
+    if (reducedMotion) {
+      groupRef.current.position.set(targetX, 0, targetZ)
+      return
+    }
+    const dt = Math.min(delta, 0.05)
+    groupRef.current.position.x = THREE.MathUtils.damp(groupRef.current.position.x, targetX, 14, dt)
+    groupRef.current.position.z = THREE.MathUtils.damp(groupRef.current.position.z, targetZ, 12, dt)
+  })
+
+  return (
+    <group ref={groupRef} position={initialPosRef.current}>
+      {children}
+    </group>
+  )
 }
 
 export function RaceScene({
@@ -80,7 +111,12 @@ export function RaceScene({
         const isBraking = p.isPlayer ? isTypingError : false
 
         return (
-          <group key={p.id} position={[laneX, 0, currentZ]}>
+          <SmoothCarGroup
+            key={p.id}
+            targetX={laneX}
+            targetZ={currentZ}
+            reducedMotion={graphicsSettings.reducedMotion}
+          >
             {p.isPlayer ? (
               <CustomizedVehicleModel
                 vehicleId={equippedLoadout.equippedVehicle}
@@ -114,7 +150,7 @@ export function RaceScene({
                 <TireSmoke active={isBraking || (isRacing && p.progress < 0.05)} />
               </>
             )}
-          </group>
+          </SmoothCarGroup>
         )
       })}
     </group>

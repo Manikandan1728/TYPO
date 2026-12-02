@@ -277,6 +277,13 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     const session = socket.data.session
     const protocolVersion = socket.data.protocolVersion
 
+    // Reject expired sessions before registering socket state
+    const timeUntilExpiry = session.expiresAt - Date.now()
+    if (timeUntilExpiry <= 0) {
+      socket.disconnect(true)
+      return
+    }
+
     connectionManager.register(socket, {
       socketId: socket.id,
       userId: user.id,
@@ -287,6 +294,14 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
       connectedAt: Date.now(),
       lastActivityAt: Date.now(),
       protocolVersion,
+    })
+
+    // Initialize user presence profile so friends see online/lobby/racing state
+    presenceManager.setUserProfile({
+      id: user.id,
+      username: user.username,
+      displayName: user.displayName || user.username,
+      avatar: user.avatar || 'avatar-cyber-lime',
     })
 
     // Join personal user room for direct invites, notifications, and matchmaking offers
@@ -311,43 +326,46 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
     } satisfies ConnectionReadyPayload)
 
     // Reattach to existing room channel if player is currently in a room
-    const reconnectedRoom = roomManager.handleSocketReconnect(user.id, socket.id)
+    const existingRoom = roomManager.getRoomForUser(user.id)
+    const existingRoomMember = existingRoom?.members.find((m) => m.id === user.id)
+    const reconnectedRoom =
+      existingRoomMember && !existingRoomMember.isConnected
+        ? roomManager.handleSocketReconnect(user.id, socket.id)
+        : existingRoom
     if (reconnectedRoom) {
       socket.join(`room:${reconnectedRoom.id}`)
       socket.emit('room:snapshot', reconnectedRoom)
-      broadcastRoomSnapshot(reconnectedRoom)
+      if (existingRoomMember && !existingRoomMember.isConnected) {
+        broadcastRoomSnapshot(reconnectedRoom)
+      }
     }
 
     const racePersistenceService = new RacePersistenceService(db)
 
-    // Reattach to existing active race if player is currently racing
-    const reconnectedRace = raceManager.handlePlayerReconnect(user.id, socket.id)
-    if (reconnectedRace) {
-      broadcastRaceSnapshot(reconnectedRace)
-      const racePassage = raceManager.getPassageForRace(reconnectedRace.raceId)
-      socket.emit('race:snapshot', reconnectedRace)
-      if (racePassage) {
-        socket.emit('race:started', { raceId: reconnectedRace.raceId, passage: racePassage })
+    // Reattach to existing active race only if player was disconnected
+    const existingRace = raceManager.getRaceForUser(user.id)
+    const existingRacer = existingRace?.players.get(user.id)
+    if (existingRace && existingRacer && !existingRacer.isConnected) {
+      const reconnectedRace = raceManager.handlePlayerReconnect(user.id, socket.id)
+      if (reconnectedRace) {
+        broadcastRaceSnapshot(reconnectedRace)
+        const racePassage = raceManager.getPassageForRace(reconnectedRace.raceId)
+        socket.emit('race:snapshot', reconnectedRace)
+        if (racePassage && (reconnectedRace.state === 'countdown' || reconnectedRace.state === 'racing')) {
+          socket.emit('race:started', { raceId: reconnectedRace.raceId, passage: racePassage })
+        }
       }
     }
 
     // ── Phase 6.1 Hardening: Active Session Expiration Check ─────────────────
-    // Validates that an ongoing socket does not stay connected past session.expiresAt
-    const timeUntilExpiry = session.expiresAt - Date.now()
-    let expiryTimer: NodeJS.Timeout | null = null
-    if (timeUntilExpiry > 0) {
-      expiryTimer = setTimeout(() => {
-        socket.emit('connection:revoked', {
-          reason: 'SESSION_REVOKED',
-          message: 'Session has expired.',
-          timestamp: Date.now(),
-        })
-        socket.disconnect(true)
-      }, timeUntilExpiry)
-    } else {
+    const expiryTimer = setTimeout(() => {
+      socket.emit('connection:revoked', {
+        reason: 'SESSION_REVOKED',
+        message: 'Session has expired.',
+        timestamp: Date.now(),
+      })
       socket.disconnect(true)
-      return
-    }
+    }, timeUntilExpiry)
 
     // ── Ping & Latency Telemetry ────────────────────────────────────────────
     let pingCount = 0
@@ -598,6 +616,9 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         }
       }
 
+      const raceSnap = raceManager.removePlayerFromRace(parsed.data.targetUserId, 'KICKED_BY_HOST')
+      if (raceSnap) broadcastRaceSnapshot(raceSnap)
+
       broadcastRoomSnapshot(result.data.snapshot)
       if (typeof ack === 'function') ack({ success: true })
     })
@@ -640,6 +661,8 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         io.in(`room:${currentRoom.id}`).socketsLeave(`room:${currentRoom.id}`)
         socket.leave(`room:${currentRoom.id}`)
       } else if (result.success && result.data.snapshot) {
+        const raceSnap = raceManager.removePlayerFromRace(user.id, 'LEFT_ROOM')
+        if (raceSnap) broadcastRaceSnapshot(raceSnap)
         socket.leave(`room:${currentRoom.id}`)
         broadcastRoomSnapshot(result.data.snapshot)
       }
@@ -798,7 +821,7 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
           })
 
           const room = roomManager.getInternalRoom(result.data.snapshot.roomId)
-          const raceType = room?.code.startsWith('M-') ? 'MATCHMADE' : 'PRIVATE_ROOM'
+          const raceType = room?.type === 'matchmade' ? 'MATCHMADE' : 'PRIVATE_ROOM'
           racePersistenceService.persistRace(finalResult, raceType).then((persisted) => {
             io.to(`room:${result.data.snapshot.roomId}`).emit('race:persistenceStatus', {
               raceId: parsed.data.raceId,
@@ -878,12 +901,25 @@ export function createSocketServer(httpServer: HttpServer, options: SocketServer
         broadcastRoomSnapshot(updatedSnapshot)
       }
 
-      // Handle race disconnect with 30s grace period notification
-      const updatedRaceSnapshot = raceManager.handlePlayerDisconnect(user.id, (raceId, snap) => {
-        broadcastRaceSnapshot(snap)
-      })
-      if (updatedRaceSnapshot) {
-        broadcastRaceSnapshot(updatedRaceSnapshot)
+      // Handle race disconnect with 30s grace period notification only if this was the active race socket
+      const activeRace = raceManager.getRaceForUser(user.id)
+      const activeRaceSocketId = activeRace?.playerSockets.get(user.id)
+      if (!activeRaceSocketId || activeRaceSocketId === socket.id || !connectionManager.isUserConnected(user.id)) {
+        const updatedRaceSnapshot = raceManager.handlePlayerDisconnect(user.id, (raceId, snap) => {
+          broadcastRaceSnapshot(snap)
+          if (snap.state === 'completed') {
+            const completed = raceManager.getRaceById(raceId)?.finalResult
+            if (completed) {
+              io.to(`room:${snap.roomId}`).emit('race:completed', completed)
+              const room = roomManager.getInternalRoom(snap.roomId)
+              const raceType = room?.type === 'matchmade' ? 'MATCHMADE' : 'PRIVATE_ROOM'
+              racePersistenceService.persistRace(completed, raceType).catch(() => {})
+            }
+          }
+        })
+        if (updatedRaceSnapshot) {
+          broadcastRaceSnapshot(updatedRaceSnapshot)
+        }
       }
 
       // Handle matchmaking cancel if disconnected

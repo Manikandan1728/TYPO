@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express'
 import crypto from 'node:crypto'
 import { db, type UserRecord } from '../../../db/databaseStore.js'
+import { config } from '../../../config/env.js'
 import { passwordService } from '../services/passwordService.js'
 import { sessionService } from '../services/sessionService.js'
 import { emailProvider } from '../providers/emailProvider.js'
@@ -8,6 +9,7 @@ import { googleAuthService } from '../services/googleAuthService.js'
 import { requireAuth } from '../middleware/authMiddleware.js'
 import { connectionManager } from '../../multiplayer/services/connectionManager.js'
 import {
+  authLimiter,
   loginRateLimiter,
   registerRateLimiter,
   passwordChangeRateLimiter,
@@ -313,6 +315,10 @@ authRouter.post('/change-password', requireAuth, passwordChangeRateLimiter, asyn
     const user = req.user!
 
     if (user.passwordHash) {
+      if (!currentPassword) {
+        res.status(400).json({ error: 'Current password is required.' })
+        return
+      }
       const isValid = await passwordService.verifyPassword(currentPassword, user.passwordHash)
       if (!isValid) {
         res.status(401).json({ error: 'Current password is incorrect.' })
@@ -343,8 +349,16 @@ authRouter.post('/change-password', requireAuth, passwordChangeRateLimiter, asyn
 })
 
 // POST /api/v1/auth/forgot-password
-authRouter.post('/forgot-password', async (req: Request, res: Response) => {
+authRouter.post('/forgot-password', authLimiter, async (req: Request, res: Response) => {
   try {
+    if (config.NODE_ENV === 'production') {
+      res.status(503).json({
+        error: 'Password reset via email is not configured on this server.',
+        code: 'EMAIL_NOT_CONFIGURED',
+      })
+      return
+    }
+
     const parsed = forgotPasswordSchema.safeParse(req.body)
     if (!parsed.success) {
       res.status(400).json({ error: 'Invalid email format' })
@@ -359,8 +373,8 @@ authRouter.post('/forgot-password', async (req: Request, res: Response) => {
       const tokenHash = sessionService.hashToken(resetToken)
       const expiresAt = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
 
-      resetTokens.set(tokenHash, { userId: user.id, expiresAt })
       await emailProvider.sendPasswordResetEmail(user.email, resetToken)
+      resetTokens.set(tokenHash, { userId: user.id, expiresAt })
     }
 
     // Generic response to prevent email enumeration
@@ -577,26 +591,9 @@ authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Reques
       return
     }
 
-    // CSRF / OAuth state validation
-    if (state !== undefined) {
-      cleanupExpiredStates()
-      const stored = oauthStates.get(state)
-      if (!stored || stored.expiresAt < new Date()) {
-        res.status(400).json({ error: 'Invalid or expired OAuth state. Please try again.' })
-        return
-      }
-      oauthStates.delete(state)
-
-      const cookieState = req.cookies?.typo_oauth_state
-      if (cookieState && cookieState !== state) {
-        res.status(400).json({ error: 'OAuth state does not match the initiating browser session.' })
-        return
-      }
-      res.clearCookie('typo_oauth_state', { path: '/api/v1/auth' })
-    }
-
     const effectiveRedirect = typeof redirectUri === 'string' ? redirectUri : undefined
 
+    // Check concurrent in-flight code exchange BEFORE consuming oauthStates so StrictMode double-mounts succeed
     if (code) {
       cleanupExpiredRedeemedCodes()
 
@@ -608,7 +605,6 @@ authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Reques
         return
       }
 
-      // Concurrent in-flight request deduplication (e.g. React StrictMode mounts)
       if (inFlightCodeExchanges.has(code)) {
         const inFlight = inFlightCodeExchanges.get(code)!
         if (state && inFlight.state && state !== inFlight.state) {
@@ -637,6 +633,29 @@ authRouter.post('/google/callback', oauthCallbackRateLimiter, async (req: Reques
           return
         }
       }
+    }
+
+    // CSRF / OAuth state validation (mandatory in production for authorization code flow)
+    if (config.NODE_ENV === 'production' && code && !state) {
+      res.status(400).json({ error: 'OAuth state parameter is required.' })
+      return
+    }
+
+    if (state !== undefined) {
+      cleanupExpiredStates()
+      const stored = oauthStates.get(state)
+      if (!stored || stored.expiresAt < new Date()) {
+        res.status(400).json({ error: 'Invalid or expired OAuth state. Please try again.' })
+        return
+      }
+      oauthStates.delete(state)
+
+      const cookieState = req.cookies?.typo_oauth_state
+      if ((config.NODE_ENV === 'production' && !cookieState) || (cookieState && cookieState !== state)) {
+        res.status(400).json({ error: 'OAuth state does not match the initiating browser session.' })
+        return
+      }
+      res.clearCookie('typo_oauth_state', { path: '/api/v1/auth' })
     }
 
     const executeAuth = async (): Promise<InFlightAuthResult> => {

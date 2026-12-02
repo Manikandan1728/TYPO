@@ -56,6 +56,7 @@ export function useSocialMultiplayer() {
       s.on('invitation:updated', onInvitationUpdated)
       s.on('notification:received', onNotificationReceived)
       s.on('matchmaking:offer', onMatchOffer)
+      s.on('matchmaking:matched', onMatchMatched)
       s.on('matchmaking:cancelled', onMatchCancelled)
     }
 
@@ -91,6 +92,12 @@ export function useSocialMultiplayer() {
       setActiveOffer(offer)
     }
 
+    const onMatchMatched = () => {
+      setActiveOffer(null)
+      setIsSearching(false)
+      setSearchStartedAt(null)
+    }
+
     const onMatchCancelled = () => {
       setActiveOffer(null)
       setIsSearching(false)
@@ -118,6 +125,7 @@ export function useSocialMultiplayer() {
         rawSocket.off('invitation:updated', onInvitationUpdated)
         rawSocket.off('notification:received', onNotificationReceived)
         rawSocket.off('matchmaking:offer', onMatchOffer)
+        rawSocket.off('matchmaking:matched', onMatchMatched)
         rawSocket.off('matchmaking:cancelled', onMatchCancelled)
       }
     }

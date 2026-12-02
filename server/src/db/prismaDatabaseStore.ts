@@ -1145,13 +1145,28 @@ export class PrismaDatabaseStore implements IDatabaseStore {
       throw new Error('A friend request is already pending between these players.')
     }
 
-    const req = await prisma.friendRequest.create({
-      data: {
-        senderId,
-        receiverId,
-        status: 'PENDING',
+    const existingSameDirection = await prisma.friendRequest.findUnique({
+      where: {
+        senderId_receiverId: { senderId, receiverId },
       },
     })
+
+    const req = existingSameDirection
+      ? await prisma.friendRequest.update({
+          where: { id: existingSameDirection.id },
+          data: {
+            status: 'PENDING',
+            createdAt: new Date(),
+            respondedAt: null,
+          },
+        })
+      : await prisma.friendRequest.create({
+          data: {
+            senderId,
+            receiverId,
+            status: 'PENDING',
+          },
+        })
 
     return {
       id: req.id,

@@ -40,6 +40,7 @@ export function useDraftAutosave(draft: WritingDraft | null, enabled: boolean = 
     }
 
     pendingDraftRef.current = draft
+    setHasUnsavedChanges(true)
 
     if (timeoutIdRef.current) {
       clearTimeout(timeoutIdRef.current)
@@ -64,7 +65,7 @@ export function useDraftAutosave(draft: WritingDraft | null, enabled: boolean = 
       if (pendingDraftRef.current && hasUnsavedChanges) {
         // Synchronous storage attempt before unload
         try {
-          localStorage.setItem('wordpace_active_draft_v1', JSON.stringify({
+          localStorage.setItem('typo_active_draft_v1', JSON.stringify({
             ...pendingDraftRef.current,
             savedAt: Date.now(),
           }))

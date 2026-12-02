@@ -370,6 +370,22 @@ export class RaceManager {
     if (race.countdownTimer) clearTimeout(race.countdownTimer)
     if (race.deadlineTimer) clearTimeout(race.deadlineTimer)
     if (race.broadcastTimer) clearInterval(race.broadcastTimer)
+    for (const timer of race.disconnectTimers.values()) {
+      clearTimeout(timer)
+    }
+    race.disconnectTimers.clear()
+
+    // Mark any unfinished disconnected players as DNF so they aren't falsely flagged
+    for (const [id, player] of race.players.entries()) {
+      if (!player.isFinished && !player.isDNF) {
+        race.players.set(id, {
+          ...player,
+          isDNF: true,
+          disqualifiedReason: player.isConnected ? 'RACE_ENDED' : 'DISCONNECTED_BEFORE_FINISH',
+        })
+      }
+      this.userToRaceId.delete(id)
+    }
 
     race.state = 'completed'
     race.completedAt = now
@@ -406,6 +422,10 @@ export class RaceManager {
     if (race.countdownTimer) clearTimeout(race.countdownTimer)
     if (race.deadlineTimer) clearTimeout(race.deadlineTimer)
     if (race.broadcastTimer) clearInterval(race.broadcastTimer)
+    for (const timer of race.disconnectTimers.values()) {
+      clearTimeout(timer)
+    }
+    race.disconnectTimers.clear()
 
     race.state = 'cancelled'
     race.version++
@@ -416,6 +436,7 @@ export class RaceManager {
         isDNF: true,
         disqualifiedReason: reason,
       })
+      this.userToRaceId.delete(id)
     }
 
     return this.getSnapshot(raceId)
@@ -481,10 +502,6 @@ export class RaceManager {
               disqualifiedReason: 'DISCONNECTED_GRACE_EXPIRED',
             })
             currentRace.version++
-            const currentSnap = this.getSnapshot(raceId)
-            if (currentSnap && onGraceExpired) {
-              onGraceExpired(raceId, currentSnap)
-            }
 
             // Check if remaining active racers are done
             const remainingActive = Array.from(currentRace.players.values()).filter(
@@ -493,11 +510,57 @@ export class RaceManager {
             if (remainingActive.length === 0) {
               this.completeRace(raceId, Date.now())
             }
+
+            const currentSnap = this.getSnapshot(raceId)
+            if (currentSnap && onGraceExpired) {
+              onGraceExpired(raceId, currentSnap)
+            }
           }
         }, 30000)
 
         race.disconnectTimers.set(userId, timer)
       }
+    }
+
+    return this.getSnapshot(raceId)
+  }
+
+  /**
+   * Removes a kicked or departing player from an active race so they do not stall completion.
+   */
+  removePlayerFromRace(userId: string, reason: string = 'LEFT_ROOM'): RaceSnapshot | null {
+    const raceId = this.userToRaceId.get(userId)
+    if (!raceId) return null
+
+    const race = this.racesById.get(raceId)
+    if (!race || race.state === 'completed' || race.state === 'cancelled') {
+      this.userToRaceId.delete(userId)
+      return null
+    }
+
+    if (race.disconnectTimers.has(userId)) {
+      clearTimeout(race.disconnectTimers.get(userId)!)
+      race.disconnectTimers.delete(userId)
+    }
+
+    const player = race.players.get(userId)
+    if (player && !player.isFinished && !player.isDNF) {
+      race.players.set(userId, {
+        ...player,
+        isConnected: false,
+        isDNF: true,
+        disqualifiedReason: reason,
+      })
+      race.version++
+    }
+
+    this.userToRaceId.delete(userId)
+
+    const remainingActive = Array.from(race.players.values()).filter(
+      (p) => !p.isFinished && !p.isDNF && p.isConnected,
+    )
+    if (remainingActive.length === 0 && (race.state === 'racing' || race.state === 'countdown')) {
+      this.completeRace(raceId, Date.now())
     }
 
     return this.getSnapshot(raceId)
@@ -512,7 +575,10 @@ export class RaceManager {
     if (!raceId) return null
 
     const race = this.racesById.get(raceId)
-    if (!race) return null
+    if (!race || race.state === 'completed' || race.state === 'cancelled') {
+      this.userToRaceId.delete(userId)
+      return null
+    }
 
     // Cancel 30s timer if running
     if (race.disconnectTimers.has(userId)) {
@@ -580,7 +646,13 @@ export class RaceManager {
 
   getRaceForUser(userId: string): InternalRace | undefined {
     const raceId = this.userToRaceId.get(userId)
-    return raceId ? this.racesById.get(raceId) : undefined
+    if (!raceId) return undefined
+    const race = this.racesById.get(raceId)
+    if (!race || race.state === 'completed' || race.state === 'cancelled') {
+      this.userToRaceId.delete(userId)
+      return undefined
+    }
+    return race
   }
 
   getPassageForRace(raceId: string): AuthoritativePassage | undefined {

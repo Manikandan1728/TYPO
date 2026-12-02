@@ -207,7 +207,7 @@ export function WritingHistory({ onBackToStudio }: WritingHistoryProps) {
                   </span>
                   {s.evaluation && (
                     <span className="rounded bg-lime/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-lime border border-lime/30">
-                      Score: {s.evaluation.overallScoreOutOfTen.toFixed(1)}/10
+                      Score: {s.evaluation.overallScoreOutOfTen != null ? `${s.evaluation.overallScoreOutOfTen.toFixed(1)}/10` : 'Unscored'}
                       {s.evaluation.overallBandScore ? ` (${s.evaluation.overallBandScore})` : ''}
                     </span>
                   )}
@@ -297,31 +297,33 @@ export function WritingHistory({ onBackToStudio }: WritingHistoryProps) {
                       Saved AI Evaluation ({selectedSession.evaluation.providerLabel})
                     </span>
                     <span className="font-mono text-sm font-bold text-lime">
-                      Overall: {selectedSession.evaluation.overallScoreOutOfTen.toFixed(1)}/10
+                      Overall: {selectedSession.evaluation.overallScoreOutOfTen != null ? `${selectedSession.evaluation.overallScoreOutOfTen.toFixed(1)}/10` : 'Unscored'}
                       {selectedSession.evaluation.overallBandScore ? ` • ${selectedSession.evaluation.overallBandScore}` : ''}
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-white/80 leading-relaxed bg-surface-elevated/40 p-3 rounded border border-subtle">
                     {selectedSession.evaluation.overallSummary}
                   </p>
-                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono text-[11px]">
-                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
-                      <span className="text-muted block">Lexical TTR</span>
-                      <span className="text-white font-bold">{(selectedSession.evaluation.lexicalMetrics.typeTokenRatio * 100).toFixed(0)}%</span>
+                  {selectedSession.evaluation.lexicalMetrics && (
+                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 font-mono text-[11px]">
+                      <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                        <span className="text-muted block">Lexical TTR</span>
+                        <span className="text-white font-bold">{(selectedSession.evaluation.lexicalMetrics.typeTokenRatio * 100).toFixed(0)}%</span>
+                      </div>
+                      <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                        <span className="text-muted block">Avg Sentence</span>
+                        <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.averageSentenceLength} words</span>
+                      </div>
+                      <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                        <span className="text-muted block">Readability</span>
+                        <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.readabilityScore}/100</span>
+                      </div>
+                      <div className="bg-surface-elevated p-2 rounded border border-subtle">
+                        <span className="text-muted block">Transitions</span>
+                        <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.transitionWordCount}</span>
+                      </div>
                     </div>
-                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
-                      <span className="text-muted block">Avg Sentence</span>
-                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.averageSentenceLength} words</span>
-                    </div>
-                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
-                      <span className="text-muted block">Readability</span>
-                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.readabilityScore}/100</span>
-                    </div>
-                    <div className="bg-surface-elevated p-2 rounded border border-subtle">
-                      <span className="text-muted block">Transitions</span>
-                      <span className="text-white font-bold">{selectedSession.evaluation.lexicalMetrics.transitionWordCount}</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
